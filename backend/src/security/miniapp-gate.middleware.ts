@@ -97,7 +97,7 @@ export class MiniAppGateMiddleware implements NestMiddleware {
     }
     if (telegramId != null && tgUser) {
       // 미니앱 방문자 기록(비회원 포함, 하루 한 번). 전화번호는 받지 않는다
-      this.visitors?.noteVisit(tgUser);
+      this.visitors?.noteVisit(tgUser, req.ip);
     }
     if (telegramId != null) {
       void this.refreshBlocked();

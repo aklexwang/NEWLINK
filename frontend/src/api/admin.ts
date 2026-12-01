@@ -1480,3 +1480,17 @@ export async function getAdminVisitorsDaily(days = 30) {
   });
   return data as Array<{ day: string; visitors: number | null; newVisitors: number; signups: number }>;
 }
+
+/** 한 사람의 접속 IP 기록 (바뀐 IP 전부, 최근 순) */
+export async function getAdminVisitorIps(telegramId: number) {
+  const { data } = await apiClient.get(`/admin/users/visitors/${telegramId}/ips`, { headers: getAdminAuthHeaders() });
+  return data as Array<{
+    ip: string;
+    country: string | null;
+    city: string | null;
+    firstSeenAt: string;
+    lastSeenAt: string;
+    visitDays: number;
+    sharedWith: { telegramId: number; firstName: string | null; username: string | null }[];
+  }>;
+}

@@ -7,6 +7,8 @@ import { User } from '../users/user.entity';
 import { kstDay } from '../security/detail-quota.logic';
 import { Visitor } from './visitor.entity';
 import { VisitorDaily } from './visitor-daily.entity';
+import { VisitorIp } from './visitor-ip.entity';
+import { lookup as geoLookup } from 'geoip-lite';
 
 export const VISITOR_RETENTION_DAYS = 90;
 
@@ -32,8 +34,40 @@ export class VisitorService {
     private readonly users: Repository<User>,
     @InjectRepository(VisitorDaily)
     private readonly daily: Repository<VisitorDaily>,
+    @InjectRepository(VisitorIp)
+    private readonly ips: Repository<VisitorIp>,
     @Optional() private readonly alert?: AlertBotService,
   ) {}
+
+  /** 오늘 이미 적은 (사람, IP) 짝 — IP 가 바뀌면 새로 적는다 */
+  private readonly seenIpToday = new Set<string>();
+
+  private async upsertIp(id: number, ip: string, today: string) {
+    const now = new Date();
+    const row = await this.ips.findOneBy({ telegramId: id, ip });
+    if (!row) {
+      const geo = geoLookup(ip);
+      await this.ips.insert({
+        telegramId: id,
+        ip,
+        country: geo?.country ? geo.country.slice(0, 2) : null,
+        city: geo?.city ? geo.city.slice(0, 60) : null,
+        firstSeenAt: now,
+        lastSeenAt: now,
+        visitDays: 1,
+        lastDay: today,
+      });
+      return;
+    }
+    await this.ips.update(
+      { telegramId: id, ip },
+      {
+        lastSeenAt: now,
+        visitDays: row.lastDay === today ? row.visitDays : row.visitDays + 1,
+        lastDay: today,
+      },
+    );
+  }
 
   /** 그날 방문자 수 +1 (처음 온 사람이면 신규도 +1) */
   private async bumpDaily(today: string, isNew: boolean) {
@@ -62,11 +96,26 @@ export class VisitorService {
   }
 
   /** 문지기에서 서명 확인된 요청마다 부른다. 실패해도 요청에는 영향 없음 */
-  noteVisit(info: VisitorInfo): void {
+  noteVisit(info: VisitorInfo, rawIp?: string | null): void {
     const today = kstDay();
     if (today !== this.day) {
       this.day = today;
       this.seenToday.clear();
+      this.seenIpToday.clear();
+    }
+    // 접속 IP: 하루에 (사람, IP) 짝마다 한 번. IP 가 바뀌면 그날도 새 줄로 남는다
+    const ip = (rawIp ?? '')
+      .replace(/^::ffff:/, '')
+      .trim()
+      .slice(0, 45);
+    if (ip) {
+      const key = `${info.id}|${ip}`;
+      if (!this.seenIpToday.has(key)) {
+        this.seenIpToday.add(key);
+        void this.upsertIp(info.id, ip, today).catch(() => {
+          this.seenIpToday.delete(key);
+        });
+      }
     }
     if (this.seenToday.has(info.id)) return;
     this.seenToday.add(info.id);
@@ -132,6 +181,30 @@ export class VisitorService {
         })
       : [];
     const memberMap = new Map(members.map((m) => [Number(m.telegramId), m]));
+    const ipRows = ids.length
+      ? await this.ips.find({
+          where: { telegramId: In(ids) },
+          order: { lastSeenAt: 'DESC' },
+        })
+      : [];
+    const ipByUser = new Map<number, VisitorIp[]>();
+    for (const r of ipRows) {
+      const list = ipByUser.get(Number(r.telegramId)) ?? [];
+      list.push(r);
+      ipByUser.set(Number(r.telegramId), list);
+    }
+    // 같은 IP 를 쓰는 다른 계정 수 (최근 IP 기준)
+    const lastIps = [...new Set([...ipByUser.values()].map((l) => l[0].ip))];
+    const sharers = lastIps.length
+      ? await this.ips
+          .createQueryBuilder('v')
+          .select('v.ip', 'ip')
+          .addSelect('COUNT(DISTINCT v.telegram_id)', 'n')
+          .where('v.ip IN (:...ips)', { ips: lastIps })
+          .groupBy('v.ip')
+          .getRawMany<{ ip: string; n: string }>()
+      : [];
+    const shareMap = new Map(sharers.map((r) => [r.ip, Number(r.n)]));
     const today = kstDay();
     const since7 = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const [total, last7d, todayCount] = await Promise.all([
@@ -154,6 +227,14 @@ export class VisitorService {
           firstSeenAt: r.firstSeenAt,
           lastSeenAt: r.lastSeenAt,
           visitDays: r.visitDays,
+          lastIp: ipByUser.get(Number(r.telegramId))?.[0]?.ip ?? null,
+          lastCountry: ipByUser.get(Number(r.telegramId))?.[0]?.country ?? null,
+          ipCount: ipByUser.get(Number(r.telegramId))?.length ?? 0,
+          sameIpAccounts: Math.max(
+            0,
+            (shareMap.get(ipByUser.get(Number(r.telegramId))?.[0]?.ip ?? '') ??
+              1) - 1,
+          ),
           // 회원 = 텔레그램으로 로그인해 회원 목록(users)에 있는 사람 (지갑 등록 여부와 무관)
           isMember: Boolean(m),
           isAdvertiser: Boolean(m?.isAdvertiser),
@@ -218,6 +299,55 @@ export class VisitorService {
     );
   }
 
+  /** 어드민: 한 사람의 IP 기록 전부 (최근 순) + IP 마다 같이 쓴 다른 계정 */
+  async ipHistory(telegramId: number) {
+    const rows = await this.ips.find({
+      where: { telegramId },
+      order: { lastSeenAt: 'DESC' },
+    });
+    const ips = rows.map((r) => r.ip);
+    const others = ips.length
+      ? await this.ips.find({
+          where: { ip: In(ips) },
+          select: ['ip', 'telegramId'],
+        })
+      : [];
+    const otherIds = [
+      ...new Set(
+        others
+          .map((o) => Number(o.telegramId))
+          .filter((id) => id !== Number(telegramId)),
+      ),
+    ];
+    const people = otherIds.length
+      ? await this.repo.find({
+          where: { telegramId: In(otherIds) },
+          select: ['telegramId', 'firstName', 'username'],
+        })
+      : [];
+    const personMap = new Map(people.map((p) => [Number(p.telegramId), p]));
+    return rows.map((r) => ({
+      ip: r.ip,
+      country: r.country,
+      city: r.city,
+      firstSeenAt: r.firstSeenAt,
+      lastSeenAt: r.lastSeenAt,
+      visitDays: r.visitDays,
+      sharedWith: others
+        .filter(
+          (o) => o.ip === r.ip && Number(o.telegramId) !== Number(telegramId),
+        )
+        .map((o) => {
+          const p = personMap.get(Number(o.telegramId));
+          return {
+            telegramId: Number(o.telegramId),
+            firstName: p?.firstName ?? null,
+            username: p?.username ?? null,
+          };
+        }),
+    }));
+  }
+
   /** 마지막 방문 후 90일 지난 방문자 기록 삭제 */
   @Cron('45 4 * * *', { timeZone: 'Asia/Seoul' })
   async prune(): Promise<number> {
@@ -225,6 +355,9 @@ export class VisitorService {
       Date.now() - VISITOR_RETENTION_DAYS * 24 * 60 * 60 * 1000,
     );
     const result = await this.repo.delete({ lastSeenAt: LessThan(cutoff) });
+    await this.ips
+      .delete({ lastSeenAt: LessThan(cutoff) })
+      .catch(() => undefined);
     const n = result.affected ?? 0;
     if (n > 0) this.logger.log(`90일 지난 방문자 기록 ${n}건 삭제`);
     return n;

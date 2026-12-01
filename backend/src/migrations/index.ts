@@ -54,6 +54,7 @@ import { AddChannelFeedPicked1762300000000 } from './1762300000000-AddChannelFee
 import { AddNotices1762400000000 } from './1762400000000-AddNotices';
 import { AddPromoJoinAttempts1762500000000 } from './1762500000000-AddPromoJoinAttempts';
 import { AddVisitorDaily1762600000000 } from './1762600000000-AddVisitorDaily';
+import { AddVisitorIps1762700000000 } from './1762700000000-AddVisitorIps';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -104,4 +105,5 @@ export const ALL_MIGRATIONS = [
   AddNotices1762400000000,
   AddPromoJoinAttempts1762500000000,
   AddVisitorDaily1762600000000,
+  AddVisitorIps1762700000000,
 ];

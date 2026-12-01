@@ -7,6 +7,7 @@ import { MemberActivity } from './member-activity.entity';
 import { MemberActivityService } from './member-activity.service';
 import { Visitor } from './visitor.entity';
 import { VisitorDaily } from './visitor-daily.entity';
+import { VisitorIp } from './visitor-ip.entity';
 import { VisitorService } from './visitor.service';
 import { User } from '../users/user.entity';
 
@@ -19,6 +20,7 @@ import { User } from '../users/user.entity';
       Visitor,
       User,
       VisitorDaily,
+      VisitorIp,
     ]),
     StatsModule,
   ],

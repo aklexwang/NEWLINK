@@ -46,6 +46,13 @@ export class AdminUsersController {
   ) {}
 
   /** 미니앱 방문자(비회원 포함) 최근 순 — 텔레그램 ID·이름·@아이디·방문 날 수 */
+  /** 한 사람의 접속 IP 기록 (바뀐 IP 전부, 90일 보관) */
+  @Get('visitors/:telegramId/ips')
+  visitorIps(@Param('telegramId', ParseIntPipe) telegramId: number) {
+    if (!this.visitors) return [];
+    return this.visitors.ipHistory(telegramId);
+  }
+
   /** 날짜별 방문자·신규 방문자·가입 (최근 n일) */
   @Get('visitors/daily')
   visitorsDaily(@Query('days') days?: string) {
