@@ -11,6 +11,7 @@ import { randomBytes, timingSafeEqual } from 'crypto';
 import { JwtAuthService } from './jwt-auth.service';
 import { AdminOtpService } from './admin-otp.service';
 import { maskIp } from '../security/security-monitor.logic';
+import { AdminAccountsService } from '../admin-accounts/admin-accounts.service';
 
 export const ADMIN_LOGIN_INVALID_MESSAGE =
   '아이디 또는 비밀번호가 올바르지 않습니다';
@@ -48,6 +49,7 @@ export class AdminLoginService {
     private readonly configService: ConfigService,
     private readonly jwtAuthService: JwtAuthService,
     @Optional() private readonly otp?: AdminOtpService,
+    @Optional() private readonly subAccounts?: AdminAccountsService,
   ) {}
 
   async login(
@@ -68,6 +70,17 @@ export class AdminLoginService {
 
     const matched = await this.credentialsMatch(username, password);
     if (!matched) {
+      // 주 관리자가 아니면 하위 어드민 계정인지 본다 (OTP 는 주 관리자 전용)
+      const sub = await this.subAccounts?.verifyLogin(username, password);
+      if (sub) {
+        this.attempts.delete(key);
+        await this.subAccounts?.touchLogin(sub.id, ip).catch(() => undefined);
+        return {
+          accessToken: this.jwtAuthService.signAdmin(sub.username, {
+            accountId: sub.id,
+          }),
+        };
+      }
       this.recordFailure(key);
       throw new UnauthorizedException(ADMIN_LOGIN_INVALID_MESSAGE);
     }

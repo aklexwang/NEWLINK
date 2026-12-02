@@ -3,6 +3,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppSetting } from '../ads/app-setting.entity';
+import { AdminAccount } from '../admin-accounts/admin-account.entity';
+import { AdminAccountsService } from '../admin-accounts/admin-accounts.service';
+import { AdminAccountsController } from '../admin-accounts/admin-accounts.controller';
+import { AdminOwnerGuard } from './admin-owner.guard';
 import { AdminOtpService } from './admin-otp.service';
 import { AdminSecurityController } from './admin-security.controller';
 import { UsersModule } from '../users/users.module';
@@ -17,7 +21,7 @@ import { TelegramAuthService } from './telegram-auth.service';
 @Module({
   imports: [
     UsersModule,
-    TypeOrmModule.forFeature([AppSetting]),
+    TypeOrmModule.forFeature([AppSetting, AdminAccount]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -29,7 +33,11 @@ import { TelegramAuthService } from './telegram-auth.service';
       }),
     }),
   ],
-  controllers: [AuthController, AdminSecurityController],
+  controllers: [
+    AuthController,
+    AdminSecurityController,
+    AdminAccountsController,
+  ],
   providers: [
     TelegramAuthService,
     JwtAuthService,
@@ -37,12 +45,16 @@ import { TelegramAuthService } from './telegram-auth.service';
     AdminOtpService,
     TelegramAuthGuard,
     TelegramAdminGuard,
+    AdminOwnerGuard,
+    AdminAccountsService,
   ],
   exports: [
     TelegramAuthService,
     JwtAuthService,
     TelegramAuthGuard,
     TelegramAdminGuard,
+    AdminOwnerGuard,
+    AdminAccountsService,
   ],
 })
 export class AuthModule {}

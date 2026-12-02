@@ -1494,3 +1494,30 @@ export async function getAdminVisitorIps(telegramId: number) {
     sharedWith: { telegramId: number; firstName: string | null; username: string | null }[];
   }>;
 }
+
+export type AdminSubAccount = {
+  id: string;
+  username: string;
+  memo: string | null;
+  isActive: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+  lastLoginIp: string | null;
+};
+
+export async function getAdminAccounts() {
+  const { data } = await apiClient.get<AdminSubAccount[]>('/admin/accounts', { headers: getAdminAuthHeaders() });
+  return data;
+}
+export async function createAdminAccount(body: { username: string; password: string; memo?: string }) {
+  const { data } = await apiClient.post('/admin/accounts', body, { headers: getAdminAuthHeaders() });
+  return data;
+}
+export async function updateAdminAccount(id: string, body: { isActive?: boolean; memo?: string; password?: string }) {
+  const { data } = await apiClient.patch(`/admin/accounts/${id}`, body, { headers: getAdminAuthHeaders() });
+  return data;
+}
+export async function deleteAdminAccount(id: string) {
+  const { data } = await apiClient.delete(`/admin/accounts/${id}`, { headers: getAdminAuthHeaders() });
+  return data;
+}

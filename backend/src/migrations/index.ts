@@ -56,6 +56,7 @@ import { AddPromoJoinAttempts1762500000000 } from './1762500000000-AddPromoJoinA
 import { AddVisitorDaily1762600000000 } from './1762600000000-AddVisitorDaily';
 import { AddVisitorIps1762700000000 } from './1762700000000-AddVisitorIps';
 import { AddVisitorVisitCount1762800000000 } from './1762800000000-AddVisitorVisitCount';
+import { AddAdminAccounts1762900000000 } from './1762900000000-AddAdminAccounts';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -108,4 +109,5 @@ export const ALL_MIGRATIONS = [
   AddVisitorDaily1762600000000,
   AddVisitorIps1762700000000,
   AddVisitorVisitCount1762800000000,
+  AddAdminAccounts1762900000000,
 ];

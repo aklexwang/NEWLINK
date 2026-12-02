@@ -1,3 +1,4 @@
+import { isAdminOwner } from '../../utils/adminAccess';
 import { IpHistoryButton } from '../../components/admin/IpHistoryButton';
 import { copyText as copyToClipboard } from '../../utils/copyText';
 import { useCallback, useEffect, useState } from 'react';
@@ -259,7 +260,7 @@ export function AdminUsersPage() {
                   <th className="px-4 py-3 font-medium">⭐Stars</th>
                   <th className="px-4 py-3 font-medium">상태</th>
                   <th className="px-4 py-3 font-medium">가입일</th>
-                  <th className="px-4 py-3 font-medium">접속 IP</th>
+                  {isAdminOwner() && <th className="px-4 py-3 font-medium">접속 IP</th>}
                   <th className="px-4 py-3 font-medium">관리</th>
                 </tr>
               </thead>
@@ -396,9 +397,11 @@ export function AdminUsersPage() {
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {user.createdAt ? new Date(user.createdAt).toLocaleDateString('ko-KR') : '-'}
                       </td>
-                      <td className="px-4 py-3">
-                        <IpHistoryButton telegramId={user.telegramId} label={userLabel(user)} />
-                      </td>
+                      {isAdminOwner() && (
+                        <td className="px-4 py-3">
+                          <IpHistoryButton telegramId={user.telegramId} label={userLabel(user)} />
+                        </td>
+                      )}
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1.5">
                           <button
@@ -556,6 +559,7 @@ function VisitorsPanel() {
                   <td className="px-4 py-3 text-right tabular-nums">{v.visitDays}일</td>
                   <td className="px-4 py-3 text-subtle">{fmt(v.firstSeenAt)}</td>
                   <td className="px-4 py-3 text-subtle">{fmt(v.lastSeenAt)}</td>
+                  {isAdminOwner() && (
                   <td className="px-4 py-3">
                     <IpHistoryButton
                       telegramId={v.telegramId}
@@ -566,6 +570,7 @@ function VisitorsPanel() {
                     />
                     {(v.ipCount ?? 0) > 1 && <span className="ml-1 text-xs text-muted-foreground">IP {v.ipCount}개</span>}
                   </td>
+                  )}
                 </tr>
               ))}
             </tbody>

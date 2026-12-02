@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -9,11 +10,15 @@ import type { Request } from 'express';
 import { TelegramInitData } from './interfaces/telegram-user.interface';
 import { JwtAuthService } from './jwt-auth.service';
 import { TelegramAuthService } from './telegram-auth.service';
+import { AdminAccountsService } from '../admin-accounts/admin-accounts.service';
 
 export type AuthenticatedRequest = Request & {
   telegramInitData?: TelegramInitData;
   /** 아이디·비밀번호 로그인으로 발급한 관리자 JWT */
   adminSession?: boolean;
+  /** owner = 주 관리자, sub = 하위 어드민 */
+  adminTier?: 'owner' | 'sub';
+  adminAccountId?: string;
 };
 
 @Injectable()
@@ -22,9 +27,10 @@ export class TelegramAuthGuard implements CanActivate {
     private readonly telegramAuthService: TelegramAuthService,
     private readonly jwtAuthService: JwtAuthService,
     private readonly configService: ConfigService,
+    @Optional() private readonly adminAccounts?: AdminAccountsService,
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
 
     if (this.devBypassEnabled()) {
@@ -64,6 +70,12 @@ export class TelegramAuthGuard implements CanActivate {
             'Admin',
             'admin-jwt',
           );
+          if (admin.tier === 'sub') {
+            request.adminTier = 'sub';
+            request.adminAccountId = admin.aid;
+            return this.checkSubActive(admin.aid);
+          }
+          request.adminTier = 'owner';
           return true;
         }
 
@@ -93,6 +105,13 @@ export class TelegramAuthGuard implements CanActivate {
 
     request.telegramInitData =
       this.telegramAuthService.validateInitData(initData);
+    return true;
+  }
+
+  /** 꺼지거나 지운 하위 계정은 토큰이 남아 있어도 막는다 */
+  private async checkSubActive(id: string | undefined): Promise<boolean> {
+    if (!id || !this.adminAccounts || !(await this.adminAccounts.isActive(id)))
+      throw new UnauthorizedException('JWT 토큰이 유효하지 않습니다.');
     return true;
   }
 

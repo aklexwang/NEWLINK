@@ -13,9 +13,16 @@ export interface JwtPayload {
   username: string | null;
 }
 
+/** owner = 사장님(주 관리자), sub = 하위 어드민 */
+export type AdminTier = 'owner' | 'sub';
+
 export interface AdminJwtPayload {
   sub: string;
   role: 'admin';
+  /** 없으면 예전 토큰 = 주 관리자 */
+  tier?: AdminTier;
+  /** 하위 어드민 계정 id */
+  aid?: string;
 }
 
 @Injectable()
@@ -37,11 +44,10 @@ export class JwtAuthService {
   }
 
   /** 브라우저 관리자 로그인. 회원 JWT 와 audience 로 구분한다. */
-  signAdmin(username: string): string {
-    const payload: AdminJwtPayload = {
-      sub: username,
-      role: 'admin',
-    };
+  signAdmin(username: string, sub?: { accountId: string }): string {
+    const payload: AdminJwtPayload = sub
+      ? { sub: username, role: 'admin', tier: 'sub', aid: sub.accountId }
+      : { sub: username, role: 'admin', tier: 'owner' };
 
     return this.jwtService.sign(payload, {
       expiresIn: ADMIN_JWT_EXPIRES_IN,

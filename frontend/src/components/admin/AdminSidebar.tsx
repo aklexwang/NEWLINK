@@ -20,7 +20,9 @@ import {
   Users,
   LogOut,
   Megaphone,
+  UserCog,
 } from 'lucide-react';
+import { isAdminOwner } from '../../utils/adminAccess';
 import { getPendingChannelCount } from '../../api/admin';
 import { getAdminBanners } from '../../api/ads';
 import { getAdminRankAds } from '../../api/rankAds';
@@ -44,6 +46,8 @@ type NavItem = {
   label: string;
   icon: ReactNode;
   badge?: 'pending' | 'ads';
+  /** 주 관리자만 보이는 메뉴 */
+  ownerOnly?: boolean;
 };
 
 /** 직접 손대는 메뉴만 늘 보인다 */
@@ -70,7 +74,8 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/search-terms', label: '검색 금지어', icon: <SearchX /> },
       { to: '/admin/feed-filter', label: '홈 피드 방 고르기', icon: <Filter /> },
       { to: '/admin/notices', label: '공지', icon: <BellRing /> },
-      { to: '/admin/security', label: '보안 설정', icon: <ShieldCheck /> },
+      { to: '/admin/accounts', label: '관리자 계정', icon: <UserCog />, ownerOnly: true },
+      { to: '/admin/security', label: '보안 설정', icon: <ShieldCheck />, ownerOnly: true },
     ],
   },
 ];
@@ -296,7 +301,7 @@ export function AdminSidebar({
               </p>
             )}
             <div className="flex flex-col gap-1">
-              {group.items.map(renderItem)}
+              {group.items.filter((item) => !item.ownerOnly || isAdminOwner()).map(renderItem)}
             </div>
           </div>
         ))}

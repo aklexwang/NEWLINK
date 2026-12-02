@@ -13,12 +13,13 @@ import { AdminOtpService } from './admin-otp.service';
 import { AdminLoginService } from './admin-login.service';
 import { TelegramAdminGuard } from './telegram-admin.guard';
 import { TelegramAuthGuard } from './telegram-auth.guard';
+import { AdminOwnerGuard } from './admin-owner.guard';
 import { miniAppGateCounters } from '../security/miniapp-gate.logic';
 import { classifySample } from '../security/security-monitor.logic';
 
 /** 어드민 [보안 설정]: Google OTP 등록·끄기 */
 @Controller('admin/security')
-@UseGuards(TelegramAuthGuard, TelegramAdminGuard)
+@UseGuards(TelegramAuthGuard, TelegramAdminGuard, AdminOwnerGuard)
 export class AdminSecurityController {
   constructor(
     private readonly otp: AdminOtpService,

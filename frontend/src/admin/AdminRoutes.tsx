@@ -17,6 +17,7 @@ import { AdminCollectorToolPage } from '../pages/admin/AdminCollectorToolPage';
 import { AdminServerStatusPage } from '../pages/admin/AdminServerStatusPage';
 import { AdminFeedFilterPage } from '../pages/admin/AdminFeedFilterPage';
 import { AdminNoticesPage } from '../pages/admin/AdminNoticesPage';
+import { AdminAccountsPage } from '../pages/admin/AdminAccountsPage';
 import { AdminSecurityPage } from '../pages/admin/AdminSecurityPage';
 import { AdminPromoPage } from '../pages/admin/AdminPromoPage';
 import { TonConnectProvider } from '../providers/TonConnectProvider';
@@ -53,6 +54,7 @@ export default function AdminRoutes() {
         <Route path="feed-filter" element={<AdminFeedFilterPage />} />
         <Route path="notices" element={<AdminNoticesPage />} />
         <Route path="security" element={<AdminSecurityPage />} />
+        <Route path="accounts" element={<AdminAccountsPage />} />
         <Route path="promo" element={<AdminPromoPage />} />
       </Route>
     </Routes>

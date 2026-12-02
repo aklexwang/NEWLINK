@@ -10,10 +10,13 @@ import {
   Post,
   Query,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import { IsBoolean } from 'class-validator';
 import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
+import type { AuthenticatedRequest } from '../auth/telegram-auth.guard';
+import { AdminOwnerGuard } from '../auth/admin-owner.guard';
 import { ChannelsService } from '../channels/channels.service';
 import { emptyUserPayoutTotals } from '../payments/payout-format.logic';
 import { RewardPayoutService } from '../payments/reward-payout.service';
@@ -48,6 +51,7 @@ export class AdminUsersController {
   /** 미니앱 방문자(비회원 포함) 최근 순 — 텔레그램 ID·이름·@아이디·방문 날 수 */
   /** 한 사람의 접속 IP 기록 (바뀐 IP 전부, 90일 보관) */
   @Get('visitors/:telegramId/ips')
+  @UseGuards(AdminOwnerGuard)
   visitorIps(@Param('telegramId', ParseIntPipe) telegramId: number) {
     if (!this.visitors) return [];
     return this.visitors.ipHistory(telegramId);
@@ -61,9 +65,21 @@ export class AdminUsersController {
   }
 
   @Get('visitors')
-  visitorList() {
+  async visitorList(@Req() req: AuthenticatedRequest) {
     if (!this.visitors) return { total: 0, last7d: 0, today: 0, items: [] };
-    return this.visitors.list(300);
+    const data = await this.visitors.list(300);
+    // 하위 어드민에게는 IP 기록을 감춘다
+    if (req.adminTier !== 'sub') return data;
+    return {
+      ...data,
+      items: data.items.map((v) => ({
+        ...v,
+        lastIp: null,
+        lastCountry: null,
+        ipCount: 0,
+        sameIpAccounts: 0,
+      })),
+    };
   }
 
   /** 회원 오른쪽 패널: 성향·검색 키워드·이동한 방 (최근 90일) */

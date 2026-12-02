@@ -18,6 +18,26 @@ export function discardLegacyAdminAccess(): void {
   window.history.replaceState(window.history.state, '', next);
 }
 
+/** 로그인한 관리자 종류: owner = 주 관리자, sub = 하위 어드민 */
+export function getAdminTier(): 'owner' | 'sub' {
+  const token = getAdminToken();
+  const part = token?.split('.')[1];
+  if (!part) return 'owner';
+  try {
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = (4 - (base64.length % 4)) % 4;
+    const bytes = Uint8Array.from(atob(base64.padEnd(base64.length + pad, '=')), (c) => c.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes)) as { tier?: string };
+    return payload.tier === 'sub' ? 'sub' : 'owner';
+  } catch {
+    return 'owner';
+  }
+}
+
+export function isAdminOwner(): boolean {
+  return getAdminTier() === 'owner';
+}
+
 function readClaim(token: string, key: 'exp' | 'iat'): number | null {
   const part = token.split('.')[1];
   if (!part) return null;
