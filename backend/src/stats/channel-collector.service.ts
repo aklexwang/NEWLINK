@@ -66,6 +66,7 @@ import { isCollectBudgetOver } from './collect-budget.logic';
 import { InviteDiscoveryQueueService } from './invite-discovery-queue.service';
 import { extractTmeInvitesFromText } from './telegram-preview-html';
 import { ChannelPost } from './channel-post.entity';
+import { AppSetting } from '../ads/app-setting.entity';
 import { ChannelSnapshot } from './channel-snapshot.entity';
 import {
   classifyTelegramAccountHtml,
@@ -122,6 +123,8 @@ type ClassifyOutcome = {
   exactMemberCount: number | null;
 };
 
+const KEEP_VISIBLE_KEY = 'channels.keepVisibleExpired';
+
 @Injectable()
 export class ChannelCollectorService {
   private readonly logger = new Logger(ChannelCollectorService.name);
@@ -154,7 +157,50 @@ export class ChannelCollectorService {
     private readonly configService: ConfigService,
     private readonly mtproto: MtprotoCollectorService,
     @Optional() private readonly inviteQueue?: InviteDiscoveryQueueService,
+    @Optional()
+    @InjectRepository(AppSetting)
+    private readonly settings?: Repository<AppSetting>,
   ) {}
+
+  /** 초대링크가 만료돼도 회원에게 계속 보일 방 (어드민이 고른 것). app_settings 에 id 목록 */
+  private keepVisibleCache: { ids: Set<string>; at: number } | null = null;
+
+  async keepVisibleIds(): Promise<Set<string>> {
+    if (this.keepVisibleCache && Date.now() - this.keepVisibleCache.at < 60_000)
+      return this.keepVisibleCache.ids;
+    let ids = new Set<string>();
+    try {
+      const row = await this.settings?.findOne({
+        where: { key: KEEP_VISIBLE_KEY },
+      });
+      const parsed: unknown = row?.value ? JSON.parse(row.value) : [];
+      if (Array.isArray(parsed)) ids = new Set(parsed.map(String));
+    } catch {
+      /* 읽기 실패 = 없음 */
+    }
+    this.keepVisibleCache = { ids, at: Date.now() };
+    return ids;
+  }
+
+  /** 어드민: 만료돼도 보이게 켜기/끄기. 켜면 지금 바로 회원 화면에 다시 나온다 */
+  async setKeepVisible(id: string, on: boolean) {
+    if (!this.settings) return { ok: false };
+    const ids = new Set(await this.keepVisibleIds());
+    if (on) ids.add(id);
+    else ids.delete(id);
+    await this.settings.save({
+      key: KEEP_VISIBLE_KEY,
+      value: JSON.stringify([...ids]),
+    });
+    this.keepVisibleCache = null;
+    const channel = await this.channelRepository.findOneBy({ id });
+    if (channel && on && channel.collectStatus === 'invite_expired') {
+      channel.collectStatus = 'failed';
+      channel.collectError = clipCollectError('invite:expired(kept visible)');
+      await this.channelRepository.save(channel);
+    }
+    return { ok: true, keepVisible: on, count: ids.size };
+  }
 
   async collectAll(
     onProgress?: (progress: {
@@ -1693,6 +1739,15 @@ export class ChannelCollectorService {
   }
 
   private async markInviteExpired(channel: Channel) {
+    // 어드민이 "만료돼도 보이기" 로 둔 방은 숨기지 않는다 (글은 서버 계정으로 계속 읽어 본다)
+    if ((await this.keepVisibleIds()).has(channel.id)) {
+      channel.collectStatus = 'failed';
+      channel.collectError = clipCollectError('invite:expired(kept visible)');
+      channel.lastCollectedAt = new Date();
+      channel.nextCollectAt = nextCollectAtAfterInviteExpired();
+      await this.channelRepository.save(channel);
+      return;
+    }
     channel.collectStatus = 'invite_expired';
     channel.collectError = clipCollectError('invite:expired');
     channel.lastCollectedAt = new Date();

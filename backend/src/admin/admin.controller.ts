@@ -1,3 +1,4 @@
+import { ChannelCollectorService } from '../stats/channel-collector.service';
 import { ChannelQuickPreviewService } from '../stats/channel-quick-preview.service';
 import {
   BadRequestException,
@@ -59,6 +60,7 @@ export class AdminController {
     private readonly inspect: AdminInspectService,
     private readonly quickPreviewService: ChannelQuickPreviewService,
     private readonly storedImages: StoredImagesService,
+    private readonly collector: ChannelCollectorService,
   ) {}
 
   @Get('pending')
@@ -182,6 +184,20 @@ export class AdminController {
   @Post('collect')
   collectMany(@Body() dto: BulkCollectDto) {
     return this.adminCollect.collectMany(dto.ids);
+  }
+
+  /** 초대링크가 만료돼도 회원에게 계속 보이기 (켜기/끄기) */
+  @Post(':id/keep-visible')
+  keepVisible(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { on?: boolean },
+  ) {
+    return this.collector.setKeepVisible(id, body?.on !== false);
+  }
+
+  @Get('keep-visible')
+  async keepVisibleList() {
+    return { ids: [...(await this.collector.keepVisibleIds())] };
   }
 
   @Post(':id/join-request')
