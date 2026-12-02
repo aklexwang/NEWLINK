@@ -7,6 +7,8 @@ import { AdminPendingAlertBanner } from './AdminPendingAlertBanner';
 import { RegisterDoneWatcher } from './RegisterDoneWatcher';
 import { AdminNotificationBell } from './AdminNotificationBell';
 import { AdminLoginScreen } from './AdminLoginScreen';
+import { SubOtpSetupScreen } from './SubOtpSetupScreen';
+import { getAdminMe } from '../../api/admin';
 import { AdminSidebar, adminPageTitle } from './AdminSidebar';
 import { AdminThemeProvider } from './AdminThemeProvider';
 import { Button } from '@/components/admin/ui/button';
@@ -18,6 +20,7 @@ import {
   clearAdminSession,
   discardLegacyAdminAccess,
   getAdminLoginAt,
+  getAdminTier,
   isAdminAuthenticated,
 } from '../../utils/adminAccess';
 
@@ -34,6 +37,27 @@ function readCollapsed(): boolean {
 export function AdminLayout() {
   const [authed, setAuthed] = useState(isAdminAuthenticated);
   const navigate = useNavigate();
+  // 하위 어드민: OTP 등록 전이면 등록 화면만 (null = 확인 중)
+  const [needsOtp, setNeedsOtp] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!authed) {
+      setNeedsOtp(null);
+      return;
+    }
+    if (getAdminTier() !== 'sub') {
+      setNeedsOtp(false);
+      return;
+    }
+    getAdminMe()
+      .then((me) => setNeedsOtp(me.tier === 'sub' && !me.otpRegistered))
+      .catch(() => setNeedsOtp(false));
+  }, [authed]);
+
+  const logoutAll = () => {
+    clearAdminSession();
+    setAuthed(false);
+  };
 
   useEffect(() => {
     discardLegacyAdminAccess();
@@ -45,7 +69,9 @@ export function AdminLayout() {
   return (
     <AdminThemeProvider>
       <TooltipProvider>
-        {authed ? (
+        {authed && needsOtp === null ? null : authed && needsOtp ? (
+          <SubOtpSetupScreen onDone={() => setNeedsOtp(false)} onLogout={logoutAll} />
+        ) : authed ? (
           <AdminShell onLogout={() => setAuthed(false)} />
         ) : (
           <AdminLoginScreen

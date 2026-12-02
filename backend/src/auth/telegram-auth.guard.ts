@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  ForbiddenException,
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -73,7 +74,7 @@ export class TelegramAuthGuard implements CanActivate {
           if (admin.tier === 'sub') {
             request.adminTier = 'sub';
             request.adminAccountId = admin.aid;
-            return this.checkSubActive(admin.aid);
+            return this.checkSubActive(admin.aid, request);
           }
           request.adminTier = 'owner';
           return true;
@@ -109,9 +110,21 @@ export class TelegramAuthGuard implements CanActivate {
   }
 
   /** 꺼지거나 지운 하위 계정은 토큰이 남아 있어도 막는다 */
-  private async checkSubActive(id: string | undefined): Promise<boolean> {
-    if (!id || !this.adminAccounts || !(await this.adminAccounts.isActive(id)))
+  private async checkSubActive(
+    id: string | undefined,
+    request: Request,
+  ): Promise<boolean> {
+    if (!id || !this.adminAccounts)
       throw new UnauthorizedException('JWT 토큰이 유효하지 않습니다.');
+    const state = await this.adminAccounts.state(id);
+    if (!state.ok)
+      throw new UnauthorizedException('JWT 토큰이 유효하지 않습니다.');
+    // OTP 를 아직 등록 안 한 하위 어드민은 'OTP 등록' 말고는 아무것도 못 한다
+    if (!state.otp && !isSubSelfRequest(request))
+      throw new ForbiddenException({
+        message: '먼저 Google OTP 를 등록해 주세요',
+        code: 'otp_setup_required',
+      });
     return true;
   }
 
@@ -148,6 +161,11 @@ export class TelegramAuthGuard implements CanActivate {
       hash,
     };
   }
+}
+
+function isSubSelfRequest(request: Request): boolean {
+  const raw = `${request.originalUrl ?? ''}`.split('?')[0];
+  return /\/admin\/accounts\/me(\/|$)/.test(raw);
 }
 
 function isAdminApiRequest(request: Request): boolean {

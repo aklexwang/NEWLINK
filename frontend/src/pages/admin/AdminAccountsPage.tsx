@@ -75,6 +75,17 @@ export function AdminAccountsPage() {
     }
   };
 
+  const resetOtp = async (row: AdminSubAccount) => {
+    if (!window.confirm(`'${row.username}' 의 OTP 를 지울까요? 다음 로그인 때 새 휴대폰으로 다시 등록해요.`)) return;
+    try {
+      await updateAdminAccount(row.id, { resetOtp: true });
+      setMessage(`'${row.username}' OTP 를 초기화했어요.`);
+      load();
+    } catch (e) {
+      setError(adminApiErrorMessage(e, '초기화하지 못했어요.'));
+    }
+  };
+
   const remove = async (row: AdminSubAccount) => {
     if (!window.confirm(`'${row.username}' 계정을 지울까요? 바로 로그인이 막혀요.`)) return;
     await deleteAdminAccount(row.id).catch((e) => setError(adminApiErrorMessage(e, '지우지 못했어요.')));
@@ -87,7 +98,7 @@ export function AdminAccountsPage() {
         <h1 className="text-xl font-bold">관리자 계정</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           하위 어드민은 어드민 메뉴를 모두 쓸 수 있어요. 단, <b>회원 IP 기록</b>, <b>관리자 계정</b>, <b>보안 설정</b>은
-          보이지 않아요. 로그인은 같은 어드민 로그인 화면에서 해요. (Google OTP 는 주 관리자만 써요)
+          보이지 않아요. 로그인은 같은 어드민 로그인 화면에서 하고, 처음 로그인하면 본인 휴대폰에 Google OTP 를 등록해야 해요.
         </p>
       </div>
 
@@ -132,6 +143,7 @@ export function AdminAccountsPage() {
               <th className="px-4 py-3 font-medium">아이디</th>
               <th className="px-4 py-3 font-medium">메모</th>
               <th className="px-4 py-3 font-medium">상태</th>
+              <th className="px-4 py-3 font-medium">OTP</th>
               <th className="px-4 py-3 font-medium">마지막 로그인</th>
               <th className="px-4 py-3 font-medium">만든 날</th>
               <th className="px-4 py-3 font-medium">관리</th>
@@ -140,13 +152,13 @@ export function AdminAccountsPage() {
           <tbody>
             {rows === null ? (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
+                <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
                   불러오는 중…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
+                <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
                   아직 하위 어드민이 없어요.
                 </td>
               </tr>
@@ -162,6 +174,15 @@ export function AdminAccountsPage() {
                       <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-subtle">꺼짐</span>
                     )}
                   </td>
+                  <td className="px-4 py-3">
+                    {r.otpRegistered ? (
+                      <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-600">등록됨</span>
+                    ) : (
+                      <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600">
+                        첫 로그인 때 등록
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-subtle">
                     {fmt(r.lastLoginAt)}
                     {r.lastLoginIp && <div className="font-mono text-[11px] text-muted-foreground">{r.lastLoginIp}</div>}
@@ -175,6 +196,11 @@ export function AdminAccountsPage() {
                       <button type="button" onClick={() => void resetPassword(r)} className="h-8 rounded-lg bg-muted px-3 text-xs font-bold">
                         비밀번호 변경
                       </button>
+                      {r.otpRegistered && (
+                        <button type="button" onClick={() => void resetOtp(r)} className="h-8 rounded-lg bg-muted px-3 text-xs font-bold">
+                          OTP 초기화
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => void remove(r)}

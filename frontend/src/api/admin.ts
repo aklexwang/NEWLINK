@@ -1503,6 +1503,7 @@ export type AdminSubAccount = {
   createdAt: string;
   lastLoginAt: string | null;
   lastLoginIp: string | null;
+  otpRegistered?: boolean;
 };
 
 export async function getAdminAccounts() {
@@ -1513,11 +1514,39 @@ export async function createAdminAccount(body: { username: string; password: str
   const { data } = await apiClient.post('/admin/accounts', body, { headers: getAdminAuthHeaders() });
   return data;
 }
-export async function updateAdminAccount(id: string, body: { isActive?: boolean; memo?: string; password?: string }) {
+export async function updateAdminAccount(
+  id: string,
+  body: { isActive?: boolean; memo?: string; password?: string; resetOtp?: boolean },
+) {
   const { data } = await apiClient.patch(`/admin/accounts/${id}`, body, { headers: getAdminAuthHeaders() });
   return data;
 }
 export async function deleteAdminAccount(id: string) {
   const { data } = await apiClient.delete(`/admin/accounts/${id}`, { headers: getAdminAuthHeaders() });
+  return data;
+}
+
+/** 하위 어드민 본인: 내 정보·OTP 등록 */
+export async function getAdminMe() {
+  const { data } = await apiClient.get<{ tier: 'owner' | 'sub'; username?: string; otpRegistered?: boolean }>(
+    '/admin/accounts/me',
+    { headers: getAdminAuthHeaders() },
+  );
+  return data;
+}
+export async function startSubOtpSetup() {
+  const { data } = await apiClient.post<{ secret: string; otpauthUrl: string }>(
+    '/admin/accounts/me/otp/setup',
+    {},
+    { headers: getAdminAuthHeaders() },
+  );
+  return data;
+}
+export async function confirmSubOtpSetup(code: string) {
+  const { data } = await apiClient.post<{ ok: boolean }>(
+    '/admin/accounts/me/otp/confirm',
+    { code },
+    { headers: getAdminAuthHeaders() },
+  );
   return data;
 }

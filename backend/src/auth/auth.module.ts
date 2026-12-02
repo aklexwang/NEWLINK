@@ -5,7 +5,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppSetting } from '../ads/app-setting.entity';
 import { AdminAccount } from '../admin-accounts/admin-account.entity';
 import { AdminAccountsService } from '../admin-accounts/admin-accounts.service';
-import { AdminAccountsController } from '../admin-accounts/admin-accounts.controller';
+import {
+  AdminAccountMeController,
+  AdminAccountsController,
+} from '../admin-accounts/admin-accounts.controller';
 import { AdminOwnerGuard } from './admin-owner.guard';
 import { AdminOtpService } from './admin-otp.service';
 import { AdminSecurityController } from './admin-security.controller';
@@ -36,6 +39,7 @@ import { TelegramAuthService } from './telegram-auth.service';
   controllers: [
     AuthController,
     AdminSecurityController,
+    AdminAccountMeController,
     AdminAccountsController,
   ],
   providers: [

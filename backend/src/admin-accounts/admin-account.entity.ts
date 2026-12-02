@@ -30,6 +30,14 @@ export class AdminAccount {
   })
   lastLoginAt: Date | null;
 
+  /** Google OTP 비밀키 (암호화). 없으면 아직 등록 안 함 → 'OTP 등록' 화면만 쓸 수 있다 */
+  @Column({ name: 'otp_secret', type: 'varchar', length: 200, nullable: true })
+  otpSecret: string | null;
+
+  /** 같은 6자리를 두 번 못 쓰게 마지막으로 쓴 30초 칸 */
+  @Column({ name: 'otp_last_step', type: 'integer', nullable: true })
+  otpLastStep: number | null;
+
   @Column({
     name: 'last_login_ip',
     type: 'varchar',

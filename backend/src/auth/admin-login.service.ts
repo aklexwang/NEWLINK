@@ -73,6 +73,21 @@ export class AdminLoginService {
       // 주 관리자가 아니면 하위 어드민 계정인지 본다 (OTP 는 주 관리자 전용)
       const sub = await this.subAccounts?.verifyLogin(username, password);
       if (sub) {
+        if (sub.otpSecret) {
+          if (!otpCode?.trim()) {
+            throw new UnauthorizedException({
+              message: 'OTP 6자리를 입력해 주세요',
+              code: ADMIN_OTP_REQUIRED,
+            });
+          }
+          if (!(await this.subAccounts?.verifyOtp(sub, otpCode))) {
+            this.recordFailure(key);
+            throw new UnauthorizedException({
+              message: 'OTP 번호가 맞지 않아요',
+              code: ADMIN_OTP_INVALID,
+            });
+          }
+        }
         this.attempts.delete(key);
         await this.subAccounts?.touchLogin(sub.id, ip).catch(() => undefined);
         return {

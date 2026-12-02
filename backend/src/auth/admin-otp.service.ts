@@ -50,7 +50,7 @@ export class AdminOtpService {
     return createHash('sha256').update(`admin-otp:${base}`).digest();
   }
 
-  private encrypt(plain: string): string {
+  encrypt(plain: string): string {
     const iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', this.key(), iv);
     const ct = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
@@ -58,7 +58,7 @@ export class AdminOtpService {
     return [iv, tag, ct].map((b) => b.toString('base64')).join('.');
   }
 
-  private decrypt(stored: string): string | null {
+  decrypt(stored: string): string | null {
     try {
       const [iv, tag, ct] = stored
         .split('.')
