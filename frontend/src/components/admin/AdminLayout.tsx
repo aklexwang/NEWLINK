@@ -22,6 +22,7 @@ import {
   getAdminLoginAt,
   getAdminTier,
   isAdminAuthenticated,
+  rememberServerTier,
 } from '../../utils/adminAccess';
 
 const SIDEBAR_KEY = 'newlink-admin-sidebar-collapsed';
@@ -45,12 +46,13 @@ export function AdminLayout() {
       setNeedsOtp(null);
       return;
     }
-    if (getAdminTier() !== 'sub') {
-      setNeedsOtp(false);
-      return;
-    }
+    if (getAdminTier() !== 'sub') setNeedsOtp(false);
+    // 서버에 내가 주 관리자인지 하위 어드민인지 한 번 더 묻는다 (화면 감추기용)
     getAdminMe()
-      .then((me) => setNeedsOtp(me.tier === 'sub' && !me.otpRegistered))
+      .then((me) => {
+        rememberServerTier(me.tier);
+        setNeedsOtp(me.tier === 'sub' && !me.otpRegistered);
+      })
       .catch(() => setNeedsOtp(false));
   }, [authed]);
 

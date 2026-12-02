@@ -34,8 +34,25 @@ export function getAdminTier(): 'owner' | 'sub' {
   }
 }
 
+const TIER_KEY = 'newlink_admin_tier';
+
+/** 서버가 알려 준 관리자 종류를 기억 (토큰 내용과 둘 다 owner 여야 주 관리자 화면) */
+export function rememberServerTier(tier: 'owner' | 'sub'): void {
+  try {
+    sessionStorage.setItem(TIER_KEY, tier);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function isAdminOwner(): boolean {
-  return getAdminTier() === 'owner';
+  if (getAdminTier() !== 'owner') return false;
+  try {
+    if (sessionStorage.getItem(TIER_KEY) === 'sub') return false;
+  } catch {
+    /* ignore */
+  }
+  return true;
 }
 
 function readClaim(token: string, key: 'exp' | 'iat'): number | null {
@@ -80,6 +97,7 @@ export function saveAdminToken(token: string): void {
 
 export function clearAdminSession(): void {
   sessionStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem('newlink_admin_tier');
   sessionStorage.removeItem(LEGACY_ACCESS_KEY);
 }
 
