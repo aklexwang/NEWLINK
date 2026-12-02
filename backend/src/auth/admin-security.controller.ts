@@ -26,6 +26,19 @@ export class AdminSecurityController {
     private readonly login: AdminLoginService,
   ) {}
 
+  /** 내 접속 IP 를 서버가 어떻게 보는지 (프록시 확인용) */
+  @Get('whoami')
+  whoami(@Req() req: Request) {
+    const h = req.headers;
+    return {
+      ip: req.ip,
+      cf: h['cf-connecting-ip'] ?? null,
+      trueClient: h['true-client-ip'] ?? null,
+      xff: h['x-forwarded-for'] ?? null,
+      xRealIp: h['x-real-ip'] ?? null,
+    };
+  }
+
   @Get('otp')
   status() {
     return this.otp.status();

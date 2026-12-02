@@ -58,6 +58,7 @@ import { AddVisitorIps1762700000000 } from './1762700000000-AddVisitorIps';
 import { AddVisitorVisitCount1762800000000 } from './1762800000000-AddVisitorVisitCount';
 import { AddAdminAccounts1762900000000 } from './1762900000000-AddAdminAccounts';
 import { AddAdminAccountOtp1763000000000 } from './1763000000000-AddAdminAccountOtp';
+import { ClearCloudflareVisitorIps1763100000000 } from './1763100000000-ClearCloudflareVisitorIps';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -112,4 +113,5 @@ export const ALL_MIGRATIONS = [
   AddVisitorVisitCount1762800000000,
   AddAdminAccounts1762900000000,
   AddAdminAccountOtp1763000000000,
+  ClearCloudflareVisitorIps1763100000000,
 ];

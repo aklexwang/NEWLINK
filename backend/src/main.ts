@@ -3,8 +3,12 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { mkdirSync } from 'fs';
 import { join } from 'path';
+import { isIP } from 'net';
 import { AppModule } from './app.module';
-import { isCorsOriginAllowed, parseCorsOrigins } from './security/cors-origin.logic';
+import {
+  isCorsOriginAllowed,
+  parseCorsOrigins,
+} from './security/cors-origin.logic';
 
 function ensureUploadDirs() {
   const root = join(process.cwd(), 'uploads');
@@ -19,6 +23,26 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // Render 등 프록시 한 단계 뒤의 클라이언트 IP (관리자 로그인 잠금)
   app.set('trust proxy', 1);
+  // Render 앞단은 Cloudflare 라서 req.ip 가 Cloudflare 주소가 된다.
+  // Cloudflare 가 넣어 주는 실제 접속자 IP(CF-Connecting-IP)가 있으면 그걸 쓴다.
+  app.use(
+    (
+      req: { headers: Record<string, unknown> },
+      _res: unknown,
+      next: () => void,
+    ) => {
+      const cf = req.headers['cf-connecting-ip'];
+      const ip = typeof cf === 'string' ? cf.trim() : '';
+      if (ip && isIP(ip)) {
+        Object.defineProperty(req, 'ip', {
+          value: ip,
+          configurable: true,
+          enumerable: true,
+        });
+      }
+      next();
+    },
+  );
   // 서버 종류(Express)를 알리지 않고, 기본 보안 헤더를 붙인다
   app.disable('x-powered-by');
   app.use(
