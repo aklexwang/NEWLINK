@@ -61,11 +61,25 @@ export function SearchBar({
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [open, onCloseSuggestions]);
 
+  /** 제안 목록이 화면(하단 메뉴 위)까지만 내려오고 안에서 스크롤되게 높이를 맞춘다 */
+  const fitToViewport = (el: HTMLUListElement | null) => {
+    if (!el) return;
+    const fit = () => {
+      const top = el.getBoundingClientRect().top;
+      const nav = document.querySelector('nav[data-bottom-nav]');
+      const bottom = nav ? nav.getBoundingClientRect().top : window.innerHeight;
+      el.style.maxHeight = `${Math.max(180, bottom - top - 8)}px`;
+    };
+    requestAnimationFrame(fit);
+  };
+
   const suggestionPanel = open ? (
     <ul
       role="listbox"
       aria-label="검색 제안"
-      className={`absolute left-0 right-0 z-20 overflow-hidden border border-t-0 border-nl-line bg-nl-card shadow-[0_4px_12px_rgba(32,33,36,0.18)] ${
+      ref={fitToViewport}
+      style={{ maxHeight: 'calc(100dvh - 260px)' }}
+      className={`absolute left-0 right-0 z-20 overflow-y-auto overscroll-contain border border-t-0 border-nl-line bg-nl-card shadow-[0_4px_12px_rgba(32,33,36,0.18)] ${
         variant === 'google' ? 'rounded-b-3xl' : 'rounded-b-2xl'
       }`}
     >
@@ -148,7 +162,9 @@ export function SearchBar({
           <ul
             role="listbox"
             aria-label="검색 제안"
-            className="absolute left-0 right-0 z-20 overflow-hidden rounded-b-2xl border border-t-0 border-nl-line bg-nl-card shadow-lg"
+            ref={fitToViewport}
+            style={{ maxHeight: 'calc(100dvh - 260px)' }}
+            className="absolute left-0 right-0 z-20 overflow-y-auto overscroll-contain rounded-b-2xl border border-t-0 border-nl-line bg-nl-card shadow-lg"
           >
             {blockedMessage ? (
               <li className="px-4 py-3 text-sm font-semibold text-red-500">🚫 {blockedMessage}</li>
