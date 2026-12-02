@@ -43,6 +43,10 @@ export class Visitor {
   @Column({ name: 'visit_days', type: 'integer', default: 1 })
   visitDays: number;
 
+  /** 방문 횟수: 미니앱을 연 횟수 (30분 넘게 쉬었다 다시 오면 1회 더) */
+  @Column({ name: 'visit_count', type: 'integer', default: 1 })
+  visitCount: number;
+
   /** 마지막으로 센 한국 날짜 yyyy-mm-dd */
   @Column({ name: 'last_day', type: 'varchar', length: 10 })
   lastDay: string;

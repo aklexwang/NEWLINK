@@ -10,6 +10,8 @@ import { VisitorDaily } from './visitor-daily.entity';
 import { VisitorIp } from './visitor-ip.entity';
 import { lookup as geoLookup } from 'geoip-lite';
 
+const VISIT_SESSION_GAP_MS = 30 * 60 * 1000;
+
 export const VISITOR_RETENTION_DAYS = 90;
 
 export type VisitorInfo = {
@@ -38,6 +40,49 @@ export class VisitorService {
     private readonly ips: Repository<VisitorIp>,
     @Optional() private readonly alert?: AlertBotService,
   ) {}
+
+  /** 방문 횟수: 사람마다 마지막으로 1회 센 시각. 30분 넘게 비면 새 방문 */
+  private readonly lastCountedAt = new Map<number, number>();
+
+  private countVisit(id: number) {
+    const now = Date.now();
+    const last = this.lastCountedAt.get(id);
+    if (last && now - last < VISIT_SESSION_GAP_MS) {
+      this.lastCountedAt.set(id, now);
+      return;
+    }
+    if (this.lastCountedAt.size > 20000) {
+      for (const [k, at] of this.lastCountedAt)
+        if (now - at >= VISIT_SESSION_GAP_MS) this.lastCountedAt.delete(k);
+    }
+    this.lastCountedAt.set(id, now);
+    // 오늘 첫 방문은 upsert 가 같이 센다(새 사람은 1 로 시작). 그 뒤 새 방문만 여기서 +1
+    if (this.seenToday.has(id))
+      void this.repo
+        .increment({ telegramId: id }, 'visitCount', 1)
+        .catch(() => undefined);
+  }
+
+  /** 어드민 회원 목록용: 사람별 방문 횟수·날 수·마지막 방문 */
+  async statsFor(ids: number[]) {
+    const out: Record<
+      string,
+      { visitCount: number; visitDays: number; lastSeenAt: Date }
+    > = {};
+    for (let i = 0; i < ids.length; i += 500) {
+      const rows = await this.repo.find({
+        where: { telegramId: In(ids.slice(i, i + 500)) },
+        select: ['telegramId', 'visitCount', 'visitDays', 'lastSeenAt'],
+      });
+      for (const r of rows)
+        out[String(r.telegramId)] = {
+          visitCount: r.visitCount,
+          visitDays: r.visitDays,
+          lastSeenAt: r.lastSeenAt,
+        };
+    }
+    return out;
+  }
 
   /** 오늘 이미 적은 (사람, IP) 짝 — IP 가 바뀌면 새로 적는다 */
   private readonly seenIpToday = new Set<string>();
@@ -117,6 +162,7 @@ export class VisitorService {
         });
       }
     }
+    this.countVisit(info.id);
     if (this.seenToday.has(info.id)) return;
     this.seenToday.add(info.id);
     void this.upsert(info, today).catch((error: unknown) => {
@@ -142,6 +188,7 @@ export class VisitorService {
         firstSeenAt: now,
         lastSeenAt: now,
         visitDays: 1,
+        visitCount: 1,
         lastDay: today,
       });
       await this.bumpDaily(today, true);
@@ -162,6 +209,7 @@ export class VisitorService {
         isPremium: Boolean(info.isPremium),
         lastSeenAt: now,
         visitDays: row.lastDay === today ? row.visitDays : row.visitDays + 1,
+        visitCount: (row.visitCount ?? 0) + 1,
         lastDay: today,
       },
     );
@@ -227,6 +275,7 @@ export class VisitorService {
           firstSeenAt: r.firstSeenAt,
           lastSeenAt: r.lastSeenAt,
           visitDays: r.visitDays,
+          visitCount: r.visitCount,
           lastIp: ipByUser.get(Number(r.telegramId))?.[0]?.ip ?? null,
           lastCountry: ipByUser.get(Number(r.telegramId))?.[0]?.country ?? null,
           ipCount: ipByUser.get(Number(r.telegramId))?.length ?? 0,

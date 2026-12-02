@@ -4,9 +4,7 @@ import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
  * telegram_access_hash 를 받은 수집 계정 index.
  * access_hash 는 계정마다 달라서, 재사용할 때 그 계정으로만 써야 한다.
  */
-export class AddChannelTelegramAccessAccount1761800000000
-  implements MigrationInterface
-{
+export class AddChannelTelegramAccessAccount1761800000000 implements MigrationInterface {
   name = 'AddChannelTelegramAccessAccount1761800000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

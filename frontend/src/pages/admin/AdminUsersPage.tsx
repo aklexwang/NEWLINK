@@ -251,6 +251,7 @@ export function AdminUsersPage() {
                   <th className="px-4 py-3 font-medium">TON 지갑</th>
                   <th className="px-4 py-3 font-medium">지갑 종류</th>
                   {kind === 'advertiser' && <th className="px-4 py-3 font-medium">광고</th>}
+                  <th className="px-4 py-3 font-medium">방문</th>
                   <th className="px-4 py-3 font-medium">제보 수</th>
                   <th className="px-4 py-3 font-medium">지급 건수</th>
                   <th className="px-4 py-3 font-medium">TON</th>
@@ -355,6 +356,15 @@ export function AdminUsersPage() {
                           </p>
                         </td>
                       )}
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span className="font-bold tabular-nums">{(user.visitCount ?? 0).toLocaleString()}회</span>
+                        <span className="ml-1 text-xs text-muted-foreground">· {user.visitDays ?? 0}일</span>
+                        {user.lastVisitAt && (
+                          <div className="text-[11px] text-muted-foreground">
+                            마지막 {new Date(user.lastVisitAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-subtle">{user.submissionCount}</td>
                       <td className="px-4 py-3 text-subtle">{user.payoutCount ?? 0}</td>
                       <td className="px-4 py-3 text-subtle">
@@ -445,6 +455,7 @@ type VisitorRow = {
   firstSeenAt: string;
   lastSeenAt: string;
   visitDays: number;
+  visitCount?: number;
   lastIp?: string | null;
   lastCountry?: string | null;
   ipCount?: number;
@@ -509,6 +520,7 @@ function VisitorsPanel() {
                 <th className="px-4 py-3 font-medium">이름</th>
                 <th className="px-4 py-3 font-medium">텔레그램 ID</th>
                 <th className="px-4 py-3 font-medium">구분</th>
+                <th className="px-4 py-3 text-right font-medium">방문 횟수</th>
                 <th className="px-4 py-3 text-right font-medium">방문한 날</th>
                 <th className="px-4 py-3 font-medium">처음 방문</th>
                 <th className="px-4 py-3 font-medium">마지막 방문</th>
@@ -540,6 +552,7 @@ function VisitorsPanel() {
                       <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-subtle">비회원</span>
                     )}
                   </td>
+                  <td className="px-4 py-3 text-right font-bold tabular-nums">{(v.visitCount ?? v.visitDays).toLocaleString()}회</td>
                   <td className="px-4 py-3 text-right tabular-nums">{v.visitDays}일</td>
                   <td className="px-4 py-3 text-subtle">{fmt(v.firstSeenAt)}</td>
                   <td className="px-4 py-3 text-subtle">{fmt(v.lastSeenAt)}</td>

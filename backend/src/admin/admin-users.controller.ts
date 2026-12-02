@@ -92,6 +92,13 @@ export class AdminUsersController {
         this.memberActivity?.overuseSummary(7).catch(() => ({})) ?? {},
       ]);
 
+    const visits: Record<
+      string,
+      { visitCount: number; visitDays: number; lastSeenAt: Date }
+    > =
+      (await this.visitors
+        ?.statsFor(users.map((u) => Number(u.telegramId)))
+        .catch(() => ({}))) ?? {};
     return users.map((user) => {
       const totals =
         payoutTotals[telegramIdKey(user.telegramId)] ?? emptyUserPayoutTotals();
@@ -115,6 +122,10 @@ export class AdminUsersController {
           paidUsdt: 0,
         },
         submissionCount: submissionCounts[user.telegramId] ?? 0,
+        /** 텔링크 방문 횟수·방문한 날 수·마지막 방문 */
+        visitCount: visits[String(user.telegramId)]?.visitCount ?? 0,
+        visitDays: visits[String(user.telegramId)]?.visitDays ?? 0,
+        lastVisitAt: visits[String(user.telegramId)]?.lastSeenAt ?? null,
         payoutCount: totals.payoutCount,
         payoutTon: totals.payoutTon,
         payoutUsdt: totals.payoutUsdt,
