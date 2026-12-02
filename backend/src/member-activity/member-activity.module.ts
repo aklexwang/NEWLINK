@@ -8,6 +8,7 @@ import { MemberActivityService } from './member-activity.service';
 import { Visitor } from './visitor.entity';
 import { VisitorDaily } from './visitor-daily.entity';
 import { VisitorIp } from './visitor-ip.entity';
+import { GeoIpService } from './geoip.service';
 import { VisitorService } from './visitor.service';
 import { User } from '../users/user.entity';
 
@@ -24,7 +25,12 @@ import { User } from '../users/user.entity';
     ]),
     StatsModule,
   ],
-  providers: [MemberActivityService, RequestActorService, VisitorService],
-  exports: [MemberActivityService, VisitorService],
+  providers: [
+    MemberActivityService,
+    RequestActorService,
+    VisitorService,
+    GeoIpService,
+  ],
+  exports: [MemberActivityService, VisitorService, GeoIpService],
 })
 export class MemberActivityModule {}

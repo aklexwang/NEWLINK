@@ -8,19 +8,7 @@ import { kstDay } from '../security/detail-quota.logic';
 import { Visitor } from './visitor.entity';
 import { VisitorDaily } from './visitor-daily.entity';
 import { VisitorIp } from './visitor-ip.entity';
-import { lookup as geoLookup } from 'geoip-lite';
-
-function ipLocation(ip: string): {
-  lat: number | null;
-  lng: number | null;
-  radiusKm: number | null;
-} {
-  const geo = geoLookup(ip);
-  const ll = geo?.ll;
-  if (!ll || (ll[0] === 0 && ll[1] === 0))
-    return { lat: null, lng: null, radiusKm: null };
-  return { lat: ll[0], lng: ll[1], radiusKm: geo?.area ?? null };
-}
+import { GeoIpService } from './geoip.service';
 
 const VISIT_SESSION_GAP_MS = 30 * 60 * 1000;
 
@@ -51,6 +39,7 @@ export class VisitorService {
     @InjectRepository(VisitorIp)
     private readonly ips: Repository<VisitorIp>,
     @Optional() private readonly alert?: AlertBotService,
+    @Optional() private readonly geo?: GeoIpService,
   ) {}
 
   /** 방문 횟수: 사람마다 마지막으로 1회 센 시각. 30분 넘게 비면 새 방문 */
@@ -103,7 +92,7 @@ export class VisitorService {
     const now = new Date();
     const row = await this.ips.findOneBy({ telegramId: id, ip });
     if (!row) {
-      const geo = geoLookup(ip);
+      const geo = this.geo?.lookup(ip);
       await this.ips.insert({
         telegramId: id,
         ip,
@@ -387,28 +376,34 @@ export class VisitorService {
         })
       : [];
     const personMap = new Map(people.map((p) => [Number(p.telegramId), p]));
-    return rows.map((r) => ({
-      ip: r.ip,
-      country: r.country,
-      city: r.city,
-      // 지도용 대략 위치 (IP 로 추정, 도시 수준)
-      ...ipLocation(r.ip),
-      firstSeenAt: r.firstSeenAt,
-      lastSeenAt: r.lastSeenAt,
-      visitDays: r.visitDays,
-      sharedWith: others
-        .filter(
-          (o) => o.ip === r.ip && Number(o.telegramId) !== Number(telegramId),
-        )
-        .map((o) => {
-          const p = personMap.get(Number(o.telegramId));
-          return {
-            telegramId: Number(o.telegramId),
-            firstName: p?.firstName ?? null,
-            username: p?.username ?? null,
-          };
-        }),
-    }));
+    return rows.map((r) => {
+      // 지금 쓰는 위치 DB 로 다시 찾는다 (MaxMind 로 바뀌면 예전 줄도 더 정확해짐)
+      const g = this.geo?.lookup(r.ip);
+      return {
+        ip: r.ip,
+        country: g?.country ?? r.country,
+        city: g?.city ?? r.city,
+        lat: g?.lat ?? null,
+        lng: g?.lng ?? null,
+        radiusKm: g?.radiusKm ?? null,
+        geoSource: g?.source ?? null,
+        firstSeenAt: r.firstSeenAt,
+        lastSeenAt: r.lastSeenAt,
+        visitDays: r.visitDays,
+        sharedWith: others
+          .filter(
+            (o) => o.ip === r.ip && Number(o.telegramId) !== Number(telegramId),
+          )
+          .map((o) => {
+            const p = personMap.get(Number(o.telegramId));
+            return {
+              telegramId: Number(o.telegramId),
+              firstName: p?.firstName ?? null,
+              username: p?.username ?? null,
+            };
+          }),
+      };
+    });
   }
 
   /** 마지막 방문 후 90일 지난 방문자 기록 삭제 */

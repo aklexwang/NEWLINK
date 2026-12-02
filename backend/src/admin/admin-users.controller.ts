@@ -25,6 +25,7 @@ import { UsersService } from '../users/users.service';
 import { AdStatsService } from '../ads/ad-stats.service';
 import { MemberActivityService } from '../member-activity/member-activity.service';
 import { VisitorService } from '../member-activity/visitor.service';
+import { GeoIpService } from '../member-activity/geoip.service';
 
 class SetUserBlockedDto {
   @IsBoolean()
@@ -46,6 +47,7 @@ export class AdminUsersController {
     private readonly adStats: AdStatsService,
     @Optional() private readonly memberActivity?: MemberActivityService,
     @Optional() private readonly visitors?: VisitorService,
+    @Optional() private readonly geo?: GeoIpService,
   ) {}
 
   /** 미니앱 방문자(비회원 포함) 최근 순 — 텔레그램 ID·이름·@아이디·방문 날 수 */
@@ -55,6 +57,13 @@ export class AdminUsersController {
   visitorIps(@Param('telegramId', ParseIntPipe) telegramId: number) {
     if (!this.visitors) return [];
     return this.visitors.ipHistory(telegramId);
+  }
+
+  /** IP 위치 DB 상태 (MaxMind 연결 확인) */
+  @Get('geoip/status')
+  @UseGuards(AdminOwnerGuard)
+  geoStatus() {
+    return this.geo?.status() ?? { configured: false, loaded: false };
   }
 
   /** 날짜별 방문자·신규 방문자·가입 (최근 n일) */
