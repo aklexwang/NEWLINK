@@ -1491,6 +1491,9 @@ export async function getAdminVisitorIps(telegramId: number) {
     firstSeenAt: string;
     lastSeenAt: string;
     visitDays: number;
+    lat?: number | null;
+    lng?: number | null;
+    radiusKm?: number | null;
     sharedWith: { telegramId: number; firstName: string | null; username: string | null }[];
   }>;
 }

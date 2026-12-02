@@ -10,6 +10,18 @@ import { VisitorDaily } from './visitor-daily.entity';
 import { VisitorIp } from './visitor-ip.entity';
 import { lookup as geoLookup } from 'geoip-lite';
 
+function ipLocation(ip: string): {
+  lat: number | null;
+  lng: number | null;
+  radiusKm: number | null;
+} {
+  const geo = geoLookup(ip);
+  const ll = geo?.ll;
+  if (!ll || (ll[0] === 0 && ll[1] === 0))
+    return { lat: null, lng: null, radiusKm: null };
+  return { lat: ll[0], lng: ll[1], radiusKm: geo?.area ?? null };
+}
+
 const VISIT_SESSION_GAP_MS = 30 * 60 * 1000;
 
 export const VISITOR_RETENTION_DAYS = 90;
@@ -379,6 +391,8 @@ export class VisitorService {
       ip: r.ip,
       country: r.country,
       city: r.city,
+      // 지도용 대략 위치 (IP 로 추정, 도시 수준)
+      ...ipLocation(r.ip),
       firstSeenAt: r.firstSeenAt,
       lastSeenAt: r.lastSeenAt,
       visitDays: r.visitDays,

@@ -28,6 +28,7 @@ export function IpHistoryButton({
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
+  const [mapRow, setMapRow] = useState<Row | null>(null);
 
   const show = () => {
     setOpen(true);
@@ -94,6 +95,15 @@ export function IpHistoryButton({
                     <tr key={r.ip} className="border-t border-border align-top">
                       <td className="py-2 pr-3 font-mono">
                         {r.ip}
+                        <button
+                          type="button"
+                          onClick={() => setMapRow(r)}
+                          disabled={r.lat == null || r.lng == null}
+                          className="ml-2 rounded-md bg-primary/15 px-1.5 py-0.5 font-sans text-[11px] font-bold text-primary hover:bg-primary/25 disabled:opacity-30"
+                          title={r.lat == null ? '위치를 알 수 없는 IP' : 'IP 위치를 지도로 보기'}
+                        >
+                          지도
+                        </button>
                         {r.sharedWith.length > 0 && (
                           <div className="mt-1 font-sans text-xs text-red-500">
                             같은 IP 다른 계정 {r.sharedWith.length}:{' '}
@@ -120,6 +130,52 @@ export function IpHistoryButton({
           </div>
         </div>
       )}
+      {mapRow && mapRow.lat != null && mapRow.lng != null && (
+        <IpMapWindow row={mapRow} onClose={() => setMapRow(null)} />
+      )}
     </>
+  );
+}
+
+/** IP 로 추정한 위치를 지도로 (도시 수준이라 정확한 집 주소는 아님) */
+function IpMapWindow({ row, onClose }: { row: Row; onClose: () => void }) {
+  const lat = row.lat as number;
+  const lng = row.lng as number;
+  const d = 0.08;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d * 1.6},${lat - d},${lng + d * 1.6},${lat + d}&layer=mapnik&marker=${lat},${lng}`;
+  const big = `https://www.google.com/maps?q=${lat},${lng}`;
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div className="w-full max-w-2xl rounded-2xl bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <p className="text-[16px] font-bold">
+            🗺️ <span className="font-mono">{row.ip}</span> 위치
+          </p>
+          <button type="button" onClick={onClose} className="h-8 rounded-lg bg-muted px-3 text-sm">
+            닫기
+          </button>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {flag(row.country)}
+          {row.city ? ` · ${row.city}` : ''} · IP 로 추정한 대략 위치예요
+          {row.radiusKm ? ` (오차 반경 약 ${row.radiusKm}km)` : ''}. 통신사 기지국·VPN 위치일 수 있어요.
+        </p>
+        <iframe
+          title={`${row.ip} 지도`}
+          src={src}
+          className="mt-3 h-[420px] w-full rounded-xl ring-1 ring-border"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+        <a
+          href={big}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-block text-xs font-semibold text-primary underline"
+        >
+          Google 지도에서 크게 보기
+        </a>
+      </div>
+    </div>
   );
 }
