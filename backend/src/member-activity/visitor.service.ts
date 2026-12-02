@@ -217,10 +217,12 @@ export class VisitorService {
   }
 
   /** 어드민: 최근 방문자 (회원 여부 표시), 오늘·7일·전체 수 */
-  async list(limit = 300) {
+  async list(limit = 300, opts?: { todayOnly?: boolean }) {
     const rows = await this.repo.find({
+      // 금일 접속자: 한국 날짜로 오늘 들어온 사람 전부
+      where: opts?.todayOnly ? { lastDay: kstDay() } : undefined,
       order: { lastSeenAt: 'DESC' },
-      take: Math.min(Math.max(limit, 1), 1000),
+      take: Math.min(Math.max(limit, 1), opts?.todayOnly ? 5000 : 1000),
     });
     const ids = rows.map((r) => r.telegramId);
     const members = ids.length

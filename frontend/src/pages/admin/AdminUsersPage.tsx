@@ -9,8 +9,7 @@ import {
   getAdminVisitorsDaily,
   getAdminUsers,
   setAdminUserAdvertiser,
-  setAdminUserBlocked,
-} from '../../api/admin';
+  setAdminUserBlocked, getAdminVisitorsToday } from '../../api/admin';
 import type { AdminUser } from '../../types/user';
 import { WalletNetworkBadge } from '../../components/WalletNetworkBadge';
 import { MemberActivityPanel } from '../../components/admin/MemberActivityPanel';
@@ -28,8 +27,14 @@ export function AdminUsersPage() {
   const [panelUser, setPanelUser] = useState<AdminUser | null>(null);
   const [params, setParams] = useSearchParams();
   const kindParam = params.get('kind');
-  const kind: 'normal' | 'advertiser' | 'visitor' =
-    kindParam === 'advertiser' ? 'advertiser' : kindParam === 'visitor' ? 'visitor' : 'normal';
+  const kind: 'normal' | 'advertiser' | 'visitor' | 'today' =
+    kindParam === 'advertiser'
+      ? 'advertiser'
+      : kindParam === 'visitor'
+        ? 'visitor'
+        : kindParam === 'today' && isAdminOwner()
+          ? 'today'
+          : 'normal';
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -184,14 +189,17 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        <div className="mb-5 grid max-w-5xl grid-cols-3 gap-3">
+        <div className={`mb-5 grid gap-3 ${isAdminOwner() ? 'max-w-6xl grid-cols-2 md:grid-cols-4' : 'max-w-5xl grid-cols-3'}`}>
           {(
             [
               { id: 'normal', label: '👤 일반회원', desc: `가입해서 제보·즐겨찾기를 쓰는 회원 · ${normalCount}명` },
               { id: 'advertiser', label: '📢 광고회원', desc: `광고문의로 텔레그램 광고를 하는 회원 · ${advertiserCount}명` },
               { id: 'visitor', label: '👀 방문자(비회원 포함)', desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
-            ] as const
-          ).map((item) => {
+              { id: 'today', label: '🟢 금일접속자', desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
+            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today'; label: string; desc: string; ownerOnly?: boolean }[]
+          )
+            .filter((item) => !item.ownerOnly || isAdminOwner())
+            .map((item) => {
             const active = kind === item.id;
             return (
               <button
@@ -217,7 +225,9 @@ export function AdminUsersPage() {
           </a>{' '}
           으로 로그인한 텔레그램에서 직접 보내세요. @아이디가 없는 회원은 앱에서만 열려요.
         </p>
-        {kind === 'visitor' ? (
+        {kind === 'today' ? (
+          <VisitorsPanel todayOnly />
+        ) : kind === 'visitor' ? (
           <>
             <SignupsPanel users={users} />
             <VisitorsPanel />
@@ -469,16 +479,16 @@ type VisitorRow = {
 };
 
 /** 미니앱 방문자(비회원 포함). 전화번호는 받지 않는다 */
-function VisitorsPanel() {
+function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
   const [data, setData] = useState<{ total: number; last7d: number; today: number; items: VisitorRow[] } | null>(null);
-  const [onlyGuests, setOnlyGuests] = useState(true);
+  const [onlyGuests, setOnlyGuests] = useState(!todayOnly);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
-    getAdminVisitors()
+    (todayOnly ? getAdminVisitorsToday() : getAdminVisitors())
       .then(setData)
       .catch(() => setError('방문자 목록을 불러오지 못했어요.'));
-  }, []);
+  }, [todayOnly]);
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   const rows = (data?.items ?? []).filter((v) => {
@@ -497,7 +507,8 @@ function VisitorsPanel() {
     <div>
       <p className="mb-3 text-sm text-muted-foreground">
         오늘 {data.today.toLocaleString('ko-KR')}명 · 최근 7일 {data.last7d.toLocaleString('ko-KR')}명 · 전체{' '}
-        {data.total.toLocaleString('ko-KR')}명 (마지막 방문 후 90일 보관 · 최근 300명 표시)
+        {data.total.toLocaleString('ko-KR')}명{' '}
+        {todayOnly ? '· 아래는 오늘 접속한 사람 전부 (최근 접속 순)' : '(마지막 방문 후 90일 보관 · 최근 300명 표시)'}
       </p>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
@@ -513,7 +524,7 @@ function VisitorsPanel() {
       </div>
       {rows.length === 0 ? (
         <div className="rounded-[20px] bg-card px-6 py-16 text-center text-sm text-muted-foreground shadow-[var(--hz-shadow)]">
-          아직 기록된 방문자가 없어요. 미니앱을 연 사람이 하루 한 번씩 기록돼요.
+          {todayOnly ? '오늘 접속한 사람이 아직 없어요.' : '아직 기록된 방문자가 없어요. 미니앱을 연 사람이 하루 한 번씩 기록돼요.'}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-[20px] bg-card shadow-[var(--hz-shadow)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

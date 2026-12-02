@@ -1553,3 +1553,9 @@ export async function confirmSubOtpSetup(code: string) {
   );
   return data;
 }
+
+/** 금일 접속자 (주 관리자만) */
+export async function getAdminVisitorsToday() {
+  const { data } = await apiClient.get('/admin/users/visitors/today', { headers: getAdminAuthHeaders() });
+  return data;
+}

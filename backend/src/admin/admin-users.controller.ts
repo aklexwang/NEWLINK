@@ -73,6 +73,14 @@ export class AdminUsersController {
     return this.visitors.dailyStats(Number(days) || 30);
   }
 
+  /** 금일 접속자 (주 관리자만): 오늘 미니앱을 연 사람 전부, IP 포함 */
+  @Get('visitors/today')
+  @UseGuards(AdminOwnerGuard)
+  async visitorsToday() {
+    if (!this.visitors) return { total: 0, last7d: 0, today: 0, items: [] };
+    return this.visitors.list(5000, { todayOnly: true });
+  }
+
   @Get('visitors')
   async visitorList(@Req() req: AuthenticatedRequest) {
     if (!this.visitors) return { total: 0, last7d: 0, today: 0, items: [] };
