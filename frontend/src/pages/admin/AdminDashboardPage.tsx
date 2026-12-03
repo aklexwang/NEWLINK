@@ -227,6 +227,8 @@ export function AdminDashboardPage() {
 
           <TodoCard data={data} ops={ops} />
 
+          {ops?.speed && <SpeedCard speed={ops.speed} />}
+
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
             회원 페이지 노출 {data.memberVisible} − 같은 링크 중복 {data.memberDuplicateExcess} = 회원 화면 “전체”{' '}
             {data.memberListTotal}. 노출은 채널을 한 건씩 판정한 수이고(승인됨 · 관리자 노출 · 수집됨 · 한국어 또는 광고 ·
@@ -417,6 +419,55 @@ function TodoCard({ data, ops }: { data: AdminDashboard; ops: AdminStatsOps | nu
           </Link>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** 속도 감시: 2초 넘게 걸린 화면(API)이 있으면 빨갛게 */
+function SpeedCard({ speed }: { speed: NonNullable<AdminStatsOps['speed']> }) {
+  const bad = speed.slow.filter((r) => r.p95Ms >= speed.slowThresholdMs || r.slowCount >= 3);
+  const label = (route: string) =>
+    route
+      .replace(/^GET |^POST |^PUT |^PATCH |^DELETE /, '')
+      .replace('/api/', '/')
+      .slice(0, 70);
+  return (
+    <div className={`mt-4 rounded-2xl p-4 shadow-[var(--hz-shadow)] ${bad.length ? 'bg-red-500/10' : 'bg-card'}`}>
+      <div className="flex items-center justify-between">
+        <p className="text-[15px] font-bold">{bad.length ? '🐢 느린 화면이 있어요' : '⚡ 속도 정상'}</p>
+        <p className="text-xs text-muted-foreground">
+          {new Date(speed.since).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 부터 ·
+          요청 {speed.totalRequests.toLocaleString()}건 중 2초 넘음 {speed.slowRequests.toLocaleString()}건
+        </p>
+      </div>
+      {speed.slow.length > 0 ? (
+        <table className="mt-3 w-full text-sm">
+          <thead className="text-xs text-muted-foreground">
+            <tr className="text-left">
+              <th className="py-1 pr-2 font-medium">화면(API)</th>
+              <th className="py-1 pr-2 text-right font-medium">보통(95%)</th>
+              <th className="py-1 pr-2 text-right font-medium">최대</th>
+              <th className="py-1 text-right font-medium">2초↑</th>
+            </tr>
+          </thead>
+          <tbody>
+            {speed.slow.slice(0, 8).map((r) => (
+              <tr key={r.route} className="border-t border-border">
+                <td className="py-1.5 pr-2 font-mono text-xs">{label(r.route)}</td>
+                <td className={`py-1.5 pr-2 text-right tabular-nums ${r.p95Ms >= speed.slowThresholdMs ? 'font-bold text-red-500' : ''}`}>
+                  {(r.p95Ms / 1000).toFixed(1)}초
+                </td>
+                <td className="py-1.5 pr-2 text-right tabular-nums">{(r.maxMs / 1000).toFixed(1)}초</td>
+                <td className="py-1.5 text-right tabular-nums">
+                  {r.slowCount}/{r.count}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">2초 넘게 걸린 화면이 없어요.</p>
+      )}
     </div>
   );
 }

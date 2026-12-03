@@ -218,7 +218,16 @@ export interface AdminStatsRun {
   budgetNote: string | null;
 }
 
+export interface AdminSpeedReport {
+  since: string;
+  slowThresholdMs: number;
+  totalRequests: number;
+  slowRequests: number;
+  slow: { route: string; count: number; slowCount: number; avgMs: number; p95Ms: number; maxMs: number; lastSlowAt: string | null }[];
+}
+
 export interface AdminStatsOps {
+  speed?: AdminSpeedReport;
   mtproto: {
     enabled: boolean;
     requestsToday: number;

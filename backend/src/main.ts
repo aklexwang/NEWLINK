@@ -4,6 +4,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { mkdirSync } from 'fs';
 import { join } from 'path';
 import { isIP } from 'net';
+import { recordRequest } from './common/slow-request.monitor';
 import { AppModule } from './app.module';
 import {
   isCorsOriginAllowed,
@@ -23,6 +24,21 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // Render 등 프록시 한 단계 뒤의 클라이언트 IP (관리자 로그인 잠금)
   app.set('trust proxy', 1);
+  // 화면 응답 속도 감시 (경로·걸린 시간만 메모리에 24시간)
+  app.use(
+    (
+      req: { method: string; originalUrl?: string; url: string },
+      res: { on: (ev: string, cb: () => void) => void },
+      next: () => void,
+    ) => {
+      const started = process.hrtime.bigint();
+      res.on('finish', () => {
+        const ms = Number(process.hrtime.bigint() - started) / 1e6;
+        recordRequest(req.method, req.originalUrl ?? req.url, ms);
+      });
+      next();
+    },
+  );
   // Render 앞단은 Cloudflare 라서 req.ip 가 Cloudflare 주소가 된다.
   // Cloudflare 가 넣어 주는 실제 접속자 IP(CF-Connecting-IP)가 있으면 그걸 쓴다.
   app.use(

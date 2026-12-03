@@ -1,3 +1,4 @@
+import { slowReport } from '../common/slow-request.monitor';
 import {
   ConflictException,
   Injectable,
@@ -131,6 +132,7 @@ export class AdminStatsService implements OnModuleInit {
     const discoveryToday = await this.discovery.countSnowballToday();
     const queue = await this.getQueueSummary();
     return {
+      speed: slowReport(),
       mtproto: {
         enabled: mtproto.enabled,
         requestsToday: mtproto.requestsToday,
