@@ -15,6 +15,7 @@ export type ChannelPostMediaType =
 @Unique('uq_channel_posts_channel_message', ['channelId', 'messageId'])
 @Index('idx_channel_posts_channel', ['channelId'])
 @Index('idx_channel_posts_posted_at', ['postedAt'])
+@Index('idx_channel_posts_channel_posted', ['channelId', 'postedAt'])
 export class ChannelPost {
   @PrimaryGeneratedColumn('uuid')
   id: string;

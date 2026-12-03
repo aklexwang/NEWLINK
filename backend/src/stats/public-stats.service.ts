@@ -994,24 +994,53 @@ export class PublicStatsService implements OnApplicationBootstrap {
       }
     >();
     if (channelIds.length === 0) return map;
-    const posts = await this.postRepository
-      .createQueryBuilder('post')
-      .select([
-        'post.channelId',
-        'post.messageId',
-        'post.textExcerpt',
-        'post.mediaType',
-        'post.views',
-        'post.postedAt',
-      ])
-      .where('post.channelId IN (:...ids)', { ids: channelIds })
-      .andWhere('post.deletedAt IS NULL')
-      .andWhere('post.postedAt >= :since', {
+    // 방마다 최근 8개만 가져온다 (예전엔 30일치 글을 전부 읽어서 방 고르기가 7~9초 걸렸다)
+    const ranked = this.postRepository
+      .createQueryBuilder('p')
+      .select('p.channel_id', 'channelId')
+      .addSelect('p.message_id', 'messageId')
+      .addSelect('p.text_excerpt', 'textExcerpt')
+      .addSelect('p.media_type', 'mediaType')
+      .addSelect('p.views', 'views')
+      .addSelect('p.posted_at', 'postedAt')
+      .addSelect(
+        'ROW_NUMBER() OVER (PARTITION BY p.channel_id ORDER BY p.posted_at DESC, p.message_id DESC)',
+        'rn',
+      )
+      .where('p.channel_id IN (:...ids)', { ids: channelIds })
+      .andWhere('p.deleted_at IS NULL')
+      .andWhere('p.posted_at >= :since', {
         since: new Date(Date.now() - 30 * 86_400_000),
-      })
-      .orderBy('post.postedAt', 'DESC')
-      .addOrderBy('post.messageId', 'DESC')
-      .getMany();
+      });
+    const rows = await this.postRepository.manager
+      .createQueryBuilder()
+      .select('t.*')
+      .from(`(${ranked.getQuery()})`, 't')
+      .where('t.rn <= 8')
+      .setParameters(ranked.getParameters())
+      .getRawMany<{
+        channelId: string;
+        messageId: number;
+        textExcerpt: string | null;
+        mediaType: string;
+        views: number | null;
+        postedAt: string | Date;
+        rn: number;
+      }>();
+    const posts = rows
+      .map((r) => ({
+        channelId: r.channelId,
+        messageId: Number(r.messageId),
+        textExcerpt: r.textExcerpt,
+        mediaType: r.mediaType,
+        views: r.views == null ? null : Number(r.views),
+        postedAt: r.postedAt,
+      }))
+      .sort(
+        (x, y) =>
+          new Date(y.postedAt).getTime() - new Date(x.postedAt).getTime() ||
+          y.messageId - x.messageId,
+      );
     for (const post of posts) {
       if (map.has(post.channelId)) continue;
       // 고정·사진 변경 같은 "Service message"(글도 사진도 없는 알림)는 건너뛰고 그 전 글을 쓴다
