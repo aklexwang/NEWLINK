@@ -165,3 +165,34 @@ html.nl-member *::-webkit-scrollbar { display: none; width: 0; height: 0; }
   background: linear-gradient(90deg, #2aabee, #229af0);
   box-shadow: 0 6px 22px rgba(42, 171, 238, 0.45);
 }
+
+/* 크리스마스(12/25까지): 검색창 테두리를 따라 도는 전구 색 */
+.xmas-ring {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 22px rgba(232, 67, 58, 0.22);
+}
+.xmas-ring::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  background: conic-gradient(#e8433a, #f7c948, #2e9e6a, #29a9ea, #e8433a, #f7c948, #2e9e6a, #29a9ea, #e8433a);
+  animation: xmas-spin 6s linear infinite;
+}
+.xmas-ring > * {
+  position: relative;
+}
+@keyframes xmas-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-ring::before {
+    animation: none;
+  }
+}

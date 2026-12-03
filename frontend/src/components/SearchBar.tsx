@@ -1,3 +1,4 @@
+import { ChristmasBokeh, isChristmasSeason } from './ChristmasLights';
 import { useEffect, useRef } from 'react';
 import type { Channel } from '../types/channel';
 import { linkTypeLabel } from '../utils/linkType';
@@ -115,20 +116,24 @@ export function SearchBar({
   ) : null;
 
   if (variant === 'dashboard') {
+    const xmas = isChristmasSeason();
     return (
       <div id="search-section" ref={rootRef} className={`relative w-full ${className}`}>
         {/* 눈에 띄는 검색창: 텔레그램 파랑 그라데이션 테두리 + 은은한 빛 */}
         <div
-          className={`rounded-2xl bg-gradient-to-r from-[#2aabee] via-[#38c6f4] to-[#229af0] p-[2px] shadow-[0_6px_22px_rgba(42,171,238,0.35)] ${
-            open ? 'rounded-b-none' : ''
-          }`}
+          className={`rounded-2xl p-[2px] ${
+            xmas
+              ? 'xmas-ring'
+              : 'bg-gradient-to-r from-[#2aabee] via-[#38c6f4] to-[#229af0] shadow-[0_6px_22px_rgba(42,171,238,0.35)]'
+          } ${open ? 'rounded-b-none' : ''}`}
         >
         <div
-          className={`flex h-[52px] items-stretch overflow-hidden rounded-[14px] bg-nl-elev ${
+          className={`relative flex h-[52px] items-stretch overflow-hidden rounded-[14px] bg-nl-elev ${
             open ? 'rounded-b-none' : ''
           }`}
         >
-          <span className="flex shrink-0 items-center pl-3.5" aria-hidden>
+          {xmas && <ChristmasBokeh />}
+          <span className="relative flex shrink-0 items-center pl-3.5" aria-hidden>
             <SearchIcon className="h-[21px] w-[21px] fill-[#2aabee]" />
           </span>
           <input
@@ -143,15 +148,15 @@ export function SearchBar({
             autoComplete="off"
             spellCheck={false}
             placeholder={placeholder}
-            className="min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-semibold placeholder:text-nl-muted"
+            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-semibold placeholder:text-nl-muted"
           />
           {isLoading ? (
-            <span className="flex items-center px-3 text-xs text-nl-muted">...</span>
+            <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>
           ) : (
             <button
               type="button"
               onClick={onSearch}
-              className="m-1.5 shrink-0 rounded-xl bg-gradient-to-r from-[#2aabee] to-[#229af0] px-4 text-[14px] font-bold text-white dark:text-white"
+              className="relative m-1.5 shrink-0 rounded-xl bg-gradient-to-r from-[#2aabee] to-[#229af0] px-4 text-[14px] font-bold text-white dark:text-white"
             >
               검색
             </button>
