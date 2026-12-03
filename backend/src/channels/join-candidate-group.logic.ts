@@ -40,7 +40,10 @@ export function normalizeRoomTitle(title: string): string {
 }
 
 function tolerance(base: number): number {
-  return Math.max(SAME_ROOM_TOLERANCE_MIN, Math.floor(base * SAME_ROOM_TOLERANCE_RATIO));
+  return Math.max(
+    SAME_ROOM_TOLERANCE_MIN,
+    Math.floor(base * SAME_ROOM_TOLERANCE_RATIO),
+  );
 }
 
 function sameRoom(a: number | null, b: number | null): boolean {
@@ -100,7 +103,10 @@ export function groupSameRoomCandidates(
       current = [];
     };
     for (const row of sorted) {
-      if (current.length > 0 && !sameRoom(current[0].memberCount, row.memberCount)) {
+      if (
+        current.length > 0 &&
+        !sameRoom(current[0].memberCount, row.memberCount)
+      ) {
         flush();
       }
       current.push(row);

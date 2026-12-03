@@ -124,6 +124,7 @@ type ClassifyOutcome = {
 };
 
 const KEEP_VISIBLE_KEY = 'channels.keepVisibleExpired';
+const EXPIRED_HIDDEN_KEY = 'channels.expiredHidden';
 
 @Injectable()
 export class ChannelCollectorService {
@@ -182,6 +183,31 @@ export class ChannelCollectorService {
     return ids;
   }
 
+  /** 어드민: 초대링크가 죽은 방 목록 (새 링크를 받아 넣어야 하는 방) */
+  async deadLinkRooms() {
+    const rows = await this.channelRepository
+      .createQueryBuilder('c')
+      .where('c.invite_dead_at IS NOT NULL')
+      .andWhere('c.status = :st', { st: 'active' })
+      .orderBy('c.feed_picked', 'DESC')
+      .addOrderBy('c.member_count', 'DESC')
+      .take(300)
+      .getMany();
+    const hidden = await this.expiredHiddenIds();
+    return rows.map((c) => ({
+      id: c.id,
+      title: c.title,
+      link: c.link,
+      category: c.category,
+      memberCount: c.memberCount,
+      feedPicked: c.feedPicked,
+      inviteDeadAt: c.inviteDeadAt,
+      // 회원에게 보이는 중(아이콘 회색) / 숨김
+      shownToMembers: c.collectStatus !== 'invite_expired',
+      adminHidden: hidden.has(c.id),
+    }));
+  }
+
   /** 어드민: 만료돼도 보이게 켜기/끄기. 켜면 지금 바로 회원 화면에 다시 나온다 */
   async setKeepVisible(id: string, on: boolean) {
     if (!this.settings) return { ok: false };
@@ -193,7 +219,26 @@ export class ChannelCollectorService {
       value: JSON.stringify([...ids]),
     });
     this.keepVisibleCache = null;
+    // 끄면 "숨김" 으로 기억해서 자동 계속 보이기에서도 뺀다. 켜면 숨김 기억을 지운다
+    const hidden = new Set(await this.expiredHiddenIds());
+    if (on) hidden.delete(id);
+    else hidden.add(id);
+    await this.settings.save({
+      key: EXPIRED_HIDDEN_KEY,
+      value: JSON.stringify([...hidden]),
+    });
+    this.expiredHiddenCache = null;
     const channel = await this.channelRepository.findOneBy({ id });
+    if (
+      channel &&
+      !on &&
+      channel.inviteDeadAt &&
+      channel.collectStatus !== 'invite_expired'
+    ) {
+      channel.collectStatus = 'invite_expired';
+      channel.collectError = clipCollectError('invite:expired');
+      await this.channelRepository.save(channel);
+    }
     if (channel && on && channel.collectStatus === 'invite_expired') {
       channel.collectStatus = 'failed';
       channel.collectError = clipCollectError('invite:expired(kept visible)');
@@ -1337,6 +1382,9 @@ export class ChannelCollectorService {
       return { ok: false, reason: 'invite_expired' };
     }
 
+    // 공개 초대 페이지가 살아 있음 → 링크 죽음 표시를 지운다
+    channel.inviteDeadAt = null;
+    channel.inviteCheckedAt = new Date();
     // HTML 로 읽되, 빠진 칸은 CheckChatInvite 정보로 채운다.
     // 회원 수는 CheckChatInvite 가 정확(참여자 수)하므로 있으면 우선. (초대 페이지 값도 정확값 취급)
     const memberCount = meta?.participantsCount ?? parsed.memberCount;
@@ -1739,12 +1787,19 @@ export class ChannelCollectorService {
   }
 
   private async markInviteExpired(channel: Channel) {
-    // 어드민이 "만료돼도 보이기" 로 둔 방은 숨기지 않는다 (글은 서버 계정으로 계속 읽어 본다)
-    if ((await this.keepVisibleIds()).has(channel.id)) {
+    channel.inviteDeadAt = channel.inviteDeadAt ?? new Date();
+    channel.inviteCheckedAt = new Date();
+    // 숨기지 않는 경우: (1) 어드민이 "만료돼도 보이기" 로 둔 방
+    // (2) 서버 계정이 이미 들어가 있어 최근 7일 글이 들어오는 방 — 단, 어드민이 숨김으로 정한 방은 제외
+    //  → 회원 화면에는 계속 나오고, 텔레그램 아이콘만 회색 + 운영자 연락처 안내
+    const keep =
+      (await this.keepVisibleIds()).has(channel.id) ||
+      (!(await this.expiredHiddenIds()).has(channel.id) &&
+        (await this.hasRecentPosts(channel.id)));
+    if (keep) {
       channel.collectStatus = 'failed';
       channel.collectError = clipCollectError('invite:expired(kept visible)');
       channel.lastCollectedAt = new Date();
-      channel.nextCollectAt = nextCollectAtAfterInviteExpired();
       await this.channelRepository.save(channel);
       return;
     }
@@ -1754,6 +1809,77 @@ export class ChannelCollectorService {
     // 만료된 초대 링크는 7일 뒤에 다시 확인한다
     channel.nextCollectAt = nextCollectAtAfterInviteExpired();
     await this.channelRepository.save(channel);
+  }
+
+  private async hasRecentPosts(channelId: string): Promise<boolean> {
+    try {
+      const n = await this.postRepository
+        .createQueryBuilder('p')
+        .where('p.channel_id = :id', { id: channelId })
+        .andWhere('p.posted_at >= :since', {
+          since: new Date(Date.now() - 7 * 86_400_000),
+        })
+        .andWhere('p.deleted_at IS NULL')
+        .getCount();
+      return n > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 어드민이 "링크 죽은 방은 숨김" 으로 정한 방 (자동 계속 보이기에서 뺀다) */
+  private expiredHiddenCache: { ids: Set<string>; at: number } | null = null;
+
+  async expiredHiddenIds(): Promise<Set<string>> {
+    if (
+      this.expiredHiddenCache &&
+      Date.now() - this.expiredHiddenCache.at < 60_000
+    )
+      return this.expiredHiddenCache.ids;
+    let ids = new Set<string>();
+    try {
+      const row = await this.settings?.findOne({
+        where: { key: EXPIRED_HIDDEN_KEY },
+      });
+      const parsed: unknown = row?.value ? JSON.parse(row.value) : [];
+      if (Array.isArray(parsed)) ids = new Set(parsed.map(String));
+    } catch {
+      /* 없음 */
+    }
+    this.expiredHiddenCache = { ids, at: Date.now() };
+    return ids;
+  }
+
+  /**
+   * 초대링크가 살아 있는지 t.me 공개 페이지로만 가볍게 확인 (수집 계정·MTProto 를 쓰지 않는다).
+   * 죽었으면 표시, 살아났으면 표시를 지운다.
+   */
+  async checkInviteAlive(
+    channel: Channel,
+  ): Promise<'alive' | 'dead' | 'unknown'> {
+    const result = await this.fetchHtml(channel.link, { light: true });
+    let verdict: 'alive' | 'dead' | 'unknown' = 'unknown';
+    if (result.status === 404) verdict = 'dead';
+    else if (result.status < 400 && result.html) {
+      verdict = parseInviteLinkHtml(result.html, result.finalUrl).expired
+        ? 'dead'
+        : 'alive';
+    }
+    if (verdict === 'dead') {
+      await this.markInviteExpired(channel);
+    } else {
+      const patch: Partial<Channel> = { inviteCheckedAt: new Date() };
+      if (verdict === 'alive' && channel.inviteDeadAt) {
+        patch.inviteDeadAt = null;
+        if (channel.collectStatus === 'invite_expired') {
+          patch.collectStatus = 'invite_only';
+          patch.collectError = null;
+          patch.nextCollectAt = new Date();
+        }
+      }
+      await this.channelRepository.update(channel.id, patch);
+    }
+    return verdict;
   }
 
   private async recordEvent(

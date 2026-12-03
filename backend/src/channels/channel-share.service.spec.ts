@@ -3,8 +3,13 @@ import { buildShareArticle } from './channel-share.service';
 describe('buildShareArticle', () => {
   it('카테고리·신규·운영자 인증 줄을 이름과 회원 수 사이에 넣는다', () => {
     const c = buildShareArticle({
-      channelId: 'x', title: '가치투자클럽', memberCount: 67147, botUsername: 'telllink_bot',
-      category: '경제', isNew: true, isVerified: true,
+      channelId: 'x',
+      title: '가치투자클럽',
+      memberCount: 67147,
+      botUsername: 'telllink_bot',
+      category: '경제',
+      isNew: true,
+      isVerified: true,
     });
     expect(c.input_message_content.message_text.split('\n')).toEqual([
       '<a href="https://t.me/telllink_bot?startapp=c_x">가치투자클럽</a>',
@@ -28,8 +33,15 @@ describe('buildShareArticle', () => {
   });
 
   it('안내 문구는 넣지 않고, 이름의 < > & 는 바꿔 넣는다', () => {
-    const b = buildShareArticle({ channelId: 'x', title: 'A<B>&C', memberCount: null, botUsername: 'telllink_bot' });
-    expect(b.input_message_content.message_text).toBe('<a href="https://t.me/telllink_bot?startapp=c_x">A&lt;B&gt;&amp;C</a>');
+    const b = buildShareArticle({
+      channelId: 'x',
+      title: 'A<B>&C',
+      memberCount: null,
+      botUsername: 'telllink_bot',
+    });
+    expect(b.input_message_content.message_text).toBe(
+      '<a href="https://t.me/telllink_bot?startapp=c_x">A&lt;B&gt;&amp;C</a>',
+    );
     expect(a.input_message_content.message_text).not.toContain('텔링크에서');
   });
 

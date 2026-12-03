@@ -1,3 +1,4 @@
+import { isAdminOnlyCategory } from './auto-expose.logic';
 import {
   BadRequestException,
   ConflictException,
@@ -735,6 +736,36 @@ export class ChannelsService implements OnModuleInit {
     return channel;
   }
 
+  private deadLinksCache: {
+    at: number;
+    data: { link: string; title: string; description: string | null }[];
+  } | null = null;
+
+  /** 회원에게 보이는데 초대링크가 죽은 방 (5분 캐시) */
+  async deadInviteLinks() {
+    if (this.deadLinksCache && Date.now() - this.deadLinksCache.at < 5 * 60_000)
+      return this.deadLinksCache.data;
+    const rows = await this.channelRepository
+      .createQueryBuilder('c')
+      .select(['c.link', 'c.title', 'c.description', 'c.category'])
+      .where('c.invite_dead_at IS NOT NULL')
+      .andWhere('c.status = :st', { st: ChannelStatus.ACTIVE })
+      .andWhere(
+        "(c.collect_status IS NULL OR c.collect_status <> 'invite_expired')",
+      )
+      .take(2000)
+      .getMany();
+    const data = rows
+      .filter((c) => !isAdminOnlyCategory(c.category))
+      .map((c) => ({
+        link: c.link,
+        title: c.title,
+        description: c.description ? c.description.slice(0, 600) : null,
+      }));
+    this.deadLinksCache = { at: Date.now(), data };
+    return data;
+  }
+
   getListAvatarUrl(channel: Channel): string | null {
     return this.resolveListAvatarUrl(channel);
   }
@@ -1453,6 +1484,9 @@ export class ChannelsService implements OnModuleInit {
         : null;
       channel.collectError = null;
       channel.collectFailCount = 0;
+      // 새 링크로 바꾸면 "링크 죽음" 표시를 지운다
+      channel.inviteDeadAt = null;
+      channel.inviteCheckedAt = null;
     }
     if (data.title !== undefined) {
       // 어드민이 제목을 바꾸면 수집이 덮어쓰지 못하게 자동으로 고정한다

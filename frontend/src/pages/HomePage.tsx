@@ -1,3 +1,4 @@
+import { useIsDeadLink } from "../utils/deadLinks";
 import {
   Fragment,
   useCallback,
@@ -750,6 +751,7 @@ function ThreadItem({
     "7일",
     resolveMemberDelta(item.memberDelta7d, item.memberCount, item.growth7d),
   );
+  const linkDead = useIsDeadLink(item.link);
   const openRoom = () => {
     openRoomLink(webApp, isLocalBrowser, item.link);
     trackTelegramOpen(item.id);
@@ -882,7 +884,7 @@ function ThreadItem({
               type="button"
               onClick={openRoom}
               aria-label={`${item.title} 텔레그램에서 열기`}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2AABEE] text-white"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${linkDead ? 'bg-nl-line opacity-60' : 'bg-[#2AABEE]'}`}
             >
               <svg
                 viewBox="0 0 24 24"

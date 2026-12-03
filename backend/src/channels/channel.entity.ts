@@ -226,6 +226,22 @@ export class Channel {
   })
   firstObservedAt: Date | null;
 
+  /** 초대링크가 죽은 것을 처음 본 시각. 살아 있거나 새 링크로 바꾸면 비운다 → 회원 화면 아이콘 회색 */
+  @Column({
+    name: 'invite_dead_at',
+    type: dateTimeColumnType(),
+    nullable: true,
+  })
+  inviteDeadAt: Date | null;
+
+  /** 초대링크 생존을 마지막으로 확인한 시각 (가벼운 t.me 페이지 확인) */
+  @Column({
+    name: 'invite_checked_at',
+    type: dateTimeColumnType(),
+    nullable: true,
+  })
+  inviteCheckedAt: Date | null;
+
   @Column({
     name: 'last_collected_at',
     type: dateTimeColumnType(),

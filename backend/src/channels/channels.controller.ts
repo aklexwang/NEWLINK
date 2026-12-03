@@ -89,6 +89,12 @@ export class ChannelsController {
     return { ...result, items: toPublicChannels(result.items) };
   }
 
+  /** 초대링크가 죽었지만 회원에게 보이는 방: 텔레그램 아이콘 회색 + 운영자 연락처 안내용 */
+  @Get('dead-links')
+  deadLinks() {
+    return this.channelsService.deadInviteLinks();
+  }
+
   @Get('promoted')
   async promoted() {
     return toPublicChannels(await this.channelsService.findActivePromoted());

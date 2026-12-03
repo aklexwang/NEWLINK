@@ -1568,3 +1568,23 @@ export async function getAdminVisitorsToday() {
   const { data } = await apiClient.get('/admin/users/visitors/today', { headers: getAdminAuthHeaders() });
   return data;
 }
+
+export type AdminDeadLinkRoom = {
+  id: string;
+  title: string;
+  link: string;
+  category: string | null;
+  memberCount: number | null;
+  feedPicked: boolean;
+  inviteDeadAt: string;
+  shownToMembers: boolean;
+  adminHidden: boolean;
+};
+
+/** 초대링크가 죽은 방 (새 링크 필요) */
+export async function getAdminDeadLinks() {
+  const { data } = await apiClient.get<{ total: number; items: AdminDeadLinkRoom[] }>('/admin/channels/dead-links', {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}

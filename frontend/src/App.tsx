@@ -1,3 +1,4 @@
+import { DeadLinkSheet } from './components/DeadLinkSheet';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
@@ -76,6 +77,7 @@ export default function App() {
               <MiniAppOnlyNotice />
               <AccountNotices />
               <LoginPromptSheet />
+              <DeadLinkSheet />
             </AuthProvider>
             </ThemeProvider>
         </AppErrorBoundary>

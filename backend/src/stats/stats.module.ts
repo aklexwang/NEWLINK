@@ -1,3 +1,4 @@
+import { InviteLinkCheckService } from './invite-link-check.service';
 import { FeedRefreshService } from './feed-refresh.service';
 import { ChannelQuickPreviewService } from './channel-quick-preview.service';
 import { RankAd } from '../ads/rank-ad.entity';
@@ -95,6 +96,7 @@ import { StatsService } from './stats.service';
     InternalCronGuard,
     PublicStatsService,
     FeedRefreshService,
+    InviteLinkCheckService,
   ],
   exports: [
     ChannelQuickPreviewService,

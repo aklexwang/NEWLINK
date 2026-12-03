@@ -60,7 +60,11 @@ describe('groupSameRoomCandidates (같은 방 추정 묶기)', () => {
 
   it('같은 방이 이미 요청함/승인 상태면 묶음 전체를 뺀다', () => {
     const groups = groupSameRoomCandidates(
-      [row('a', '四神', 21258), row('b', '四神', 21254), row('c', '다른방', 100)],
+      [
+        row('a', '四神', 21258),
+        row('b', '四神', 21254),
+        row('c', '다른방', 100),
+      ],
       [{ title: '四神', memberCount: 21255 }],
       200,
     );

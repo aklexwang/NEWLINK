@@ -29,6 +29,7 @@ import { VerifiedBadge } from '../components/VerifiedBadge';
 import { useCategories } from '../hooks/useCategories';
 import { useMyFavorites } from '../hooks/useMyFavorites';
 import { openRoomLink, useTelegram } from '../hooks/useTelegram';
+import { useIsDeadLink } from '../utils/deadLinks';
 import { useAuth } from '../providers/AuthProvider';
 import { toastMessage } from '../providers/ToastProvider';
 import type {
@@ -305,6 +306,7 @@ export function ChannelDetailPage() {
     }));
   }, [stats, chartTab, detail?.linkType]);
 
+  const linkDead = useIsDeadLink(detail?.link);
   const openTelegram = () => {
     if (!detail) return;
     // 이동 기록은 링크 이동을 막지 않게 먼저 쏘고 기다리지 않는다. (게시글 링크는 기록하지 않음)
@@ -848,12 +850,12 @@ export function ChannelDetailPage() {
             <button
               type="button"
               onClick={openTelegram}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2AABEE] py-3 text-[15px] font-bold text-white shadow-sm active:scale-[0.98]"
+              className={`flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-[15px] font-bold shadow-sm active:scale-[0.98] ${linkDead ? 'bg-nl-line text-nl-muted' : 'bg-[#2AABEE] text-white'}`}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
                 <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
               </svg>
-              텔레그램에서 열기
+              {linkDead ? '초대링크가 바뀌었어요' : '텔레그램에서 열기'}
             </button>
             <IconAction label={sharing ? '여는 중' : '공유'} onClick={handleShare} iconClass="text-tg-text" active={sharing}>
               {sharing ? (

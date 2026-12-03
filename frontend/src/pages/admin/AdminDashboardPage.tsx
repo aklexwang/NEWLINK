@@ -14,7 +14,14 @@ import {
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getAdminDashboard, getAdminStatsOps, type AdminDashboard, type AdminStatsOps } from '../../api/admin';
+import {
+  getAdminDashboard,
+  getAdminDeadLinks,
+  getAdminStatsOps,
+  type AdminDashboard,
+  type AdminDeadLinkRoom,
+  type AdminStatsOps,
+} from '../../api/admin';
 import { AdminMessage } from '../../components/admin/AdminTable';
 import { Badge } from '@/components/admin/ui/badge';
 import { Card, CardHeader, CardTitle } from '@/components/admin/ui/card';
@@ -228,6 +235,8 @@ export function AdminDashboardPage() {
           <TodoCard data={data} ops={ops} />
 
           {ops?.speed && <SpeedCard speed={ops.speed} />}
+
+          <DeadLinksCard />
 
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
             회원 페이지 노출 {data.memberVisible} − 같은 링크 중복 {data.memberDuplicateExcess} = 회원 화면 “전체”{' '}
@@ -468,6 +477,48 @@ function SpeedCard({ speed }: { speed: NonNullable<AdminStatsOps['speed']> }) {
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">2초 넘게 걸린 화면이 없어요.</p>
       )}
+    </div>
+  );
+}
+
+/** 새 링크 필요: 초대링크가 죽은 방. 새 링크를 받으면 채널 관리에서 링크만 바꾸면 된다 */
+function DeadLinksCard() {
+  const [rows, setRows] = useState<AdminDeadLinkRoom[] | null>(null);
+  useEffect(() => {
+    getAdminDeadLinks()
+      .then((d) => setRows(d.items))
+      .catch(() => setRows([]));
+  }, []);
+  if (!rows || rows.length === 0) return null;
+  const shown = rows.filter((r) => r.shownToMembers);
+  return (
+    <div className="mt-4 rounded-2xl bg-amber-500/10 p-4 shadow-[var(--hz-shadow)]">
+      <p className="text-[15px] font-bold">🔗 새 초대링크가 필요한 방 {rows.length}개</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        회원 화면에 보이는 중(아이콘 회색) {shown.length}개 · 숨김 {rows.length - shown.length}개. 새 링크를 받으면 [채널·그룹 관리]에서 링크만 바꾸면 바로 살아나요.
+      </p>
+      <ul className="mt-3 divide-y divide-border text-sm">
+        {rows.slice(0, 12).map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-2 py-2">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">
+                {r.feedPicked && <span className="mr-1 text-xs text-primary">[피드]</span>}
+                {r.title}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {r.category ?? '-'} · {(r.memberCount ?? 0).toLocaleString()}명 · {new Date(r.inviteDeadAt).toLocaleDateString('ko-KR')} 부터 ·{' '}
+                {r.shownToMembers ? '보이는 중' : '숨김'}
+              </p>
+            </div>
+            <Link
+              to={`/admin/links?q=${encodeURIComponent(r.title)}`}
+              className="shrink-0 rounded-lg bg-card px-3 py-1.5 text-xs font-bold ring-1 ring-border"
+            >
+              링크 바꾸기
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

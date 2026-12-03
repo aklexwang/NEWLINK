@@ -39,6 +39,7 @@ export const PUBLIC_CHANNEL_FIELDS = [
   'medianViews7d',
   'lastCollectedAt',
   'firstObservedAt',
+  'inviteDeadAt',
 ] as const;
 
 export function toPublicChannel<T extends object>(row: T): Partial<T> {

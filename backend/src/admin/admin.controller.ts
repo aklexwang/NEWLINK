@@ -195,6 +195,13 @@ export class AdminController {
     return this.collector.setKeepVisible(id, body?.on !== false);
   }
 
+  /** 초대링크가 죽은 방 (새 링크 필요) — 회원에게 보이는 방 먼저 */
+  @Get('dead-links')
+  async deadLinks() {
+    const rows = await this.collector.deadLinkRooms();
+    return { total: rows.length, items: rows };
+  }
+
   @Get('keep-visible')
   async keepVisibleList() {
     return { ids: [...(await this.collector.keepVisibleIds())] };

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import WebApp from '@twa-dev/sdk';
 import { toastMessage } from '../providers/ToastProvider';
 import { openLoginPrompt } from '../utils/loginPrompt';
+import { deadLinkInfo, openDeadLinkPrompt } from '../utils/deadLinks';
 
 function isRealTelegramEnv(): boolean {
   try {
@@ -93,6 +94,12 @@ export function setRoomLinkAllowed(allowed: boolean) {
 
 /** 방으로 이동: 로그인 안 했으면 안내만 하고 false */
 export function openRoomLink(webApp: typeof WebApp, isLocalBrowser: boolean, link: string): boolean {
+  // 초대링크가 바뀐 방: 텔레그램으로 보내 봐야 "링크 만료"만 떠서, 안내 창을 띄운다
+  const dead = deadLinkInfo(link);
+  if (dead) {
+    openDeadLinkPrompt(dead);
+    return false;
+  }
   if (!roomLinkAllowed) {
     // 즐겨찾기와 같은 로그인 시트. 로그인하면 누른 방으로 바로 이동
     openLoginPrompt({
