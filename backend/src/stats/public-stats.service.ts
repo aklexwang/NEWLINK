@@ -1,3 +1,4 @@
+import { Cron } from '@nestjs/schedule';
 import {
   ADULT_CATEGORY,
   isAdminOnlyCategory,
@@ -900,12 +901,38 @@ export class PublicStatsService implements OnApplicationBootstrap {
   } | null = null;
 
   /** 홈 피드 방 고르기 목록의 바탕: 회원에게 보이는 채널(성인 포함) + 방별 최근 30일 글 시각 */
+  private adminFeedBaseLoading: Promise<{
+    channels: Channel[];
+    lastAt: Map<string, number>;
+  }> | null = null;
+
   private async adminFeedBase() {
-    if (
-      this.adminFeedBaseCache &&
-      Date.now() - this.adminFeedBaseCache.at < 120_000
-    )
-      return this.adminFeedBaseCache.data;
+    const cache = this.adminFeedBaseCache;
+    const age = cache ? Date.now() - cache.at : Infinity;
+    // 2분 안이면 그대로, 15분 안이면 일단 예전 값을 주고 뒤에서 새로 만든다 (기다리지 않게)
+    if (cache && age < 120_000) return cache.data;
+    if (cache && age < 15 * 60_000) {
+      void this.loadAdminFeedBase().catch(() => undefined);
+      return cache.data;
+    }
+    return this.loadAdminFeedBase();
+  }
+
+  /** 서버가 켜진 뒤와 5분마다 미리 만들어 둔다 → 어드민이 처음 열 때도 기다리지 않음 */
+  @Cron('*/5 * * * *')
+  warmAdminFeedBase() {
+    void this.loadAdminFeedBase().catch(() => undefined);
+  }
+
+  private loadAdminFeedBase() {
+    if (!this.adminFeedBaseLoading)
+      this.adminFeedBaseLoading = this.buildAdminFeedBase().finally(() => {
+        this.adminFeedBaseLoading = null;
+      });
+    return this.adminFeedBaseLoading;
+  }
+
+  private async buildAdminFeedBase() {
     const all = await this.channelRepository.find({
       where: { status: ChannelStatus.ACTIVE, linkType: LinkType.CHANNEL },
     });
