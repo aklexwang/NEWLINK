@@ -100,6 +100,7 @@ import { StatsService } from './stats.service';
   ],
   exports: [
     ChannelQuickPreviewService,
+    MtprotoCollectorService,
     StatsService,
     ChannelCollectorService,
     ChannelMetricsService,

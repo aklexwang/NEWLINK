@@ -90,6 +90,8 @@ export const MTPROTO_ALLOWED_METHODS = [
   'messages.CheckChatInvite',
   // 비공개 "채널"만 하루 한도·전체 950 안에서 가입 (10월 29일 사용자 결정, mtproto-join.logic)
   'messages.ImportChatInvite',
+  // 12/3 사장님 요청: 어드민 [계정 확인] 에서 각 수집 계정이 "자기 자신" 정보만 (users.GetUsers + InputUserSelf 하나만)
+  'self.GetMe',
 ] as const;
 
 /** 어떤 경로로도 호출하면 안 되는 메서드 */

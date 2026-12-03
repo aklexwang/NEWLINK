@@ -2201,8 +2201,13 @@ export class MtprotoCollectorService implements OnModuleInit {
     }
   }
 
-  private async call(method: string, request: object): Promise<unknown> {
+  private async call(
+    method: string,
+    request: object,
+    opts?: { account?: AccountSlot },
+  ): Promise<unknown> {
     assertMtprotoMethodAllowed(method);
+    if (method === 'self.GetMe') assertSelfOnlyRequest(request);
     this.rollDailyCounter();
     this.ensurePool();
     if (allAccountsBlocked(this.accounts)) {
@@ -2226,7 +2231,10 @@ export class MtprotoCollectorService implements OnModuleInit {
     ) {
       throw new Error('SEARCH_DAILY_LIMIT');
     }
-    const account = this.pickAccount(isJoinRequestMethod(method));
+    const account =
+      opts?.account && !opts.account.authStopped
+        ? opts.account
+        : this.pickAccount(isJoinRequestMethod(method));
     if (!account) {
       throw new Error('flood_wait');
     }
@@ -2547,6 +2555,94 @@ export class MtprotoCollectorService implements OnModuleInit {
     return this.accounts[idx];
   }
 
+  private selfIdentityCache = new Map<
+    number,
+    {
+      firstName: string | null;
+      username: string | null;
+      phoneLast4: string | null;
+      premium: boolean;
+      at: number;
+    }
+  >();
+
+  /**
+   * 어드민 [계정 확인] 전용: 각 수집 계정이 "자기 자신" 정보만 1번 조회한다(12/3 사장님 요청).
+   * users.GetUsers 는 금지 목록이지만, 대상을 InputUserSelf(나 자신) 하나로만 고정한 예외다.
+   * 남의 정보는 계속 조회하지 않는다. 결과는 6시간 동안 다시 묻지 않는다. 정지된 계정은 건너뛴다.
+   */
+  selfIdentities() {
+    return this.exclusive(() => this.selfIdentitiesNow());
+  }
+
+  private async selfIdentitiesNow() {
+    const Api = await this.api();
+    const out: {
+      slot: number;
+      status: 'ok' | 'stopped' | 'error';
+      error: string | null;
+      firstName: string | null;
+      username: string | null;
+      phoneLast4: string | null;
+      premium: boolean | null;
+    }[] = [];
+    for (const account of this.accounts) {
+      const slot = account.index + 1;
+      if (account.authStopped) {
+        out.push({
+          slot,
+          status: 'stopped',
+          error: account.lastError,
+          firstName: null,
+          username: null,
+          phoneLast4: null,
+          premium: null,
+        });
+        continue;
+      }
+      const hit = this.selfIdentityCache.get(slot);
+      if (hit && Date.now() - hit.at < 6 * 60 * 60 * 1000) {
+        out.push({ slot, status: 'ok', error: null, ...hit });
+        continue;
+      }
+      try {
+        const res = (await this.call(
+          'self.GetMe',
+          new Api.users.GetUsers({ id: [new Api.InputUserSelf()] }),
+          { account },
+        )) as unknown as Array<{
+          firstName?: string;
+          username?: string;
+          phone?: string;
+          premium?: boolean;
+        }>;
+        const me = res?.[0] ?? {};
+        const info = {
+          firstName: me.firstName ?? null,
+          username: me.username ?? null,
+          phoneLast4: me.phone ? me.phone.slice(-4) : null,
+          premium: Boolean(me.premium),
+          at: Date.now(),
+        };
+        this.selfIdentityCache.set(slot, info);
+        out.push({ slot, status: 'ok', error: null, ...info });
+      } catch (error) {
+        if (isMtprotoAuthFatal(error))
+          await this.stopAccountForAuth(account, error);
+        out.push({
+          slot,
+          status: account.authStopped ? 'stopped' : 'error',
+          error: mtprotoErrorCode(error),
+          firstName: null,
+          username: null,
+          phoneLast4: null,
+          premium: null,
+        });
+      }
+    }
+    return out;
+  }
+
   private async ensureClientFor(
     account: AccountSlot,
   ): Promise<import('telegram').TelegramClient> {
@@ -2648,6 +2744,21 @@ export class MtprotoCollectorService implements OnModuleInit {
     if (fromCol) return fromCol.toLowerCase();
     return extractTelegramUsernameFromLink(channel.link);
   }
+}
+
+/** self.GetMe 는 "나 자신" 하나만 묻는 요청이어야 한다 */
+function assertSelfOnlyRequest(request: object): void {
+  const r = request as {
+    className?: string;
+    id?: Array<{ className?: string }>;
+  };
+  if (
+    r?.className !== 'users.GetUsers' ||
+    !Array.isArray(r.id) ||
+    r.id.length !== 1 ||
+    r.id[0]?.className !== 'InputUserSelf'
+  )
+    throw new Error('mtproto:forbidden_method');
 }
 
 function sleep(ms: number): Promise<void> {
