@@ -35,7 +35,11 @@ export class InternalStatsController {
     @Query('mode') modeRaw: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const mode = parseStatsCollectMode(modeRaw);
+    let mode = parseStatsCollectMode(modeRaw);
+    // 늦게 도착한 외부 일정이 낮·자정에 full 을 돌려 하루 수집 한도를 먼저 써 버리지 않게:
+    // full 은 한국 시간 02~06시에만 받고, 그 밖이면 light 로 낮춘다
+    const kstHour = (new Date().getUTCHours() + 9) % 24;
+    if (mode === 'full' && (kstHour < 2 || kstHour >= 6)) mode = 'light';
     // GitHub 일정은 예비: 서버 일정이 최근에 같은 모드를 이미 시작했으면 건너뛴다
     const result = await this.statsJobService.startPipeline(mode, {
       skipIfRecent: true,

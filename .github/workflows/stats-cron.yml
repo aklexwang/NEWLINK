@@ -5,7 +5,8 @@ on:
     # UTC → KST +9
     # 11/9: light 예비 일정은 끔. GitHub 일정이 1~3시간 늦게 와서 서버의 03:00 full 과 겹쳐 full 이 건너뛰어졌다.
     # light 는 서버가 3시간마다 직접 돈다. full 예비만 남김(서버가 이미 돌렸으면 6시간 안 재실행은 건너뜀)
-    - cron: '5 18 * * *' # KST 03:05 full
+    # 12/3: full 예비도 끔. GitHub 일정이 최대 21시간 늦게 와서(12/2 15:01 UTC) 자정에 full 이 돌고
+    # 서버의 03:00 full 이 건너뛰어졌다. 서버는 Standard(항상 켜짐)라 03:00 full 을 직접 돈다.
     - cron: '5 19 * * 0' # KST 월 04:05 분류대기 AI 재분류 (잠든 무료 서버 깨워서)
   workflow_dispatch:
     inputs:
