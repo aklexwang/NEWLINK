@@ -172,6 +172,14 @@ export type MtprotoPublicStatus = {
   joinRequestAuto?: boolean;
   joinTotalMax: number;
   lastError: string | null;
+  /** 수집 계정별 상태 (세션 값은 안 보냄) */
+  accounts?: {
+    slot: number;
+    connected: boolean;
+    authStopped: boolean;
+    floodWaitUntil: string | null;
+    lastError: string | null;
+  }[];
 };
 
 export type MtprotoCollectResult =
@@ -395,6 +403,16 @@ export class MtprotoCollectorService implements OnModuleInit {
       joinRequestDailyLimit: this.joinRequestDailyLimit(),
       joinRequestAuto: this.joinRequestAutoEnabled(),
       lastError: this.lastError,
+      accounts: this.accounts.map((a) => ({
+        slot: a.index + 1,
+        connected: Boolean(a.client?.connected),
+        authStopped: a.authStopped,
+        floodWaitUntil:
+          a.floodWaitUntil && a.floodWaitUntil.getTime() > Date.now()
+            ? a.floodWaitUntil.toISOString()
+            : null,
+        lastError: a.lastError,
+      })),
     };
   }
 

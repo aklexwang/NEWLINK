@@ -155,6 +155,9 @@ export class AdminStatsService implements OnModuleInit {
         joinedTotal: mtproto.joinedTotal,
         joinTotalMax: mtproto.joinTotalMax,
         lastError: mtproto.lastError,
+        accountsTotal: mtproto.accountsTotal ?? null,
+        accountsAvailable: mtproto.accountsAvailable ?? null,
+        accounts: mtproto.accounts ?? [],
         countersFromMemory: true,
         floodWait: {
           startedAt: flood?.floodWaitStartedAt ?? null,
