@@ -571,6 +571,12 @@ export class PublicStatsService implements OnApplicationBootstrap {
     setTimeout(() => this.warmHomeCaches(), 10_000).unref?.();
   }
 
+  /** 3분마다 첫 화면·피드 첫 장을 미리 새로 만든다 → 방문자가 없던 뒤에도 늘 최신 */
+  @Cron('*/3 * * * *')
+  rewarmHomeCaches() {
+    this.warmHomeCaches();
+  }
+
   /** 첫 화면 데이터를 미리 계산해 둔다 */
   warmHomeCaches() {
     this.refreshInBackground('home', () => this.computeHome());
@@ -637,10 +643,13 @@ export class PublicStatsService implements OnApplicationBootstrap {
     const cacheKey = `feed:${type}:${query.cursor ?? ''}:${limit}`;
     const cached = this.feedCache.get(cacheKey);
     if (cached) {
-      if (cached.expiresAt <= Date.now()) {
+      // 조금 지난 캐시는 일단 주고 뒤에서 새로 만든다. 한참(5분 넘게) 지난 캐시는 주지 않는다
+      // (아무도 안 보던 시간 뒤 첫 방문자에게 1시간 전 피드가 보이던 문제)
+      if (cached.expiresAt > Date.now()) return cached.data;
+      if (Date.now() - cached.expiresAt < 5 * 60_000) {
         this.refreshInBackground(cacheKey, () => this.computeFeed(query));
+        return cached.data;
       }
-      return cached.data;
     }
     return this.computeFeed(query);
   }
