@@ -340,9 +340,10 @@ export class VisitorService {
 
   /** 밤 11시: 오늘 신규 방문자 · 재방문자 · 가입 요약을 알림 봇으로 */
   @Cron('0 23 * * *', { timeZone: 'Asia/Seoul' })
-  async dailySummary(): Promise<void> {
+  async dailySummary(day?: string): Promise<void> {
     if (!this.alert?.isConfigured()) return;
-    const [today] = (await this.dailyStats(1)).slice(-1);
+    const rows = await this.dailyStats(3);
+    const today = day ? rows.find((r) => r.day === day) : rows[rows.length - 1];
     if (!today) return;
     const visitors = today.visitors ?? 0;
     const returning = Math.max(0, visitors - today.newVisitors);

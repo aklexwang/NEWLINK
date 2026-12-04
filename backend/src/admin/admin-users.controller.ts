@@ -62,9 +62,11 @@ export class AdminUsersController {
   /** 오늘 방문자 요약을 알림 봇으로 지금 다시 보내기 (밤 11시 요약이 빠졌을 때, 주 관리자만) */
   @Post('visitors/daily-summary')
   @UseGuards(AdminOwnerGuard)
-  async resendDailySummary() {
+  async resendDailySummary(@Query('day') day?: string) {
     if (!this.visitors) return { ok: false };
-    await this.visitors.dailySummary();
+    await this.visitors.dailySummary(
+      day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined,
+    );
     return { ok: true };
   }
 
