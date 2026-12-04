@@ -59,6 +59,15 @@ export class AdminUsersController {
     return this.visitors.ipHistory(telegramId);
   }
 
+  /** 오늘 방문자 요약을 알림 봇으로 지금 다시 보내기 (밤 11시 요약이 빠졌을 때, 주 관리자만) */
+  @Post('visitors/daily-summary')
+  @UseGuards(AdminOwnerGuard)
+  async resendDailySummary() {
+    if (!this.visitors) return { ok: false };
+    await this.visitors.dailySummary();
+    return { ok: true };
+  }
+
   /** IP 위치 DB 상태 (MaxMind 연결 확인) */
   @Get('geoip/status')
   @UseGuards(AdminOwnerGuard)

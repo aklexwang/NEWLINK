@@ -13,7 +13,9 @@ export class AlertBotController {
   async test() {
     if (!this.alert.isConfigured())
       return { ok: false, message: 'ALERT_BOT_TOKEN 이 아직 없어요.' };
-    const ok = await this.alert.send('✅ TellLink 알림 봇 연결 확인 메시지예요.');
+    const ok = await this.alert.send(
+      '✅ TellLink 알림 봇 연결 확인 메시지예요.',
+    );
     return {
       ok,
       message: ok

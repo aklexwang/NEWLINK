@@ -118,28 +118,45 @@ export class AlertBotService implements OnModuleDestroy {
     }
   }
 
-  /** 지금 바로 보내기 (실패해도 서비스에는 영향 없음) */
+  /**
+   * 지금 바로 보내기 (실패해도 서비스에는 영향 없음).
+   * 일시적인 네트워크 오류(fetch failed 등)는 5초·30초·2분 뒤 다시 시도한다 (12/4 밤 요약이 한 번 실패로 빠졌던 일)
+   */
   async send(text: string): Promise<boolean> {
-    if (!this.isConfigured()) return false;
+    const waits = [0, 5_000, 30_000, 120_000];
+    for (let i = 0; i < waits.length; i += 1) {
+      if (waits[i]) await new Promise((r) => setTimeout(r, waits[i]));
+      const result = await this.sendOnce(text);
+      if (result !== 'retry') return result === 'ok';
+    }
+    return false;
+  }
+
+  private async sendOnce(text: string): Promise<'ok' | 'fail' | 'retry'> {
+    if (!this.isConfigured()) return 'fail';
     try {
       const chatId = await this.resolveChatId();
       if (!chatId) {
         this.logger.warn(
           '알림 봇: @Kplay33 가 아직 봇에 [시작]을 안 눌렀어요.',
         );
-        return false;
+        return 'fail';
       }
       await this.api('sendMessage', {
         chat_id: chatId,
         text: text.slice(0, 4000),
         disable_web_page_preview: true,
       });
-      return true;
+      return 'ok';
     } catch (error) {
-      this.logger.warn(
-        `알림 봇 전송 실패: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      return false;
+      const msg = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`알림 봇 전송 실패: ${msg}`);
+      // 네트워크·시간초과·텔레그램 쪽 잠깐 오류만 다시 시도 (잘못된 토큰·차단 등은 바로 포기)
+      return /fetch failed|timeout|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket|429|5\d\d/i.test(
+        msg,
+      )
+        ? 'retry'
+        : 'fail';
     }
   }
 
