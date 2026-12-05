@@ -1,3 +1,4 @@
+import { AdminOwnerGuard } from '../auth/admin-owner.guard';
 import {
   BadRequestException,
   Body,
@@ -23,7 +24,8 @@ const IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 /** 어드민 · 홍보 자동화 */
 @Controller('admin/promo')
-@UseGuards(TelegramAuthGuard, TelegramAdminGuard)
+// 홍보 자동화는 주 관리자(사장님)만 (12/5: 하위 어드민은 보지도 바꾸지도 못하게)
+@UseGuards(TelegramAuthGuard, TelegramAdminGuard, AdminOwnerGuard)
 export class PromoController {
   constructor(
     private readonly promo: PromoService,

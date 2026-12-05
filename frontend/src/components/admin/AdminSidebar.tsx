@@ -65,7 +65,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
   },
   {
     title: 'PROMOTION',
-    items: [{ to: '/admin/promo', label: '홍보 자동화', icon: <Megaphone /> }],
+    items: [{ to: '/admin/promo', label: '홍보 자동화', icon: <Megaphone />, ownerOnly: true }],
   },
   {
     title: 'SETTINGS',
@@ -293,7 +293,7 @@ export function AdminSidebar({
         )}
       </div>
       <nav className="flex flex-1 flex-col gap-4 overflow-y-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onClick={() => onNavigate?.()}>
-        {GROUPS.map((group) => (
+        {GROUPS.filter((group) => group.items.some((item) => !item.ownerOnly || isAdminOwner())).map((group) => (
           <div key={group.title}>
             {!collapsed && (
               <p className="px-6 pb-2 text-[10px] font-semibold tracking-[0.22em] text-[#7f9cff] uppercase">

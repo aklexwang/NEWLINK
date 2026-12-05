@@ -1,3 +1,4 @@
+import { isAdminOwner } from '../../utils/adminAccess';
 import { useCallback, useEffect, useState } from 'react';
 import {
   bulkPromoTargets,
@@ -59,7 +60,13 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** 홍보 자동화: 홍보 전용 계정이 들어가 있는 홍보방에 방별 규칙을 지키며 천천히 올린다 */
+/** 홍보 자동화는 주 관리자만 */
 export function AdminPromoPage() {
+  if (!isAdminOwner()) return <p className="p-6 text-sm text-muted-foreground">홍보 자동화는 주 관리자만 볼 수 있어요.</p>;
+  return <AdminPromoPageInner />;
+}
+
+function AdminPromoPageInner() {
   const [status, setStatus] = useState<PromoStatus | null>(null);
   const [targets, setTargets] = useState<PromoTarget[]>([]);
   const [creatives, setCreatives] = useState<PromoCreative[]>([]);
