@@ -14,8 +14,8 @@ export function MiniAppOnlyNotice() {
     window.addEventListener(MINIAPP_ONLY_EVENT, on);
     return () => window.removeEventListener(MINIAPP_ONLY_EVENT, on);
   }, []);
-  // 개인정보 처리방침은 텔레그램 밖에서도 읽을 수 있어야 한다
-  if (!show || pathname === '/privacy') return null;
+  // 개인정보 처리방침과 어드민은 텔레그램 밖(일반 브라우저)에서도 열려야 한다
+  if (!show || pathname === '/privacy' || pathname.startsWith('/admin')) return null;
   return (
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-nl-bg px-6 text-center">
       <div className="text-5xl" aria-hidden>

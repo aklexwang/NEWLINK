@@ -13,6 +13,8 @@ export function DeadLinkSheet() {
   const { webApp, isLocalBrowser } = useTelegram();
 
   useEffect(() => {
+    // 어드민 화면에서는 회원용 목록을 받지 않는다 (미니앱 밖이라 막히면 "텔레그램에서 열어 주세요"가 뜬다)
+    if (window.location.pathname.startsWith('/admin')) return;
     let alive = true;
     const load = () =>
       apiClient
