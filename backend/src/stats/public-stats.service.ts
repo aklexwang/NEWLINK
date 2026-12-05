@@ -659,17 +659,30 @@ export class PublicStatsService implements OnApplicationBootstrap {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
     const cacheKey = `feed:${type}:${query.cursor ?? ''}:${limit}`;
 
-    const allRows = await this.channelRepository.find({
-      where: { status: ChannelStatus.ACTIVE },
+    // 고른 방이 있으면 그 방들만 DB 에서 읽는다 (예전엔 방 7천 개를 전부 읽어서 첫 열기가 10초 걸렸다)
+    const pickedRows = await this.channelRepository.find({
+      where: { status: ChannelStatus.ACTIVE, feedPicked: true },
     });
+    const allRows = pickedRows.length
+      ? pickedRows
+      : await this.channelRepository.find({
+          where: { status: ChannelStatus.ACTIVE },
+        });
     // 관리자가 홈 피드 방을 골라 두었으면 고른 방만 (tele.wiki 처럼 방마다 최신 글 1개, 새 글 순).
     // 관리자가 직접 고른 방은 성인·그룹도 나온다
     const picked = selectMemberVisibleRows(allRows, ADULT_CATEGORY).filter(
       (c) => c.feedPicked && c.linkType === LinkType.CHANNEL,
     );
     const pickMode = picked.length > 0;
+    // 고른 방이 전부 안 보이는 상태면 예전처럼 전체 방에서 고른다
+    const baseRows =
+      !pickMode && pickedRows.length
+        ? await this.channelRepository.find({
+            where: { status: ChannelStatus.ACTIVE },
+          })
+        : allRows;
     // 회원 노출 규칙은 한 곳(describeMemberPageVisibility), 같은 링크는 가장 좋은 행 1개
-    let channels = pickMode ? picked : selectMemberVisibleRows(allRows);
+    let channels = pickMode ? picked : selectMemberVisibleRows(baseRows);
     if (!pickMode && type === 'channel') {
       channels = channels.filter((c) => c.linkType === LinkType.CHANNEL);
     } else if (!pickMode && type === 'group') {
