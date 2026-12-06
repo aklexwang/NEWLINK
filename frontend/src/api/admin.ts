@@ -226,8 +226,23 @@ export interface AdminSpeedReport {
   slow: { route: string; count: number; slowCount: number; avgMs: number; p95Ms: number; maxMs: number; lastSlowAt: string | null }[];
 }
 
+type RumSummary = {
+  n: number;
+  p50: number | null;
+  p90: number | null;
+  over3s: number;
+  byDevice: Record<string, { n: number; p50: number | null; p90: number | null }>;
+};
+export interface AdminRumReport {
+  since: string;
+  feedReady: RumSummary;
+  tgOpen: RumSummary & { timeouts: number };
+  errors: { message: string; count: number; lastAt: string; path: string; device: string }[];
+}
+
 export interface AdminStatsOps {
   speed?: AdminSpeedReport;
+  rum?: AdminRumReport;
   mtproto: {
     enabled: boolean;
     requestsToday: number;

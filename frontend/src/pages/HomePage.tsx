@@ -1,4 +1,5 @@
 import { useIsDeadLink } from "../utils/deadLinks";
+import { reportFeedReady } from "../utils/rum";
 import {
   Fragment,
   useCallback,
@@ -379,6 +380,8 @@ export function HomePage() {
         const page = await getHomeFeed({ type: feedType, limit: 20 });
         setFeed(page.items);
         setFeedCursor(page.nextCursor);
+        // 회원 체감 속도: 앱을 연 뒤 피드 첫 화면이 그려지기까지 (다음 그리기 뒤에 잰다)
+        if (page.items.length) requestAnimationFrame(() => requestAnimationFrame(() => reportFeedReady()));
       } catch {
         setFeed([]);
       } finally {

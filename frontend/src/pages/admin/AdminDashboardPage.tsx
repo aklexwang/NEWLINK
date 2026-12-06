@@ -20,6 +20,7 @@ import {
   getAdminStatsOps,
   type AdminDashboard,
   type AdminDeadLinkRoom,
+  type AdminRumReport,
   type AdminStatsOps,
 } from '../../api/admin';
 import { AdminMessage } from '../../components/admin/AdminTable';
@@ -233,6 +234,8 @@ export function AdminDashboardPage() {
           {data.privateJoin && <PrivateJoinCard pj={data.privateJoin} />}
 
           <TodoCard data={data} ops={ops} />
+
+          {ops?.rum && <RumCard rum={ops.rum} />}
 
           {ops?.speed && <SpeedCard speed={ops.speed} />}
 
@@ -519,6 +522,66 @@ function DeadLinksCard() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** 회원 체감 속도: 회원 휴대폰에서 잰 실제 시간 + 화면 오류 */
+function RumCard({ rum }: { rum: NonNullable<AdminStatsOps['rum']> }) {
+  const sec = (ms: number | null) => (ms == null ? '-' : `${(ms / 1000).toFixed(1)}초`);
+  const feedBad = (rum.feedReady.p90 ?? 0) >= 3000;
+  const tgBad = (rum.tgOpen.p90 ?? 0) >= 3000 || rum.tgOpen.timeouts > 0;
+  const errBad = rum.errors.length > 0;
+  const bad = feedBad || tgBad || errBad;
+  const dev: Record<string, string> = { ios: '아이폰', android: '안드로이드', desktop: 'PC 앱', web: '웹', other: '기타' };
+  const row = (label: string, s: AdminRumReport['feedReady'], warn: boolean, extra?: string) => (
+    <div className={`rounded-xl p-3 ${warn ? 'bg-red-500/10' : 'bg-muted/50'}`}>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      {s.n === 0 ? (
+        <p className="mt-1 text-sm text-muted-foreground">아직 기록 없음</p>
+      ) : (
+        <>
+          <p className="mt-1 text-[15px] font-bold">
+            보통 {sec(s.p50)} · 느린 10% {sec(s.p90)}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {s.n}번 측정 · 3초 넘음 {s.over3s}번{extra ? ` · ${extra}` : ''}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {Object.entries(s.byDevice)
+              .map(([d, v]) => `${dev[d] ?? d} ${sec(v.p50)}(${v.n})`)
+              .join(' · ')}
+          </p>
+        </>
+      )}
+    </div>
+  );
+  return (
+    <div className={`mt-4 rounded-2xl p-4 shadow-[var(--hz-shadow)] ${bad ? 'bg-red-500/5 ring-1 ring-red-500/30' : 'bg-card'}`}>
+      <div className="flex items-center justify-between">
+        <p className="text-[15px] font-bold">{bad ? '📱 회원 체감 속도: 확인 필요' : '📱 회원 체감 속도: 좋음'}</p>
+        <p className="text-xs text-muted-foreground">
+          {new Date(rum.since).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 부터 (회원 휴대폰에서 잰 시간)
+        </p>
+      </div>
+      <div className="mt-3 grid gap-2 md:grid-cols-2">
+        {row('앱 열고 홈 피드가 뜨기까지', rum.feedReady, feedBad)}
+        {row('텔레그램 열기 누르고 넘어가기까지', rum.tgOpen, tgBad, rum.tgOpen.timeouts ? `8초 넘게 안 넘어감 ${rum.tgOpen.timeouts}번` : undefined)}
+      </div>
+      {rum.errors.length > 0 ? (
+        <div className="mt-3">
+          <p className="text-xs font-bold text-red-500">화면 오류 {rum.errors.reduce((n, e) => n + e.count, 0)}번</p>
+          <ul className="mt-1 space-y-1 text-xs">
+            {rum.errors.slice(0, 5).map((e) => (
+              <li key={e.message + e.path} className="font-mono text-muted-foreground">
+                {e.count}번 · {e.path || '/'} · {e.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="mt-3 text-xs text-muted-foreground">화면 오류 없음</p>
+      )}
     </div>
   );
 }

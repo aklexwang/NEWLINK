@@ -1,3 +1,4 @@
+import { reportRumError } from '../utils/rum';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface Props {
@@ -17,6 +18,7 @@ export class AppErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    reportRumError(`Crash: ${error?.message ?? String(error)}`);
     console.error('[AppErrorBoundary]', error, info.componentStack);
   }
 

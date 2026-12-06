@@ -3,6 +3,7 @@ import WebApp from '@twa-dev/sdk';
 import { toastMessage } from '../providers/ToastProvider';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { deadLinkInfo, openDeadLinkPrompt } from '../utils/deadLinks';
+import { startTelegramOpenTimer } from '../utils/rum';
 
 function isRealTelegramEnv(): boolean {
   try {
@@ -145,6 +146,7 @@ export function openTelegramChannel(webApp: typeof WebApp, isLocalBrowser: boole
   }
 
   // 텔레그램 안: 공식 스크립트의 함수 → SDK 함수 → 같은 창 이동 순서로 시도
+  startTelegramOpenTimer();
   try {
     const tg = (window as Window & {
       Telegram?: { WebApp?: { openTelegramLink?: (u: string) => void } };

@@ -1,3 +1,4 @@
+import { rumReport } from '../common/rum.monitor';
 import { slowReport } from '../common/slow-request.monitor';
 import {
   ConflictException,
@@ -133,6 +134,7 @@ export class AdminStatsService implements OnModuleInit {
     const queue = await this.getQueueSummary();
     return {
       speed: slowReport(),
+      rum: rumReport(),
       mtproto: {
         enabled: mtproto.enabled,
         requestsToday: mtproto.requestsToday,
