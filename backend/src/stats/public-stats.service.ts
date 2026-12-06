@@ -1,3 +1,4 @@
+import { TelegramAvatarService } from '../channels/telegram-avatar.service';
 import { Cron } from '@nestjs/schedule';
 import {
   ADULT_CATEGORY,
@@ -203,6 +204,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
     @Optional()
     @InjectRepository(GroupMessage)
     private readonly groupMessageRepository?: Repository<GroupMessage>,
+    @Optional() private readonly avatars?: TelegramAvatarService,
   ) {}
 
   async getDetailByUsername(usernameRaw: string) {
@@ -575,6 +577,21 @@ export class PublicStatsService implements OnApplicationBootstrap {
   @Cron('*/3 * * * *')
   rewarmHomeCaches() {
     this.warmHomeCaches();
+    void this.warmFeedAvatars().catch(() => undefined);
+  }
+
+  /** 피드 첫 장 방들의 프로필 사진을 서버에 미리 받아 둔다 (처음 여는 사람의 사진 로딩이 느리지 않게) */
+  private async warmFeedAvatars() {
+    if (!this.avatars) return;
+    const cached = this.feedCache.get('feed:channel::20') as
+      | { data?: { items?: { link?: string | null }[] } }
+      | undefined;
+    const links = (cached?.data?.items ?? [])
+      .map((i) => i.link)
+      .filter((l): l is string => Boolean(l));
+    for (const link of links) {
+      await this.avatars.fetchAvatarImage({ link }).catch(() => null);
+    }
   }
 
   /** 첫 화면 데이터를 미리 계산해 둔다 */

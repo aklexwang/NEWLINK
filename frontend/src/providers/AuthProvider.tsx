@@ -221,7 +221,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshAuth]);
 
   useEffect(() => {
-    setRoomLinkAllowed(status === 'authenticated' && Boolean(user));
+    // 로그인 확인 중(loading)이면 아직 모름 → 그 사이 누른 방은 확인이 끝나면 바로 연다
+    setRoomLinkAllowed(status === 'loading' ? null : status === 'authenticated' && Boolean(user));
   }, [status, user]);
 
   const value = useMemo(

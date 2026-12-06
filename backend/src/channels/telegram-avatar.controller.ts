@@ -16,7 +16,10 @@ export class TelegramAvatarController {
 
   /** 텔레그램 채널/그룹 아바타를 서버에서 가져와 전달 (Render ephemeral uploads 대체) */
   @Get('telegram-avatar')
-  @Header('Cache-Control', 'public, max-age=3600')
+  @Header(
+    'Cache-Control',
+    'public, max-age=21600, stale-while-revalidate=86400',
+  )
   async telegramAvatar(
     @Query('link') link?: string,
     @Query('username') username?: string,

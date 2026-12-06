@@ -86,10 +86,20 @@ function insideTelegramApp(webApp: typeof WebApp): boolean {
   }
 }
 
-// 방 링크 이동은 로그인한 회원만 (AuthProvider 가 로그인 상태를 알려 준다)
-let roomLinkAllowed = false;
-export function setRoomLinkAllowed(allowed: boolean) {
+// 방 링크 이동은 로그인한 회원만 (AuthProvider 가 로그인 상태를 알려 준다). null = 아직 확인 중
+let roomLinkAllowed: boolean | null = null;
+let pendingRoom: { webApp: typeof WebApp; isLocalBrowser: boolean; link: string } | null = null;
+let pendingTimer: number | null = null;
+
+export function setRoomLinkAllowed(allowed: boolean | null) {
   roomLinkAllowed = allowed;
+  if (allowed === null || !pendingRoom) return;
+  // 앱을 막 열고 로그인 확인이 끝나기 전에 누른 방: 확인이 끝나는 즉시 처리
+  const p = pendingRoom;
+  pendingRoom = null;
+  if (pendingTimer) window.clearTimeout(pendingTimer);
+  pendingTimer = null;
+  openRoomLink(p.webApp, p.isLocalBrowser, p.link);
 }
 
 /** 방으로 이동: 로그인 안 했으면 안내만 하고 false */
@@ -99,6 +109,18 @@ export function openRoomLink(webApp: typeof WebApp, isLocalBrowser: boolean, lin
   if (dead) {
     openDeadLinkPrompt(dead);
     return false;
+  }
+  if (roomLinkAllowed === null) {
+    // 처음 열고 로그인 확인 중: 로그인 창을 잘못 띄우지 말고 확인이 끝나면 바로 연다 (최대 5초)
+    pendingRoom = { webApp, isLocalBrowser, link };
+    if (pendingTimer) window.clearTimeout(pendingTimer);
+    pendingTimer = window.setTimeout(() => {
+      if (pendingRoom && roomLinkAllowed === null) {
+        roomLinkAllowed = false;
+        setRoomLinkAllowed(false);
+      }
+    }, 5000);
+    return true;
   }
   if (!roomLinkAllowed) {
     // 즐겨찾기와 같은 로그인 시트. 로그인하면 누른 방으로 바로 이동
