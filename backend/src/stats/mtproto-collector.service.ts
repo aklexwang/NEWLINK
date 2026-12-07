@@ -238,6 +238,8 @@ type HistoryPost = {
 const MTPROTO_DAILY_KEY = 'mtproto';
 /** 초대 링크 확인(CheckChatInvite) 하루 기본 한도. resolve(50)와 따로 */
 const INVITE_CHECK_DAILY_LIMIT_DEFAULT = 40;
+/** 어드민 수동 확인용 추가 여유(하루) */
+const MANUAL_INVITE_CHECK_RESERVE = 20;
 const MTPROTO_JOIN_DAILY_KEY = 'mtproto-join';
 const MTPROTO_JOIN_REQUEST_DAILY_KEY = 'mtproto-join-request';
 
@@ -764,7 +766,12 @@ export class MtprotoCollectorService implements OnModuleInit {
       if (!resolved) {
         // 초대 링크 확인은 resolve(아이디 조회) 한도와 따로 센다.
         // 같이 세면 새벽 발견이 resolve 를 다 써서 낮에는 비공개 채널 확인·가입이 막힌다
-        if (this.invitesToday >= this.inviteCheckDailyLimit()) {
+        // 어드민이 직접 누른 확인(지금 수집)은 자동 확인이 오늘 한도를 다 써도 20번 더 쓸 수 있게 남겨 둔다.
+        // (한도가 차면 t.me 공개 페이지만 보게 되는데, 사용 횟수가 찬 초대 링크는 거기선 살아 보인다)
+        const inviteCap =
+          this.inviteCheckDailyLimit() +
+          (opts.manual ? MANUAL_INVITE_CHECK_RESERVE : 0);
+        if (this.invitesToday >= inviteCap) {
           return { ok: false, reason: 'skipped' };
         }
         let invite: unknown;
