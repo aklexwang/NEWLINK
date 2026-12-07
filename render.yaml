@@ -1,4 +1,4 @@
-# NEWLINK — Render 배포 (유료: Web Starter 0.5 CPU·512MB / DB Basic-256mb·1GB, 2026-10 기준)
+# NEWLINK — Render 배포 (Web Standard 1 CPU·2GB / DB Basic-1gb 0.5 CPU·1GB RAM, 2026-12-07 올림)
 # 서버가 잠들지 않으므로 서버 안 크론(light 3시간·full 03:05·분류대기 05:20)이 직접 돈다.
 # GitHub Actions(stats-cron)도 같은 시각에 깨우지만 겹치면 한 번만 돈다.
 #
@@ -8,8 +8,8 @@
 
 databases:
   - name: newlink-db
-    plan: basic-256mb
-    diskSizeGB: 1
+    plan: basic-1gb
+    diskSizeGB: 5
     databaseName: newlink
     user: newlink
     region: oregon

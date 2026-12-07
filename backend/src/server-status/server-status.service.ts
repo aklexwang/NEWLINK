@@ -39,7 +39,7 @@ export class ServerStatusService implements OnApplicationBootstrap {
   ) {}
 
   private dbLimitMb() {
-    return parseLimitMb(process.env.SERVER_DB_LIMIT_MB, 1024);
+    return parseLimitMb(process.env.SERVER_DB_LIMIT_MB, 5120);
   }
 
   private memLimitMb() {
@@ -109,7 +109,7 @@ export class ServerStatusService implements OnApplicationBootstrap {
       },
       plan: {
         web: process.env.SERVER_PLAN_WEB ?? 'Standard 1 CPU · 2GB',
-        db: process.env.SERVER_PLAN_DB ?? 'Basic-256mb · 저장 1GB',
+        db: process.env.SERVER_PLAN_DB ?? 'Basic-1gb (0.5 CPU·1GB RAM) · 저장 5GB',
       },
     };
   }
