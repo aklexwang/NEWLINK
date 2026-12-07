@@ -9,7 +9,7 @@ import {
   getAdminVisitorsDaily,
   getAdminUsers,
   setAdminUserAdvertiser,
-  setAdminUserBlocked, getAdminVisitorsToday } from '../../api/admin';
+  setAdminUserBlocked, getAdminVisitorsToday, getAdminVisitorsExcluded, setAdminVisitorExcluded } from '../../api/admin';
 import type { AdminUser } from '../../types/user';
 import { WalletNetworkBadge } from '../../components/WalletNetworkBadge';
 import { MemberActivityPanel } from '../../components/admin/MemberActivityPanel';
@@ -484,11 +484,27 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
   const [onlyGuests, setOnlyGuests] = useState(!todayOnly);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
+  const [excluded, setExcluded] = useState<{ id: number; name: string | null }[]>([]);
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     (todayOnly ? getAdminVisitorsToday() : getAdminVisitors())
       .then(setData)
       .catch(() => setError('방문자 목록을 불러오지 못했어요.'));
-  }, [todayOnly]);
+    if (isAdminOwner())
+      getAdminVisitorsExcluded()
+        .then((r) => setExcluded(r.items ?? []))
+        .catch(() => undefined);
+  }, [todayOnly, reload]);
+  const toggleExclude = async (id: number, on: boolean, label: string) => {
+    if (on && !window.confirm(`${label} 님을 관리자로 보고 방문 체크에서 뺄까요?\n지금까지의 방문·IP 기록도 지워져요.`)) return;
+    try {
+      const r = await setAdminVisitorExcluded(id, on);
+      setExcluded(r.items ?? []);
+      setReload((n) => n + 1);
+    } catch {
+      setError('처리하지 못했어요. 잠시 뒤 다시 해 주세요.');
+    }
+  };
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   const rows = (data?.items ?? []).filter((v) => {
@@ -510,6 +526,23 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
         {data.total.toLocaleString('ko-KR')}명{' '}
         {todayOnly ? '· 아래는 오늘 접속한 사람 전부 (최근 접속 순)' : '(마지막 방문 후 90일 보관 · 최근 300명 표시)'}
       </p>
+      {isAdminOwner() && excluded.length > 0 && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          방문 체크 제외(관리자):
+          {excluded.map((x) => (
+            <span key={x.id} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5">
+              {x.name ?? x.id}
+              <button
+                type="button"
+                className="text-primary underline"
+                onClick={() => void toggleExclude(x.id, false, x.name ?? String(x.id))}
+              >
+                해제
+              </button>
+            </span>
+          ))}
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           value={q}
@@ -538,7 +571,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                 <th className="px-4 py-3 text-right font-medium">방문한 날</th>
                 <th className="px-4 py-3 font-medium">처음 방문</th>
                 <th className="px-4 py-3 font-medium">마지막 방문</th>
-                <th className="px-4 py-3 font-medium">접속 IP</th>
+                {isAdminOwner() && <th className="px-4 py-3 font-medium">접속 IP</th>}
               </tr>
             </thead>
             <tbody>
@@ -580,6 +613,20 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                       sameIpAccounts={v.sameIpAccounts}
                     />
                     {(v.ipCount ?? 0) > 1 && <span className="ml-1 text-xs text-muted-foreground">IP {v.ipCount}개</span>}
+                    <button
+                      type="button"
+                      className="ml-2 rounded-md bg-muted px-2 py-0.5 text-xs text-subtle hover:text-foreground"
+                      title="관리자라 방문 체크에서 빼기"
+                      onClick={() =>
+                        void toggleExclude(
+                          v.telegramId,
+                          true,
+                          v.username ? `@${v.username}` : v.firstName || String(v.telegramId),
+                        )
+                      }
+                    >
+                      관리자 제외
+                    </button>
                   </td>
                   )}
                 </tr>

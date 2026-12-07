@@ -9,8 +9,13 @@ import { Visitor } from './visitor.entity';
 import { VisitorDaily } from './visitor-daily.entity';
 import { VisitorIp } from './visitor-ip.entity';
 import { GeoIpService } from './geoip.service';
+import { AppSetting } from '../ads/app-setting.entity';
 
 const VISIT_SESSION_GAP_MS = 30 * 60 * 1000;
+/** 방문 체크에서 뺄 사람(관리자). app_settings 에 [{id, name}] */
+const EXCLUDED_KEY = 'visitors.excluded';
+
+export type ExcludedVisitor = { id: number; name: string | null };
 
 export const VISITOR_RETENTION_DAYS = 90;
 
@@ -40,7 +45,97 @@ export class VisitorService {
     private readonly ips: Repository<VisitorIp>,
     @Optional() private readonly alert?: AlertBotService,
     @Optional() private readonly geo?: GeoIpService,
-  ) {}
+    @Optional()
+    @InjectRepository(AppSetting)
+    private readonly settings?: Repository<AppSetting>,
+  ) {
+    void this.loadExcluded();
+  }
+
+  /** 방문 체크 제외(관리자): 환경변수 TELEGRAM_ADMIN_IDS + 어드민에서 고른 사람 */
+  private excluded: ExcludedVisitor[] = [];
+  private excludedIds = new Set<number>(envAdminIds());
+
+  private async loadExcluded(): Promise<void> {
+    try {
+      const row = await this.settings?.findOne({
+        where: { key: EXCLUDED_KEY },
+      });
+      const parsed: unknown = row?.value ? JSON.parse(row.value) : [];
+      this.excluded = Array.isArray(parsed)
+        ? parsed
+            .map((x: { id?: unknown; name?: unknown }) => ({
+              id: Number(x?.id),
+              name: typeof x?.name === 'string' ? x.name : null,
+            }))
+            .filter((x) => Number.isFinite(x.id) && x.id > 0)
+        : [];
+    } catch {
+      this.excluded = [];
+    }
+    this.excludedIds = new Set([
+      ...envAdminIds(),
+      ...this.excluded.map((x) => x.id),
+    ]);
+  }
+
+  isExcluded(id: number): boolean {
+    return this.excludedIds.has(Number(id));
+  }
+
+  excludedList(): ExcludedVisitor[] {
+    return this.excluded;
+  }
+
+  /**
+   * 어드민: 이 사람을 방문 체크에서 빼기/다시 넣기.
+   * 빼면 지금까지 쌓인 방문·IP 기록도 지우고, 오늘 방문자 수에서도 뺀다.
+   */
+  async setExcluded(id: number, on: boolean): Promise<ExcludedVisitor[]> {
+    if (!this.settings) return this.excluded;
+    await this.loadExcluded();
+    const tid = Number(id);
+    if (on) {
+      if (!this.excluded.some((x) => x.id === tid)) {
+        const row = await this.repo.findOneBy({ telegramId: tid });
+        const name =
+          [row?.firstName, row?.username ? `@${row.username}` : null]
+            .filter(Boolean)
+            .join(' ') || null;
+        this.excluded.push({ id: tid, name });
+        if (row) {
+          const today = kstDay();
+          if (row.lastDay === today) {
+            const firstToday =
+              kstDay(new Date(row.firstSeenAt).getTime()) === today;
+            await this.daily
+              .createQueryBuilder()
+              .update(VisitorDaily)
+              .set({
+                visitors: () => 'GREATEST(visitors - 1, 0)',
+                ...(firstToday
+                  ? { newVisitors: () => 'GREATEST(new_visitors - 1, 0)' }
+                  : {}),
+              })
+              .where('day = :today', { today })
+              .execute();
+          }
+          await this.repo.delete({ telegramId: tid });
+        }
+        await this.ips.delete({ telegramId: tid });
+      }
+    } else {
+      this.excluded = this.excluded.filter((x) => x.id !== tid);
+    }
+    await this.settings.save({
+      key: EXCLUDED_KEY,
+      value: JSON.stringify(this.excluded),
+    });
+    this.seenToday.delete(tid);
+    this.lastCountedAt.delete(tid);
+    await this.loadExcluded();
+    return this.excluded;
+  }
 
   /** 방문 횟수: 사람마다 마지막으로 1회 센 시각. 30분 넘게 비면 새 방문 */
   private readonly lastCountedAt = new Map<number, number>();
@@ -143,6 +238,8 @@ export class VisitorService {
 
   /** 문지기에서 서명 확인된 요청마다 부른다. 실패해도 요청에는 영향 없음 */
   noteVisit(info: VisitorInfo, rawIp?: string | null): void {
+    // 관리자는 방문 체크에서 뺀다
+    if (this.excludedIds.has(Number(info.id))) return;
     const today = kstDay();
     if (today !== this.day) {
       this.day = today;
@@ -423,4 +520,11 @@ export class VisitorService {
     if (n > 0) this.logger.log(`90일 지난 방문자 기록 ${n}건 삭제`);
     return n;
   }
+}
+
+function envAdminIds(): number[] {
+  return (process.env.TELEGRAM_ADMIN_IDS ?? '')
+    .split(',')
+    .map((v) => Number(v.trim()))
+    .filter((v) => Number.isFinite(v) && v > 0 && v !== 123456789);
 }

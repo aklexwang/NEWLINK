@@ -85,6 +85,26 @@ export class AdminUsersController {
   }
 
   /** 금일 접속자 (주 관리자만): 오늘 미니앱을 연 사람 전부, IP 포함 */
+  /** 방문 체크에서 뺀 관리자 목록 */
+  @Get('visitors/excluded')
+  @UseGuards(AdminOwnerGuard)
+  visitorsExcluded() {
+    return { items: this.visitors?.excludedList() ?? [] };
+  }
+
+  /** 이 사람을 방문 체크에서 빼기(on=true) / 다시 넣기(on=false) */
+  @Post('visitors/:telegramId/exclude')
+  @UseGuards(AdminOwnerGuard)
+  async excludeVisitor(
+    @Param('telegramId', ParseIntPipe) telegramId: number,
+    @Body() body: { on?: boolean },
+  ) {
+    if (!this.visitors) return { items: [] };
+    return {
+      items: await this.visitors.setExcluded(telegramId, body?.on !== false),
+    };
+  }
+
   @Get('visitors/today')
   @UseGuards(AdminOwnerGuard)
   async visitorsToday() {

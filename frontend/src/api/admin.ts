@@ -1578,6 +1578,22 @@ export async function confirmSubOtpSetup(code: string) {
   return data;
 }
 
+/** 방문 체크에서 뺀 관리자 (주 관리자만) */
+export async function getAdminVisitorsExcluded() {
+  const { data } = await apiClient.get('/admin/users/visitors/excluded', { headers: getAdminAuthHeaders() });
+  return data as { items: { id: number; name: string | null }[] };
+}
+
+/** 이 사람을 방문 체크에서 빼기(on=true) / 다시 넣기(on=false) */
+export async function setAdminVisitorExcluded(telegramId: number, on: boolean) {
+  const { data } = await apiClient.post(
+    `/admin/users/visitors/${telegramId}/exclude`,
+    { on },
+    { headers: getAdminAuthHeaders() },
+  );
+  return data as { items: { id: number; name: string | null }[] };
+}
+
 /** 금일 접속자 (주 관리자만) */
 export async function getAdminVisitorsToday() {
   const { data } = await apiClient.get('/admin/users/visitors/today', { headers: getAdminAuthHeaders() });
