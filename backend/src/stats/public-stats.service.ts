@@ -1291,6 +1291,8 @@ export class PublicStatsService implements OnApplicationBootstrap {
   private cachedMentions(id: string, handle: string): number {
     const hit = this.mentionsCache.get(id);
     const fresh = hit && Date.now() - hit.at < 24 * 60 * 60 * 1000;
+    // 12/7: 최근 30일로 줄여도 LIKE 전체 훑기가 DB 를 붙잡아 화면이 느려져서 잠시 끈다 (MENTIONS_ENABLED=1 이면 켬)
+    if (process.env.MENTIONS_ENABLED !== '1') return hit?.count ?? 0;
     if (
       !fresh &&
       handle.length >= 4 &&
