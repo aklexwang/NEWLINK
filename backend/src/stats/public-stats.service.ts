@@ -1251,20 +1251,9 @@ export class PublicStatsService implements OnApplicationBootstrap {
     for (const channel of channels) {
       const posts = postsById.get(channel.id);
       const handle = (channel.username ?? '').replace(/^@/, '').toLowerCase();
-      let mentions = 0;
-      if (handle.length >= 4) {
-        const pattern = `%${handle}%`;
-        const row = await this.postRepository
-          .createQueryBuilder('post')
-          .select('COUNT(DISTINCT post.channel_id)', 'count')
-          .where('post.channel_id <> :id', { id: channel.id })
-          .andWhere(
-            '(LOWER(post.mentioned_usernames) LIKE :pattern OR LOWER(post.forwarded_from) LIKE :pattern)',
-            { pattern },
-          )
-          .getRawOne<{ count: string | number }>();
-        mentions = Number(row?.count) || 0;
-      }
+      // "다른 방에서 언급" 수: 전체 글을 LIKE 로 훑는 무거운 계산이라(방 30개면 최대 165초, 12/7)
+      // 화면은 기다리지 않고 저장해 둔 값을 쓰고, 계산은 뒤에서 한 방씩(최근 30일 글만) 한다
+      const mentions = this.cachedMentions(channel.id, handle);
       result.push({
         id: channel.id,
         rank: rankById.get(channel.id) ?? null,
@@ -1290,6 +1279,61 @@ export class PublicStatsService implements OnApplicationBootstrap {
       });
     }
     return result;
+  }
+
+  private readonly mentionsCache = new Map<
+    string,
+    { at: number; count: number }
+  >();
+  private readonly mentionsQueue: { id: string; handle: string }[] = [];
+  private mentionsRunning = false;
+
+  private cachedMentions(id: string, handle: string): number {
+    const hit = this.mentionsCache.get(id);
+    const fresh = hit && Date.now() - hit.at < 24 * 60 * 60 * 1000;
+    if (
+      !fresh &&
+      handle.length >= 4 &&
+      !this.mentionsQueue.some((q) => q.id === id)
+    ) {
+      if (this.mentionsQueue.length < 500)
+        this.mentionsQueue.push({ id, handle });
+      void this.drainMentions();
+    }
+    return hit?.count ?? 0;
+  }
+
+  private async drainMentions() {
+    if (this.mentionsRunning) return;
+    this.mentionsRunning = true;
+    try {
+      while (this.mentionsQueue.length) {
+        const { id, handle } = this.mentionsQueue.shift()!;
+        const pattern = `%${handle}%`;
+        const row = await this.postRepository
+          .createQueryBuilder('post')
+          .select('COUNT(DISTINCT post.channel_id)', 'count')
+          .where('post.posted_at >= :since', {
+            since: new Date(Date.now() - 30 * 86_400_000),
+          })
+          .andWhere('post.channel_id <> :id', { id })
+          .andWhere(
+            '(LOWER(post.mentioned_usernames) LIKE :pattern OR LOWER(post.forwarded_from) LIKE :pattern)',
+            { pattern },
+          )
+          .getRawOne<{ count: string | number }>()
+          .catch(() => null);
+        this.mentionsCache.set(id, {
+          at: Date.now(),
+          count: Number(row?.count) || 0,
+        });
+        if (this.mentionsCache.size > 20000) this.mentionsCache.clear();
+        // DB 를 혼자 쓰지 않게 잠깐 쉰다
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    } finally {
+      this.mentionsRunning = false;
+    }
   }
 
   async compare(idsRaw: string) {

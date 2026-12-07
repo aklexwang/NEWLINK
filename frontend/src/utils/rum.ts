@@ -1,4 +1,4 @@
-import { API_BASE, apiClient } from '../api/client';
+import { API_BASE, apiClient, gateHeaders } from '../api/client';
 
 /**
  * 회원 체감 속도·화면 오류를 서버로 보낸다 (개인정보 없음: 걸린 시간·기기 종류·오류 문구만).
@@ -20,7 +20,8 @@ function device(): string {
 }
 
 function headers(): Record<string, string> {
-  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  // 미니앱 서명(initData)을 꼭 붙인다: 없으면 서버가 "미니앱 밖 요청"으로 막는다
+  const h: Record<string, string> = { 'Content-Type': 'application/json', ...gateHeaders() };
   try {
     const common = apiClient.defaults.headers.common as Record<string, unknown>;
     if (typeof common.Authorization === 'string' && common.Authorization) h.Authorization = common.Authorization;
