@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import WebApp from '@twa-dev/sdk';
 import { useTelegramFullscreen } from '../hooks/useTelegramFullscreen';
+import { RESUME_KEY } from '../hooks/useTelegram';
 import { NewLinkLogo } from './NewLinkLogo';
 import { useAuth } from '../providers/AuthProvider';
 import { HOME_RESET_EVENT } from '../utils/homeReset';
@@ -85,7 +86,10 @@ function useStartParam() {
     } catch {
       return;
     }
-    if (!param.startsWith('c_')) return;
+    if (!param.startsWith('c_')) {
+      resumeAfterRoom(navigate);
+      return;
+    }
     const key = `nl-start-param:${param}`;
     try {
       if (sessionStorage.getItem(key)) return;
@@ -96,6 +100,31 @@ function useStartParam() {
     const id = param.slice(2);
     if (/^[0-9a-f-]{36}$/i.test(id)) navigate(`/c/id/${id}`);
   }, [navigate]);
+}
+
+/**
+ * 큰 화면 안드로이드에서 방으로 가느라 미니앱을 닫았을 때: 30분 안에 다시 열면 보던 화면·위치로 돌려 준다
+ */
+function resumeAfterRoom(navigate: ReturnType<typeof useNavigate>) {
+  let saved: { path?: string; y?: number; at?: number } | null = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(RESUME_KEY) ?? 'null');
+    localStorage.removeItem(RESUME_KEY);
+  } catch {
+    return;
+  }
+  if (!saved?.path || !saved.at || Date.now() - saved.at > 30 * 60 * 1000) return;
+  if (!saved.path.startsWith('/') || saved.path.startsWith('/admin')) return;
+  if (location.pathname + location.search !== saved.path) navigate(saved.path, { replace: true });
+  const y = Number(saved.y) || 0;
+  if (y > 0) {
+    // 목록이 그려진 뒤 위치를 맞춘다 (늦게 그려지는 피드를 위해 몇 번 다시 시도)
+    [300, 800, 1600].forEach((ms) =>
+      window.setTimeout(() => {
+        if (Math.abs(window.scrollY - y) > 40) window.scrollTo(0, y);
+      }, ms),
+    );
+  }
 }
 
 /** 전체 화면일 때 텔레그램 버튼 줄(✕ 닫기 … ⌄ ⋮) 사이: 닫기 옆에 로고, 오른쪽에 MY */

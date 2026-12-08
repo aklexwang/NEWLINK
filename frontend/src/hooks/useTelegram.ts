@@ -152,6 +152,8 @@ function isAndroidLargeScreen(webApp: typeof WebApp): boolean {
   }
 }
 
+export const RESUME_KEY = 'nl-resume-after-room';
+
 function closeIfHiddenBehind(webApp: typeof WebApp) {
   if (!isAndroidLargeScreen(webApp)) return;
   let left = false;
@@ -169,6 +171,15 @@ function closeIfHiddenBehind(webApp: typeof WebApp) {
     window.removeEventListener('pagehide', mark);
     document.removeEventListener('visibilitychange', onVis);
     if (left || document.visibilityState === 'hidden') return;
+    // 다시 열면 보던 화면·스크롤 위치로 돌아가게 저장 (30분 안에 다시 열 때)
+    try {
+      localStorage.setItem(
+        RESUME_KEY,
+        JSON.stringify({ path: location.pathname + location.search, y: window.scrollY, at: Date.now() }),
+      );
+    } catch {
+      // 무시
+    }
     try {
       const tg = (window as Window & { Telegram?: { WebApp?: { close?: () => void } } }).Telegram?.WebApp;
       if (tg && typeof tg.close === 'function') tg.close();
