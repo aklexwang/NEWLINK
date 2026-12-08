@@ -183,7 +183,7 @@ function drawCloudPuff(ctx: CanvasRenderingContext2D, x: number, y: number, s: n
 
 /**
  * variant: bar = 카테고리 줄(가로로 긴 칸: 달은 이름과 버튼 사이), tile = 고른 카테고리 카드
- * (가운데에 아이콘·이름이 있으니 달은 오른쪽 위 구석, 구름은 아래쪽으로)
+ * (가운데에 아이콘·이름이 있으니 달은 없음, 별은 위쪽 가장자리, 구름은 아래쪽으로)
  */
 function WeatherCanvas({
   kind,
@@ -267,7 +267,7 @@ function WeatherCanvas({
           if (!isDay) {
             stars =
               variant === 'tile'
-                ? Array.from({ length: 5 }, () => ({ x: (0.55 + Math.random() * 0.4) * w, y: (0.05 + Math.random() * 0.25) * h, s: Math.random() * 6 }))
+                ? Array.from({ length: 6 }, () => ({ x: (0.08 + Math.random() * 0.84) * w, y: (0.05 + Math.random() * 0.2) * h, s: Math.random() * 6 }))
                 : Array.from({ length: 8 }, () => ({ x: (0.3 + Math.random() * 0.4) * w, y: (0.1 + Math.random() * 0.5) * h, s: Math.random() * 6 }));
             moon = makeCrescent(10);
           }
@@ -284,10 +284,10 @@ function WeatherCanvas({
 
     /** 달: 카테고리 이름과 오른쪽 버튼 사이 빈 곳(가로 55%, 위쪽)에 은은한 달빛 + 초승달 */
     const drawMoon = (t: number) => {
-      if (!moon) return;
-      const tile = variant === 'tile';
-      const mx = tile ? w - 16 : w * 0.55;
-      const my = tile ? 16 : h * 0.36;
+      // 고른 카테고리 카드에는 달을 띄우지 않는다 (사장님 요청). 별·구름만
+      if (!moon || variant === 'tile') return;
+      const mx = w * 0.55;
+      const my = h * 0.36;
       const glow = 0.3 + 0.07 * Math.sin(t / 1500);
       const g = ctx.createRadialGradient(mx, my, 0, mx, my, Math.min(h, 64) * 1.2);
       g.addColorStop(0, `rgba(225,230,255,${glow})`);
