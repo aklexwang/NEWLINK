@@ -80,14 +80,6 @@ export function RankingCategoryPicker({
             onClick={close}
           />
           <div className="absolute inset-x-4 top-[calc(100%+4px)] z-50 flex max-h-[min(70dvh,520px)] flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-tg-bg shadow-2xl animate-[dropdown-down_0.2s_ease-out]">
-            <div className="border-b border-black/[0.06] px-4 py-3">
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="카테고리 검색"
-                className="w-full rounded-xl bg-tg-secondary px-4 py-2.5 text-sm text-tg-text outline-none ring-1 ring-black/10 focus:ring-tg-link/40"
-              />
-            </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
               {filtered.length === 0 ? (
