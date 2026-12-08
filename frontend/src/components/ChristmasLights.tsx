@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../api/client';
 
-/** 크리스마스 장식은 2026-12-25 (한국 시간) 밤까지만 */
-const CHRISTMAS_END = Date.parse('2026-12-26T00:00:00+09:00');
+/**
+ * 장식(검색창 불빛·카테고리 날씨 효과)은 사장님이 끄라고 할 때까지 계속 켜 둔다 (2026-12-08 지시).
+ * 끌 때는 아래 값을 원하는 날짜로 바꾸면 된다. 예) Date.parse('2027-01-01T00:00:00+09:00')
+ */
+const CHRISTMAS_END = Number.POSITIVE_INFINITY;
 
 export function isChristmasSeason(now = Date.now()): boolean {
   return now < CHRISTMAS_END;
