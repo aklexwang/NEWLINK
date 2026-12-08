@@ -83,8 +83,14 @@ export class AlertBotService implements OnModuleDestroy {
     if (this.chatId) return this.chatId;
     // 저장된 채팅도 정말 @Kplay33 인지 텔레그램에 다시 물어보고 나서만 쓴다(서버 켤 때 한 번)
     const saved = await this.settings.findOne({ where: { key: CHAT_KEY } });
-    if (saved?.value && (await this.isTargetChat(saved.value))) {
-      return (this.chatId = saved.value);
+    if (saved?.value) {
+      // 확인 중 네트워크 오류는 그대로 던져서 '다시 시도'로 가게 한다
+      // (12/8 밤: 서버 재시작 뒤 첫 확인이 잠깐 실패해 "시작 안 눌렀다"로 잘못 판단, 요약이 빠짐)
+      const verdict = await this.isTargetChat(saved.value);
+      if (verdict) return (this.chatId = saved.value);
+      this.logger.warn(
+        '알림 봇: 저장된 채팅이 @Kplay33 1:1 채팅이 아니라서 쓰지 않아요.',
+      );
     }
     const updates = await this.api<
       Array<{
@@ -104,18 +110,22 @@ export class AlertBotService implements OnModuleDestroy {
 
   /** 이 채팅이 @Kplay33 의 1:1 채팅인지 */
   private async isTargetChat(chatId: string): Promise<boolean> {
+    let chat: { type?: string; username?: string } | null;
     try {
-      const chat = await this.api<{ type?: string; username?: string }>(
-        'getChat',
-        { chat_id: chatId },
-      );
-      return (
-        chat?.type === 'private' &&
-        (chat.username ?? '').toLowerCase() === ALERT_TARGET_USERNAME
-      );
-    } catch {
-      return false;
+      chat = await this.api<{ type?: string; username?: string }>('getChat', {
+        chat_id: chatId,
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      // 텔레그램이 "그런 채팅 없음/차단" 이라고 분명히 답한 경우만 아니라고 본다. 나머지는 잠깐 오류 → 다시 시도
+      if (/chat not found|blocked|deactivated|forbidden|bad request/i.test(msg))
+        return false;
+      throw error;
     }
+    return (
+      chat?.type === 'private' &&
+      (chat.username ?? '').toLowerCase() === ALERT_TARGET_USERNAME
+    );
   }
 
   /**

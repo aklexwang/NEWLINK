@@ -14,6 +14,8 @@ import { AppSetting } from '../ads/app-setting.entity';
 const VISIT_SESSION_GAP_MS = 30 * 60 * 1000;
 /** 방문 체크에서 뺄 사람(관리자). app_settings 에 [{id, name}] */
 const EXCLUDED_KEY = 'visitors.excluded';
+/** 하루 요약을 마지막으로 보낸 날 (YYYY-MM-DD) */
+const SUMMARY_SENT_KEY = 'alert.summarySentDay';
 
 export type ExcludedVisitor = { id: number; name: string | null };
 
@@ -435,18 +437,42 @@ export class VisitorService {
     }));
   }
 
-  /** 밤 11시: 오늘 신규 방문자 · 재방문자 · 가입 요약을 알림 봇으로 */
-  @Cron('0 23 * * *', { timeZone: 'Asia/Seoul' })
-  async dailySummary(day?: string): Promise<void> {
+  /**
+   * 밤 11시: 오늘 요약을 알림 봇으로.
+   * 11시~자정 사이 10분마다, 그리고 자정~새벽 1시엔 어제 것을 확인해서 아직 못 보냈으면 다시 보낸다
+   * (보낸 날은 app_settings 'alert.summarySentDay' 에 기록 → 두 번 가지 않음)
+   */
+  @Cron('*/10 23,0 * * *', { timeZone: 'Asia/Seoul' })
+  async dailySummaryTick(): Promise<void> {
+    const now = Date.now();
+    const kstHour = new Date(now + 9 * 3600_000).getUTCHours();
+    const day = kstHour === 0 ? kstDay(now - 3600_000 * 2) : kstDay(now);
+    await this.dailySummary(day, { onlyIfUnsent: true });
+  }
+
+  async dailySummary(
+    day?: string,
+    opts: { onlyIfUnsent?: boolean } = {},
+  ): Promise<void> {
     if (!this.alert?.isConfigured()) return;
     const rows = await this.dailyStats(3);
     const today = day ? rows.find((r) => r.day === day) : rows[rows.length - 1];
     if (!today) return;
+    if (opts.onlyIfUnsent && this.settings) {
+      const sent = await this.settings
+        .findOne({ where: { key: SUMMARY_SENT_KEY } })
+        .catch(() => null);
+      if (sent?.value && sent.value >= today.day) return;
+    }
     const visitors = today.visitors ?? 0;
     const returning = Math.max(0, visitors - today.newVisitors);
-    await this.alert.send(
+    const ok = await this.alert.send(
       `📊 TellLink 오늘 요약 (${today.day})\n\n🆕 신규 방문자 ${today.newVisitors}명\n🔁 재방문자 ${returning}명\n✅ 가입 ${today.signups}명\n👀 전체 방문 ${visitors}명`,
     );
+    if (ok && this.settings)
+      await this.settings
+        .save({ key: SUMMARY_SENT_KEY, value: today.day })
+        .catch(() => undefined);
   }
 
   /** 어드민: 한 사람의 IP 기록 전부 (최근 순) + IP 마다 같이 쓴 다른 계정 */
