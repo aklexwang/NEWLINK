@@ -6,6 +6,7 @@ import {
   WeeklyStatsQueryDto,
 } from './dto/public-stats.dto';
 import { PublicStatsService } from './public-stats.service';
+import { getSeoulWeather } from './seoul-weather';
 
 @Controller('stats')
 export class PublicStatsController {
@@ -20,6 +21,12 @@ export class PublicStatsController {
   }
 
   constructor(private readonly publicStatsService: PublicStatsService) {}
+
+  /** 서울 현재 날씨 (카테고리 줄 장식: 비·눈·맑음 등). 15분 캐시 */
+  @Get('weather')
+  async weather() {
+    return { weather: await getSeoulWeather() };
+  }
 
   @Get('home')
   home() {
