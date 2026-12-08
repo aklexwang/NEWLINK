@@ -135,6 +135,50 @@ export function openRoomLink(webApp: typeof WebApp, isLocalBrowser: boolean, lin
   return true;
 }
 
+/**
+ * 안드로이드 큰 화면(갤럭시 폴드·플립 펼침, 태블릿): 텔레그램이 2단 화면이라 방을 미니앱 "뒤"에 연다.
+ * 미니앱이 화면을 덮고 있어 아무 일도 안 일어난 것처럼 보이므로, 0.8초 뒤에도 미니앱이 그대로
+ * 보이면 미니앱을 닫아 열린 방이 보이게 한다. (일반 폰 화면은 방이 위로 열려서 건드리지 않음)
+ */
+function isAndroidLargeScreen(webApp: typeof WebApp): boolean {
+  try {
+    const w = window as Window & { Telegram?: { WebApp?: { platform?: string } } };
+    const platform = w.Telegram?.WebApp?.platform ?? webApp.platform;
+    if (platform !== 'android') return false;
+    const shortSide = Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0);
+    return shortSide >= 600;
+  } catch {
+    return false;
+  }
+}
+
+function closeIfHiddenBehind(webApp: typeof WebApp) {
+  if (!isAndroidLargeScreen(webApp)) return;
+  let left = false;
+  const mark = () => {
+    left = true;
+  };
+  const onVis = () => {
+    if (document.visibilityState === 'hidden') left = true;
+  };
+  window.addEventListener('blur', mark);
+  window.addEventListener('pagehide', mark);
+  document.addEventListener('visibilitychange', onVis);
+  window.setTimeout(() => {
+    window.removeEventListener('blur', mark);
+    window.removeEventListener('pagehide', mark);
+    document.removeEventListener('visibilitychange', onVis);
+    if (left || document.visibilityState === 'hidden') return;
+    try {
+      const tg = (window as Window & { Telegram?: { WebApp?: { close?: () => void } } }).Telegram?.WebApp;
+      if (tg && typeof tg.close === 'function') tg.close();
+      else webApp.close();
+    } catch {
+      // 무시
+    }
+  }, 800);
+}
+
 export function openTelegramChannel(webApp: typeof WebApp, isLocalBrowser: boolean, link: string) {
   const raw = link.startsWith('http') ? link : `https://${link}`;
   // telegram.me → t.me (텔레그램 열기 함수는 t.me 만 받는다)
@@ -153,6 +197,7 @@ export function openTelegramChannel(webApp: typeof WebApp, isLocalBrowser: boole
     }).Telegram?.WebApp;
     if (tg && typeof tg.openTelegramLink === 'function') {
       tg.openTelegramLink(url);
+      closeIfHiddenBehind(webApp);
       return;
     }
   } catch {
@@ -161,6 +206,7 @@ export function openTelegramChannel(webApp: typeof WebApp, isLocalBrowser: boole
   try {
     if (typeof webApp.openTelegramLink === 'function') {
       webApp.openTelegramLink(url);
+      closeIfHiddenBehind(webApp);
       return;
     }
   } catch {
