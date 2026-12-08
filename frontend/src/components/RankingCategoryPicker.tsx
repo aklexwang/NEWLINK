@@ -100,22 +100,35 @@ export function RankingCategoryPicker({
                         key={category.id}
                         type="button"
                         onClick={() => handleSelect(category.id)}
-                        className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition active:scale-[0.98] ${
-                          active
-                            ? 'border-nl-accent/40 bg-nl-accent/15'
-                            : 'border-nl-line bg-tg-secondary'
+                        className={`rounded-[22px] text-center transition active:scale-[0.97] ${
+                          active && xmas
+                            ? 'xmas-ring-soft p-[2px]'
+                            : active
+                              ? 'bg-gradient-to-b from-[#38c6f4] to-[#229af0] p-[1.5px] shadow-[0_4px_16px_rgba(42,171,238,0.3)]'
+                              : 'bg-gradient-to-b from-[var(--nl-line)] via-[var(--nl-line)] to-transparent p-px'
                         }`}
                       >
-                        <CategoryIcon emoji={category.emoji} iconUrl={category.iconUrl} size="md" />
-                        <div className="min-w-0 w-full">
-                          <p
-                            className={`truncate text-xs font-semibold ${
-                              active ? 'text-nl-accent' : 'text-tg-text'
-                            }`}
-                          >
-                            {category.name}
-                          </p>
-                        </div>
+                        <span
+                          className={`relative flex h-full flex-col items-center gap-2 overflow-hidden px-2 py-3 ${
+                            active
+                              ? 'rounded-[20px] bg-nl-elev'
+                              : 'rounded-[21px] bg-tg-secondary'
+                          }`}
+                        >
+                          {active && xmas && <ChristmasSnow />}
+                          <span className="relative">
+                            <CategoryIcon emoji={category.emoji} iconUrl={category.iconUrl} size="md" />
+                          </span>
+                          <span className="relative block w-full min-w-0">
+                            <span
+                              className={`block truncate text-xs font-semibold ${
+                                active ? (xmas ? 'text-[#f7c948]' : 'text-nl-accent') : 'text-tg-text'
+                              }`}
+                            >
+                              {category.name}
+                            </span>
+                          </span>
+                        </span>
                       </button>
                     );
                   })}
