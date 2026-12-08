@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { RankingCategoryItem } from '../types/ranking';
 import { CategoryIcon } from './CategoryIcon';
+import { ChristmasSnow, isChristmasSeason } from './ChristmasLights';
 
 interface RankingCategoryPickerProps {
   categories: RankingCategoryItem[];
@@ -14,6 +15,7 @@ export function RankingCategoryPicker({
   onSelect,
 }: RankingCategoryPickerProps) {
   const [open, setOpen] = useState(false);
+  const xmas = isChristmasSeason();
   const [query, setQuery] = useState('');
 
   const selectedCategory =
@@ -49,27 +51,32 @@ export function RankingCategoryPicker({
   return (
     <div className="relative z-30 bg-tg-bg px-4 py-3">
       {/* 지금 보는 카테고리 한 줄 + 오른쪽 [카테고리 바꾸기]로 목록 열기 */}
+      <div className={xmas ? 'xmas-ring-soft rounded-2xl p-[2px]' : ''}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="nl-glow flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left active:scale-[0.99]"
+        className={`flex w-full items-center gap-3 px-3.5 py-3 text-left active:scale-[0.99] ${
+          xmas ? 'relative overflow-hidden rounded-[14px] bg-nl-elev' : 'nl-glow rounded-2xl'
+        }`}
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-nl-elev">
+        {xmas && <ChristmasSnow />}
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-nl-elev">
           <CategoryIcon emoji={selectedCategory.emoji} iconUrl={selectedCategory.iconUrl} size="sm" />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] leading-tight font-bold text-tg-text">
+        <span className="relative min-w-0 flex-1">
+          <span className="relative block truncate text-[17px] leading-tight font-bold text-tg-text">
             {selectedCategory.name}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#229af0] px-3.5 py-2 text-[13px] font-bold text-white">
+        <span className="relative flex shrink-0 items-center gap-1 rounded-full bg-[#229af0] px-3.5 py-2 text-[13px] font-bold text-white">
           카테고리
           <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
             <path d="m6 9 6 6 6-6" />
           </svg>
         </span>
       </button>
+      </div>
 
       {open && (
         <>

@@ -196,3 +196,34 @@ html.nl-member *::-webkit-scrollbar { display: none; width: 0; height: 0; }
     animation: none;
   }
 }
+
+/* 카테고리 줄: 검색창 xmas-ring 과 비슷하지만 금·빨강·초록만, 더 천천히 반대로 돈다 */
+.xmas-ring-soft {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(247, 201, 72, 0.18);
+}
+.xmas-ring-soft::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  background: conic-gradient(#f7c948, #e8433a, #f7c948, #2e9e6a, #f7c948, #e8433a, #f7c948, #2e9e6a, #f7c948);
+  animation: xmas-spin-rev 10s linear infinite;
+}
+.xmas-ring-soft > * {
+  position: relative;
+}
+@keyframes xmas-spin-rev {
+  to {
+    transform: translate(-50%, -50%) rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-ring-soft::before {
+    animation: none;
+  }
+}
