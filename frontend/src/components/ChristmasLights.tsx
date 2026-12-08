@@ -124,9 +124,9 @@ export function useSeoulWeather(): SeoulWeather {
  * 눈 → 눈송이 / 비 → 빗줄기 / 천둥 → 비 + 가끔 번쩍 / 맑은 낮 → 따뜻한 햇살 + 금빛 반짝이
  * 맑은 밤 → 반짝이는 별 + 달빛 / 흐림 → 천천히 흐르는 구름 / 안개 → 옅은 안개 띠
  */
-export function ChristmasSnow() {
+export function ChristmasSnow({ variant = 'bar' }: { variant?: 'bar' | 'tile' }) {
   const weather = useSeoulWeather();
-  return <WeatherCanvas kind={weather?.kind ?? null} isDay={weather?.isDay ?? true} />;
+  return <WeatherCanvas kind={weather?.kind ?? null} isDay={weather?.isDay ?? true} variant={variant} />;
 }
 
 /** 매끈한 초승달: 둥근 달을 그린 뒤 오른쪽 위를 동그랗게 오려낸다 */
@@ -181,7 +181,19 @@ function drawCloudPuff(ctx: CanvasRenderingContext2D, x: number, y: number, s: n
   }
 }
 
-function WeatherCanvas({ kind, isDay }: { kind: SeoulWeatherKind | null; isDay: boolean }) {
+/**
+ * variant: bar = 카테고리 줄(가로로 긴 칸: 달은 이름과 버튼 사이), tile = 고른 카테고리 카드
+ * (가운데에 아이콘·이름이 있으니 달은 오른쪽 위 구석, 구름은 아래쪽으로)
+ */
+function WeatherCanvas({
+  kind,
+  isDay,
+  variant,
+}: {
+  kind: SeoulWeatherKind | null;
+  isDay: boolean;
+  variant: 'bar' | 'tile';
+}) {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -210,25 +222,27 @@ function WeatherCanvas({ kind, isDay }: { kind: SeoulWeatherKind | null; isDay: 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       moon = null;
       stars = [];
+      // 빛·구름 크기 기준: 카드처럼 높은 칸에서도 화면을 덮지 않게 줄 높이(64)까지만
+      const u = Math.min(h, 64);
       const rnd = (n: number, f: () => P) => Array.from({ length: n }, f);
       if (kind === 'snow') {
         parts = rnd(34, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.7 + Math.random() * 1.6, v: 0.15 + Math.random() * 0.35, s: Math.random() * 6.28 }));
         glows = [
-          { x: w * 0.18, y: h * 0.5, r: h * 0.9, c: '232,67,58', p: 0, base: 0.1 },
-          { x: w * 0.55, y: h * 0.3, r: h * 0.8, c: '247,201,72', p: 2, base: 0.1 },
-          { x: w * 0.85, y: h * 0.7, r: h * 0.9, c: '46,158,106', p: 4, base: 0.1 },
+          { x: w * 0.18, y: h * 0.5, r: u * 0.9, c: '232,67,58', p: 0, base: 0.1 },
+          { x: w * 0.55, y: h * 0.3, r: u * 0.8, c: '247,201,72', p: 2, base: 0.1 },
+          { x: w * 0.85, y: h * 0.7, r: u * 0.9, c: '46,158,106', p: 4, base: 0.1 },
         ];
       } else if (kind === 'rain' || kind === 'thunder') {
         parts = rnd(kind === 'thunder' ? 46 : 38, () => ({ x: Math.random() * (w + 40), y: Math.random() * h, r: 7 + Math.random() * 8, v: 3.2 + Math.random() * 2.8, s: 0.25 + Math.random() * 0.35 }));
         glows = [
-          { x: w * 0.25, y: h * 0.4, r: h * 1.1, c: '90,130,190', p: 0, base: 0.1 },
-          { x: w * 0.75, y: h * 0.6, r: h * 1.1, c: '120,140,170', p: 3, base: 0.08 },
+          { x: w * 0.25, y: h * 0.4, r: u * 1.1, c: '90,130,190', p: 0, base: 0.1 },
+          { x: w * 0.75, y: h * 0.6, r: u * 1.1, c: '120,140,170', p: 3, base: 0.08 },
         ];
       } else if (kind === 'clear' && isDay) {
         parts = rnd(18, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 1.4, v: 0.08 + Math.random() * 0.15, s: Math.random() * 6.28 }));
         glows = [
-          { x: w * 0.82, y: h * 0.15, r: h * 1.6, c: '255,196,80', p: 0, base: 0.2 },
-          { x: w * 0.3, y: h * 0.8, r: h * 1.1, c: '255,140,60', p: 2, base: 0.07 },
+          { x: w * 0.82, y: h * 0.15, r: u * 1.6, c: '255,196,80', p: 0, base: 0.2 },
+          { x: w * 0.3, y: h * 0.8, r: u * 1.1, c: '255,140,60', p: 2, base: 0.07 },
         ];
       } else if (kind === 'clear') {
         parts = rnd(30, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.5 + Math.random() * 1.1, v: 0, s: Math.random() * 6.28 }));
@@ -236,25 +250,34 @@ function WeatherCanvas({ kind, isDay }: { kind: SeoulWeatherKind | null; isDay: 
         moon = makeCrescent(10);
       } else if (kind === 'cloudy' || kind === 'fog') {
         if (kind === 'fog') {
-          parts = rnd(5, () => ({ x: Math.random() * w, y: (0.15 + Math.random() * 0.7) * h, r: h * (0.6 + Math.random() * 0.6), v: 0.08 + Math.random() * 0.12, s: Math.random() * 6.28 }));
+          parts = rnd(5, () => ({ x: Math.random() * w, y: (0.15 + Math.random() * 0.7) * h, r: u * (0.6 + Math.random() * 0.6), v: 0.08 + Math.random() * 0.12, s: Math.random() * 6.28 }));
         } else {
           // 흐림: 뭉게구름 3개가 달(가운데 위) 아래쪽으로 낮게 흐른다. s = 진하기
-          parts = [
-            { x: w * 0.3, y: h * 0.72, r: h * 0.35, v: 0.1, s: 0.18 },
-            { x: w * 0.78, y: h * 0.74, r: h * 0.38, v: 0.08, s: 0.16 },
-            { x: -w * 0.1, y: h * 0.5, r: h * 0.32, v: 0.12, s: 0.14 },
-          ];
+          parts =
+            variant === 'tile'
+              ? [
+                  { x: w * 0.2, y: h * 0.9, r: u * 0.3, v: 0.08, s: 0.16 },
+                  { x: w * 0.85, y: h * 0.95, r: u * 0.32, v: 0.06, s: 0.14 },
+                ]
+              : [
+                  { x: w * 0.3, y: h * 0.72, r: u * 0.35, v: 0.1, s: 0.18 },
+                  { x: w * 0.78, y: h * 0.74, r: u * 0.38, v: 0.08, s: 0.16 },
+                  { x: -w * 0.1, y: h * 0.5, r: u * 0.32, v: 0.12, s: 0.14 },
+                ];
           if (!isDay) {
-            stars = Array.from({ length: 8 }, () => ({ x: (0.3 + Math.random() * 0.4) * w, y: (0.1 + Math.random() * 0.5) * h, s: Math.random() * 6 }));
+            stars =
+              variant === 'tile'
+                ? Array.from({ length: 5 }, () => ({ x: (0.55 + Math.random() * 0.4) * w, y: (0.05 + Math.random() * 0.25) * h, s: Math.random() * 6 }))
+                : Array.from({ length: 8 }, () => ({ x: (0.3 + Math.random() * 0.4) * w, y: (0.1 + Math.random() * 0.5) * h, s: Math.random() * 6 }));
             moon = makeCrescent(10);
           }
         }
-        glows = isDay ? [{ x: w * 0.8, y: h * 0.2, r: h * 1.2, c: '255,220,150', p: 0, base: 0.05 }] : [];
+        glows = isDay ? [{ x: w * 0.8, y: h * 0.2, r: u * 1.2, c: '255,220,150', p: 0, base: 0.05 }] : [];
       } else {
         parts = [];
         glows = [
-          { x: w * 0.2, y: h * 0.5, r: h * 0.9, c: '232,67,58', p: 0, base: 0.08 },
-          { x: w * 0.8, y: h * 0.5, r: h * 0.9, c: '46,158,106', p: 3, base: 0.08 },
+          { x: w * 0.2, y: h * 0.5, r: u * 0.9, c: '232,67,58', p: 0, base: 0.08 },
+          { x: w * 0.8, y: h * 0.5, r: u * 0.9, c: '46,158,106', p: 3, base: 0.08 },
         ];
       }
     };
@@ -262,10 +285,11 @@ function WeatherCanvas({ kind, isDay }: { kind: SeoulWeatherKind | null; isDay: 
     /** 달: 카테고리 이름과 오른쪽 버튼 사이 빈 곳(가로 55%, 위쪽)에 은은한 달빛 + 초승달 */
     const drawMoon = (t: number) => {
       if (!moon) return;
-      const mx = w * 0.55;
-      const my = h * 0.36;
+      const tile = variant === 'tile';
+      const mx = tile ? w - 16 : w * 0.55;
+      const my = tile ? 16 : h * 0.36;
       const glow = 0.3 + 0.07 * Math.sin(t / 1500);
-      const g = ctx.createRadialGradient(mx, my, 0, mx, my, h * 1.2);
+      const g = ctx.createRadialGradient(mx, my, 0, mx, my, Math.min(h, 64) * 1.2);
       g.addColorStop(0, `rgba(225,230,255,${glow})`);
       g.addColorStop(0.22, `rgba(205,215,255,${glow * 0.35})`);
       g.addColorStop(1, 'rgba(205,215,255,0)');
@@ -401,7 +425,7 @@ function WeatherCanvas({ kind, isDay }: { kind: SeoulWeatherKind | null; isDay: 
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [kind, isDay]);
+  }, [kind, isDay, variant]);
 
   return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
 }

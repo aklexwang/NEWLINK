@@ -115,7 +115,7 @@ export function RankingCategoryPicker({
                               : 'rounded-[21px] bg-tg-secondary'
                           }`}
                         >
-                          {active && xmas && <ChristmasSnow />}
+                          {active && xmas && <ChristmasSnow variant="tile" />}
                           <span className="relative">
                             <CategoryIcon emoji={category.emoji} iconUrl={category.iconUrl} size="md" />
                           </span>
