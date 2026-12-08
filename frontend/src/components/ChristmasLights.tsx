@@ -13,7 +13,7 @@ export function isChristmasSeason(now = Date.now()): boolean {
 
 const COLORS = ['#e8433a', '#f2a33a', '#f7c948', '#2e9e6a', '#3aa6c9', '#ffffff'];
 
-/** 검색창 안을 은은하게 채우는 크리스마스 불빛 방울 + 반짝이 (글자 뒤, 클릭 통과) */
+/** 검색창 안을 은은하게 채우는 크리스마스 불빛 방울 (글자 뒤, 클릭 통과). 흰 반짝이 점은 사장님 요청으로 뺌 */
 export function ChristmasBokeh() {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
@@ -27,7 +27,6 @@ export function ChristmasBokeh() {
     let raf = 0;
     type Dot = { x: number; y: number; r: number; c: string; a: number; p: number; v: number; dx: number };
     let dots: Dot[] = [];
-    let sparks: { x: number; y: number; s: number }[] = [];
 
     const setup = () => {
       const rect = canvas.getBoundingClientRect();
@@ -47,10 +46,9 @@ export function ChristmasBokeh() {
         v: 0.004 + Math.random() * 0.006,
         dx: (Math.random() - 0.5) * 0.12,
       }));
-      sparks = Array.from({ length: 26 }, () => ({ x: Math.random() * w, y: Math.random() * h, s: Math.random() * 6.28 }));
     };
 
-    const draw = (t: number) => {
+    const draw = () => {
       ctx.clearRect(0, 0, w, h);
       for (const d of dots) {
         if (!reduce) {
@@ -66,11 +64,6 @@ export function ChristmasBokeh() {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      for (const s of sparks) {
-        const a = (Math.sin(t / 380 + s.s) + 1) / 2;
-        ctx.fillStyle = `rgba(255,255,255,${a * 0.8})`;
-        ctx.fillRect(s.x, s.y, 1.3, 1.3);
-      }
       if (!reduce) raf = requestAnimationFrame(draw);
     };
 
