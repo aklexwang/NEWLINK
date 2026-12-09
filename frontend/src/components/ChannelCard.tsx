@@ -13,7 +13,6 @@ import {
   formatKoDate,
   formatSince,
 } from '../utils/channelSummary';
-import { linkTypeLabel } from '../utils/linkType';
 import { categoryGroupColor } from '../utils/feedGroups';
 import { formatPercent } from '../utils/formatCount';
 import { formatMemberNumber, formatNumber } from '../utils/memberDisplay';
@@ -214,8 +213,6 @@ export function ChannelCard({
             </span>
           )}
           {[
-            linkTypeLabel(channel.linkType),
-            `${isGroup ? '멤버' : '회원'} ${formatNumber(channel.memberCount) || '-'}`,
             !isPrivate && !isGroup && summary?.medianViews7d != null
               ? `조회 ${formatNumber(summary.medianViews7d)}`
               : null,
