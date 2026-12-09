@@ -152,7 +152,13 @@ describe('member-page-count.logic', () => {
     expect(dashboard.memberVisible - dashboard.memberDuplicateExcess).toBe(
       reference,
     );
-    expect(dashboard.memberVisible + dashboard.memberHidden).toBe(rows.length);
+    // 합쳐진 중복 기록·거절된 제보는 실제 방이 아니라 노출·숨김 어디에도 세지 않는다
+    expect(
+      dashboard.memberVisible +
+        dashboard.memberHidden +
+        dashboard.memberAdminOnly +
+        dashboard.memberNotRooms,
+    ).toBe(rows.length);
     expect(
       Object.values(dashboard.hiddenReasons).reduce((a, b) => a + b, 0),
     ).toBe(dashboard.memberHidden);

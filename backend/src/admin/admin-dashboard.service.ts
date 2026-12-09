@@ -72,6 +72,13 @@ export class AdminDashboardService {
         .createQueryBuilder('channel')
         .select('channel.linkType', 'linkType')
         .addSelect('COUNT(*)', 'cnt')
+        // 실제 방만: 합쳐진 중복 링크 기록·거절된 제보는 세지 않는다 (미노출 숫자와 같은 기준)
+        .where('channel.status <> :rejected', {
+          rejected: ChannelStatus.REJECTED,
+        })
+        .andWhere(
+          "(channel.collect_status IS NULL OR channel.collect_status <> 'merged')",
+        )
         .groupBy('channel.linkType')
         .getRawMany<CountRow>(),
       // 회원 화면과 같은 판별 함수로 세기 위해 필요한 컬럼만 읽는다 (SQL 근사 아님)
@@ -283,6 +290,7 @@ export class AdminDashboardService {
       memberVisible: member.visible,
       memberHidden: member.hidden,
       memberAdminOnly: member.adminOnly,
+      memberNotRooms: member.notRooms,
       memberAdultOnly: member.adultOnly,
       memberDuplicateExcess: member.duplicateExcess,
       memberListTotal: member.listTotal,

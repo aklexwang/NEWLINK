@@ -36,6 +36,11 @@ type LinkedRow = MemberPageRow & { link: string };
 export type MemberVisibilitySummary = {
   /** 마약(어드민 전용) 카테고리 방 수. 노출·숨김 어디에도 세지 않는다 */
   adminOnly: number;
+  /**
+   * 실제 방이 아닌 기록 수 (노출·숨김 어디에도 세지 않음):
+   * 합쳐진 중복 링크 기록 + 거절된 제보. 대시보드 숫자를 실제 방 기준으로 맞추려고 뺀다 (12/9)
+   */
+  notRooms: number;
   /** 행(채널) 기준 노출 수. describeMemberPageVisibility 로 한 건씩 판정 */
   visible: number;
   hidden: number;
@@ -64,8 +69,17 @@ export function summarizeMemberVisibility(
   let hidden = 0;
   let adultOnly = 0;
   let adminOnly = 0;
+  let notRooms = 0;
   for (const row of rows) {
     const vis = describeMemberPageVisibility(row);
+    if (
+      vis.reasonKey === MEMBER_PAGE_REASON.merged ||
+      (row.status === (ChannelStatus.REJECTED as string) &&
+        vis.reasonKey === MEMBER_PAGE_REASON.notApproved)
+    ) {
+      notRooms += 1;
+      continue;
+    }
     if (vis.reasonKey === MEMBER_PAGE_REASON.adminOnly) {
       // 마약 방: 숨김 숫자에 섞지 않고 따로 센다 (어드민 구분용)
       adminOnly += 1;
@@ -99,6 +113,7 @@ export function summarizeMemberVisibility(
 
   return {
     adminOnly,
+    notRooms,
     visible,
     hidden,
     adultOnly,

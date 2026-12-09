@@ -1,6 +1,7 @@
 import {
   describeAdminMemberVisibility,
   describeMemberPageVisibility,
+  MEMBER_PAGE_REASON,
 } from '../stats/public-list-visibility.logic';
 
 export const ADMIN_LIST_DEFAULT_PAGE_SIZE = 50;
@@ -59,6 +60,13 @@ export function matchesMemberPageFilter(
   const vis = describeAdminMemberVisibility(channel);
   if (filters.memberPage === 'yes' && !vis.visible) return false;
   if (filters.memberPage === 'no' && vis.visible) return false;
+  // 미노출 목록 = 대시보드 "회원 페이지 미노출" 숫자와 같은 기준: 마약(어드민 전용)은 따로 세므로 뺀다
+  if (
+    filters.memberPage === 'no' &&
+    vis.reasonKey === MEMBER_PAGE_REASON.adminOnly &&
+    filters.hideReason !== MEMBER_PAGE_REASON.adminOnly
+  )
+    return false;
   if (filters.hideReason && vis.reasonKey !== filters.hideReason) return false;
   return true;
 }

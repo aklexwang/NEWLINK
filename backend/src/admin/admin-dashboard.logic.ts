@@ -93,6 +93,7 @@ export function buildAdminDashboard(
     memberVisible: member.visible,
     memberHidden: member.hidden,
     memberAdminOnly: member.adminOnly,
+    memberNotRooms: member.notRooms,
     memberAdultOnly: member.adultOnly,
     memberDuplicateExcess: member.duplicateExcess,
     memberListTotal: member.listTotal,
