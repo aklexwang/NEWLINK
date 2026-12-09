@@ -13,6 +13,7 @@ import { isBlankAvatarImage } from "../utils/avatarFallback";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
+import { countPosts } from "../api/postSearch";
 import {
   getHomeDashboard,
   getHomeFeed,
@@ -174,6 +175,8 @@ export function HomePage() {
   const [searchLoading, setSearchLoading] = useState(false);
   /** 검색 결과: 방 / 글(방 안 글 속 이름·단어 — 로그인 회원만) */
   const [resultTab, setResultTab] = useState<"rooms" | "posts">("rooms");
+  /** "글내용" 탭 숫자 (null = 3글자 미만이라 안 셈) */
+  const [postCount, setPostCount] = useState<{ count: number | null; cap: number } | null>(null);
   const [suggestions, setSuggestions] = useState<Channel[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -214,6 +217,18 @@ export function HomePage() {
     window.addEventListener(HOME_RESET_EVENT, resetToHome);
     return () => window.removeEventListener(HOME_RESET_EVENT, resetToHome);
   }, [resetToHome]);
+
+  useEffect(() => {
+    setPostCount(null);
+    if (!searchKeyword) return;
+    let alive = true;
+    countPosts(searchKeyword)
+      .then((r) => alive && setPostCount(r))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [searchKeyword]);
 
   const closeSuggestions = useCallback(() => setShowSuggestions(false), []);
   /** 자동완성에서 고른 글자는 다시 자동완성을 띄우지 않는다 */
@@ -550,7 +565,14 @@ export function HomePage() {
             {(
               [
                 ["rooms", `방${searchTotal != null ? ` ${searchTotal.toLocaleString("ko-KR")}` : ""}`],
-                ["posts", "글 속 이름·단어"],
+                [
+                  "posts",
+                  `글내용${
+                    postCount?.count != null
+                      ? ` ${postCount.count >= postCount.cap ? `${(postCount.cap - 1).toLocaleString("ko-KR")}+` : postCount.count.toLocaleString("ko-KR")}`
+                      : ""
+                  }`,
+                ],
               ] as const
             ).map(([id, label]) => (
               <button

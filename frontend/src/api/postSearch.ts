@@ -39,3 +39,11 @@ export const POST_SEARCH_MIN_CHARS = 3;
 export function postQueryLength(q: string): number {
   return [...q.replace(/\s/g, '')].length;
 }
+
+/** 검색 결과 "글내용" 탭 숫자 (3글자 미만이면 null). cap 이상이면 '999+' 로 보여 준다 */
+export async function countPosts(q: string): Promise<{ count: number | null; cap: number }> {
+  const { data } = await apiClient.get<{ count: number | null; cap: number }>('/search/posts/count', {
+    params: { q },
+  });
+  return data;
+}

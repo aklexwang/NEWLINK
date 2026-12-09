@@ -18,6 +18,8 @@ const PAGE_SIZE = 20;
 const FETCH_EACH = 60;
 const CACHE_MS = 10 * 60 * 1000;
 const CACHE_MAX = 500;
+/** 개수는 여기까지만 센다 (넘으면 화면에 999+) */
+export const COUNT_CAP = 1000;
 /** 결과에서 늘 빼는 카테고리 */
 const EXCLUDED_CATEGORIES = ['마약', '성인', '분류대기'];
 const HIDDEN_COLLECT = ['invalid', 'gone', 'merged', 'invite_expired'];
@@ -179,6 +181,30 @@ export class PostSearchService {
         .catch(() => undefined);
     if (value.tookMs > 3000)
       this.logger.warn(`글 검색 느림 ${value.tookMs}ms: "${q}"`);
+    return value;
+  }
+
+  private countCache = new Map<string, { at: number; value: number }>();
+
+  /** 검색 탭에 보여 줄 글 개수 (최대 1000까지 센다 → 넘으면 999+) */
+  async count(rawQuery: string): Promise<number> {
+    const q = normalizePostQuery(rawQuery);
+    const key = q.toLowerCase();
+    const hit = this.countCache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+    const channelFilter = `c.status = 'active' AND (c.is_visible IS NULL OR c.is_visible = true)
+         AND c.category <> ALL($2) AND (c.collect_status IS NULL OR c.collect_status <> ALL($3))`;
+    const rows = (await this.channels.query(
+      `SELECT
+         (SELECT COUNT(*) FROM (SELECT 1 FROM channel_posts x JOIN channels c ON c.id = x.channel_id
+            WHERE x.search_text ILIKE $1 AND x.deleted_at IS NULL AND ${channelFilter} LIMIT ${COUNT_CAP}) a)::int
+       + (SELECT COUNT(*) FROM (SELECT 1 FROM group_messages x JOIN channels c ON c.id = x.channel_id
+            WHERE x.text ILIKE $1 AND ${channelFilter} LIMIT ${COUNT_CAP}) b)::int AS n`,
+      [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT],
+    )) as { n: number }[];
+    const value = Math.min(Number(rows[0]?.n ?? 0), COUNT_CAP);
+    if (this.countCache.size >= CACHE_MAX) this.countCache.clear();
+    this.countCache.set(key, { at: Date.now(), value });
     return value;
   }
 

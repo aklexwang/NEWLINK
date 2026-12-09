@@ -11,6 +11,7 @@ import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import type { AuthenticatedRequest } from '../auth/telegram-auth.guard';
 import { SearchTermsService } from '../analytics/search-terms.service';
 import {
+  COUNT_CAP,
   POST_SEARCH_MIN_CHARS,
   PostSearchService,
   normalizePostQuery,
@@ -24,6 +25,17 @@ export class PostSearchController {
     private readonly posts: PostSearchService,
     private readonly searchTerms: SearchTermsService,
   ) {}
+
+  /** 검색 결과 "글내용" 탭 숫자. 글 내용은 주지 않아 로그인 없이도 보인다 */
+  @Get('posts/count')
+  async count(@Query('q') q?: string) {
+    const query = normalizePostQuery(q ?? '');
+    if (postQueryLength(query) < POST_SEARCH_MIN_CHARS)
+      return { count: null, cap: COUNT_CAP };
+    const check = await this.searchTerms.check(query);
+    if (check.blocked) return { count: 0, cap: COUNT_CAP };
+    return { count: await this.posts.count(query), cap: COUNT_CAP };
+  }
 
   @Get('posts')
   @UseGuards(TelegramAuthGuard)

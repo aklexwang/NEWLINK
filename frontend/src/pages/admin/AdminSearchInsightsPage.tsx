@@ -221,7 +221,7 @@ function PostSearchInsightsSection() {
     <section className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-foreground">🔎 글 검색 (방 안 글 속 이름·단어)</h2>
+          <h2 className="text-base font-bold text-foreground">🔎 글내용 검색 (방 안 글에서 이름·단어 찾기)</h2>
           <p className="text-xs text-muted-foreground">로그인한 회원만 쓸 수 있어요 · 3글자 이상 · 누가 찾았는지는 남기지 않아요</p>
         </div>
         <div className="flex gap-1">
