@@ -42,6 +42,10 @@ export class User {
   isBlocked: boolean;
 
   /** 광고회원: 광고문의로 텔레그램 광고를 하는 회원. 관리자가 지정 */
+  /** 홈 피드 필터 (로그인 회원이 고른 카테고리·기간). JSON: {"categories":[...],"days":7} */
+  @Column({ name: 'feed_prefs', type: 'text', nullable: true })
+  feedPrefs: string | null;
+
   @Column({ name: 'is_advertiser', default: false })
   isAdvertiser: boolean;
 

@@ -14,6 +14,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
 import { countPosts } from "../api/postSearch";
+import { FeedFilterSheet } from "../components/FeedFilterSheet";
+import { getFeedPrefs, saveFeedPrefs, type FeedPrefs } from "../api/stats";
 import {
   getHomeDashboard,
   getHomeFeed,
@@ -196,12 +198,64 @@ export function HomePage() {
   // 홈 피드는 채널만 (그룹은 글을 저장하지 않아 보여 줄 글이 없음)
   const feedType: FeedType = "channel";
   const [feed, setFeed] = useState<HomeFeedItem[]>([]);
+  /** 회원 피드 필터 (로그인 회원만). null = 아직 안 불러옴 */
+  const [feedPrefs, setFeedPrefsState] = useState<FeedPrefs | null>(() => {
+    // 앱을 열자마자 내 필터로 피드를 그리려고 마지막 필터를 기억해 둔다 (로그인 확인 기다리지 않음)
+    try {
+      const raw = localStorage.getItem(FEED_PREFS_KEY);
+      return raw ? (JSON.parse(raw) as FeedPrefs) : null;
+    } catch {
+      return null;
+    }
+  });
+  const setFeedPrefs = useCallback((p: FeedPrefs | null) => {
+    setFeedPrefsState(p);
+    try {
+      if (p) localStorage.setItem(FEED_PREFS_KEY, JSON.stringify(p));
+      else localStorage.removeItem(FEED_PREFS_KEY);
+    } catch {
+      // 무시
+    }
+  }, []);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [feedCursor, setFeedCursor] = useState<string | null>(null);
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedMore, setFeedMore] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const isLoggedIn = authStatus === "authenticated" && Boolean(user);
+
+  // 회원 피드 필터: 로그인하면 서버에 저장된 필터를 불러온다 (로그아웃이면 필터 없음)
+  useEffect(() => {
+    if (authStatus === "loading") return;
+    if (!isLoggedIn) {
+      setFeedPrefs(null);
+      return;
+    }
+    let alive = true;
+    getFeedPrefs()
+      .then((p) => alive && setFeedPrefs(p))
+      .catch(() => alive && setFeedPrefs({ categories: [], days: 0 }));
+    return () => {
+      alive = false;
+    };
+  }, [isLoggedIn, authStatus, setFeedPrefs]);
+  // 로그인 확인 중에는 기억해 둔 필터를 그대로 쓴다 (로그아웃이 확인되면 필터 없음)
+  const activePrefs = authStatus === "guest" ? null : feedPrefs;
+  const activePrefsKey = activePrefs ? `${activePrefs.categories.join("|")}:${activePrefs.days}` : "";
+  const filterOn = Boolean(activePrefs && (activePrefs.categories.length || activePrefs.days));
+  const filterLabel = activePrefs
+    ? [
+        activePrefs.categories.length
+          ? activePrefs.categories.length === 1
+            ? activePrefs.categories[0]
+            : `${activePrefs.categories[0]} 외 ${activePrefs.categories.length - 1}`
+          : "",
+        activePrefs.days === 1 ? "오늘" : activePrefs.days ? `${activePrefs.days}일` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 
   const resetToHome = useCallback(() => {
     setQuery("");
@@ -377,6 +431,7 @@ export function HomePage() {
           type: feedType,
           cursor: reset ? undefined : (feedCursor ?? undefined),
           limit: 20,
+          prefs: activePrefs,
         });
         setFeed((prev) => (reset ? page.items : [...prev, ...page.items]));
         setFeedCursor(page.nextCursor);
@@ -387,7 +442,7 @@ export function HomePage() {
         setFeedMore(false);
       }
     },
-    [feedType, feedCursor],
+    [feedType, feedCursor, activePrefsKey],
   );
 
   useEffect(() => {
@@ -396,7 +451,7 @@ export function HomePage() {
     void (async () => {
       setFeedLoading(true);
       try {
-        const page = await getHomeFeed({ type: feedType, limit: 20 });
+        const page = await getHomeFeed({ type: feedType, limit: 20, prefs: activePrefs });
         setFeed(page.items);
         setFeedCursor(page.nextCursor);
         // 회원 체감 속도: 앱을 연 뒤 피드 첫 화면이 그려지기까지 (다음 그리기 뒤에 잰다)
@@ -407,7 +462,7 @@ export function HomePage() {
         setFeedLoading(false);
       }
     })();
-  }, [feedType]);
+  }, [feedType, activePrefsKey]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -743,6 +798,44 @@ export function HomePage() {
         </>
       )}
 
+      <div className="flex items-center justify-end gap-2 px-4 pt-2">
+        {filterOn && (
+          <span className="min-w-0 truncate text-[12px] text-nl-muted">{filterLabel}</span>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (!isLoggedIn) {
+              openLoginPrompt({
+                reason: "텔레그램으로 시작하면 보고 싶은 글만 골라 볼 수 있어요",
+                onSuccess: () => setFilterOpen(true),
+              });
+              return;
+            }
+            setFilterOpen(true);
+          }}
+          className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-semibold ${
+            filterOn ? "bg-[#2AABEE] text-white" : "bg-nl-card text-nl-muted ring-1 ring-nl-line"
+          }`}
+        >
+          <span aria-hidden>⚙</span> 피드 필터{filterOn ? " 켜짐" : ""}
+        </button>
+      </div>
+      <FeedFilterSheet
+        open={filterOpen}
+        value={feedPrefs ?? { categories: [], days: 0 }}
+        categories={searchCategories.filter((c) => c.id !== "all")}
+        onClose={() => setFilterOpen(false)}
+        onSave={async (next) => {
+          try {
+            const saved = await saveFeedPrefs(next);
+            setFeedPrefs(saved);
+            setFilterOpen(false);
+          } catch {
+            notifyUser(webApp, isLocalBrowser, "필터를 저장하지 못했어요.");
+          }
+        }}
+      />
       <section aria-label="최근 활발한 채널">
         {feedLoading && feed.length === 0
           ? Array.from({ length: 4 }).map((_, i) => (
@@ -767,7 +860,7 @@ export function HomePage() {
             ))}
         {!feedLoading && feed.length === 0 && (
           <p className="px-4 py-10 text-center text-[13px] text-nl-muted">
-            최근 활동 기록이 있는 채널이 없습니다.
+            {filterOn ? "고른 조건에 맞는 글이 없어요. 피드 필터를 바꿔 보세요." : "최근 활동 기록이 있는 채널이 없습니다."}
           </p>
         )}
         <div ref={sentinelRef} className="h-4" />
@@ -780,6 +873,9 @@ export function HomePage() {
     </div>
   );
 }
+
+/** 마지막 피드 필터 (앱 다시 열 때 바로 쓰기) */
+const FEED_PREFS_KEY = "nl-feed-prefs";
 
 /** 홈 피드가 "고른 방 최신 글" 방식이 되면서 탭 줄·이번 주 순위 줄은 숨김 (다시 보이려면 true) */
 const SHOW_HOME_TOP_ROWS = true;

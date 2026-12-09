@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react';
+import type { FeedPrefs } from '../api/stats';
+import { CategoryIcon } from './CategoryIcon';
+
+const DAY_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: '전체' },
+  { value: 1, label: '오늘' },
+  { value: 7, label: '7일' },
+  { value: 30, label: '30일' },
+  { value: 90, label: '90일' },
+];
+
+type Cat = { id: string; label: string; emoji: string; iconUrl: string | null };
+
+/** 홈 피드 필터: 보고 싶은 카테고리만 고르고, 최근 며칠 글만 볼지 고른다 */
+export function FeedFilterSheet({
+  open,
+  value,
+  categories,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  value: FeedPrefs;
+  categories: Cat[];
+  onClose: () => void;
+  onSave: (prefs: FeedPrefs) => void | Promise<void>;
+}) {
+  const [cats, setCats] = useState<string[]>(value.categories);
+  const [days, setDays] = useState(value.days);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setCats(value.categories);
+    setDays(value.days);
+  }, [open, value]);
+
+  if (!open) return null;
+  const toggle = (name: string) =>
+    setCats((prev) => (prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]));
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60" onClick={onClose}>
+      <div
+        className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-nl-bg px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-4 ring-1 ring-nl-line"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-nl-line" />
+        <h2 className="text-[18px] font-bold text-nl-text">피드 필터</h2>
+        <p className="mt-1 text-[13px] text-nl-muted">보고 싶은 것만 골라 두면 홈 피드에 그것만 나와요.</p>
+
+        <div className="mt-5 flex items-center justify-between">
+          <p className="text-[15px] font-bold text-nl-text">카테고리</p>
+          <button
+            type="button"
+            onClick={() => setCats([])}
+            className={`rounded-full px-3 py-1 text-[12px] font-semibold ${cats.length === 0 ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'}`}
+          >
+            전체 보기
+          </button>
+        </div>
+        <p className="mt-1 text-[12px] text-nl-muted">
+          {cats.length ? `${cats.length}개 고름 · 고른 카테고리만 보여요` : '아무것도 안 고르면 전체가 보여요'}
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {categories.map((c) => {
+            const on = cats.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => toggle(c.id)}
+                aria-pressed={on}
+                className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition ${
+                  on ? 'bg-[#2AABEE]/15 text-nl-text ring-2 ring-[#2AABEE]' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'
+                }`}
+              >
+                <CategoryIcon emoji={c.emoji} iconUrl={c.iconUrl} size="sm" />
+                <span className="truncate">{c.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="mt-6 text-[15px] font-bold text-nl-text">날짜</p>
+        <p className="mt-1 text-[12px] text-nl-muted">이 기간 안에 새 글이 올라온 방만 보여요</p>
+        <div className="mt-3 grid grid-cols-5 gap-2">
+          {DAY_OPTIONS.map((d) => (
+            <button
+              key={d.value}
+              type="button"
+              onClick={() => setDays(d.value)}
+              aria-pressed={days === d.value}
+              className={`h-11 rounded-xl text-[14px] font-semibold ${
+                days === d.value ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'
+              }`}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-7 flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setCats([]);
+              setDays(0);
+            }}
+            className="h-12 flex-1 rounded-2xl bg-nl-card text-[15px] font-semibold text-nl-muted ring-1 ring-nl-line"
+          >
+            초기화
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await onSave({ categories: cats, days });
+              } finally {
+                setSaving(false);
+              }
+            }}
+            className="h-12 flex-[2] rounded-2xl bg-[#2AABEE] text-[15px] font-bold text-white disabled:opacity-60"
+          >
+            {saving ? '저장 중…' : '적용하기'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

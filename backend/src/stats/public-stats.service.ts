@@ -23,6 +23,7 @@ import {
 } from '../channels/auto-expose.logic';
 import { dedupeChannelsByLink } from '../channels/channel-link.logic';
 import { isPublicCollectable } from './collect-visibility';
+import { feedSince } from '../users/feed-prefs.logic';
 import {
   isMemberVisible,
   pickBestMemberRow,
@@ -167,6 +168,24 @@ export type GroupConversationItem = {
   isAdminPost: boolean;
   isPinned: boolean;
 };
+
+/** 쉼표로 받은 카테고리 → Set (없으면 null = 전체) */
+function parseFeedCategories(raw?: string): Set<string> | null {
+  const list = (raw ?? '')
+    .split(',')
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .slice(0, 60);
+  return list.length ? new Set(list) : null;
+}
+
+/** 캐시 키에 붙일 필터 표시 (필터 없으면 빈 글자 → 기존 캐시 그대로) */
+function feedFilterKey(query: { categories?: string; days?: number }): string {
+  const cats = parseFeedCategories(query.categories);
+  const days = Number(query.days) || 0;
+  if (!cats && !days) return '';
+  return `:f=${cats ? [...cats].sort().join('|') : ''}:d=${days}`;
+}
 
 @Injectable()
 export class PublicStatsService implements OnApplicationBootstrap {
@@ -657,7 +676,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
   async getFeed(query: HomeFeedQueryDto) {
     const type = query.type ?? 'channel';
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
-    const cacheKey = `feed:${type}:${query.cursor ?? ''}:${limit}`;
+    const cacheKey = `feed:${type}:${query.cursor ?? ''}:${limit}${feedFilterKey(query)}`;
     const cached = this.feedCache.get(cacheKey);
     if (cached) {
       // 조금 지난 캐시는 일단 주고 뒤에서 새로 만든다. 한참(5분 넘게) 지난 캐시는 주지 않는다
@@ -674,7 +693,10 @@ export class PublicStatsService implements OnApplicationBootstrap {
   private async computeFeed(query: HomeFeedQueryDto) {
     const type = query.type ?? 'channel';
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
-    const cacheKey = `feed:${type}:${query.cursor ?? ''}:${limit}`;
+    const cacheKey = `feed:${type}:${query.cursor ?? ''}:${limit}${feedFilterKey(query)}`;
+    // 회원 피드 필터 (고른 카테고리만 · 최근 n일 글만)
+    const filterCats = parseFeedCategories(query.categories);
+    const filterSince = feedSince(Number(query.days) || 0);
 
     // 고른 방이 있으면 그 방들만 DB 에서 읽는다 (예전엔 방 7천 개를 전부 읽어서 첫 열기가 10초 걸렸다)
     const pickedRows = await this.channelRepository.find({
@@ -774,6 +796,11 @@ export class PublicStatsService implements OnApplicationBootstrap {
         return { channel, lastPostAt, activityKind: 'post' as const };
       })
       .filter((row) => row.lastPostAt != null)
+      .filter(
+        (row) =>
+          (!filterCats || filterCats.has(row.channel.category)) &&
+          (!filterSince || (row.lastPostAt as Date) >= filterSince),
+      )
       .sort((a, b) => {
         const dt =
           (b.lastPostAt as Date).getTime() - (a.lastPostAt as Date).getTime();

@@ -131,6 +131,17 @@ export class HomeFeedQueryDto {
   @Max(50)
   @IsOptional()
   limit?: number = 20;
+
+  /** 회원 피드 필터: 이 카테고리만 (쉼표 구분) */
+  @IsOptional()
+  @IsString()
+  categories?: string;
+
+  /** 회원 피드 필터: 최근 n일 안에 글이 올라온 방만 (1=오늘, 7, 30, 90) */
+  @Type(() => Number)
+  @IsOptional()
+  @IsIn([0, 1, 7, 30, 90])
+  days?: number;
 }
 
 export function parseCompareIds(raw: string): string[] {

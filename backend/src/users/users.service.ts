@@ -13,6 +13,11 @@ import { telegramIdKey } from '../common/telegram-id';
 import { classifyWalletKind } from '../payments/wallet-kind.logic';
 import { RegisterUserDto } from './dto/user.dto';
 import { User } from './user.entity';
+import {
+  type FeedPrefs,
+  normalizeFeedPrefs,
+  parseFeedPrefs,
+} from './feed-prefs.logic';
 
 @Injectable()
 export class UsersService {
@@ -118,6 +123,27 @@ export class UsersService {
   async assertActiveByTelegramId(telegramId: number) {
     const user = await this.findByTelegramId(telegramId);
     this.assertNotBlocked(user);
+  }
+
+  /** 홈 피드 필터: 가입한 회원만 저장된다 (비회원은 기본값) */
+  async getFeedPrefs(telegramUser: TelegramUser): Promise<FeedPrefs> {
+    const user = await this.findByTelegramId(telegramUser.id);
+    return parseFeedPrefs(user?.feedPrefs);
+  }
+
+  async saveFeedPrefs(
+    telegramUser: TelegramUser,
+    body: unknown,
+  ): Promise<FeedPrefs> {
+    const user = await this.findByTelegramId(telegramUser.id);
+    if (!user) throw new ForbiddenException('로그인한 회원만 쓸 수 있어요.');
+    this.assertNotBlocked(user);
+    const prefs = normalizeFeedPrefs(body);
+    await this.userRepository.update(
+      { telegramId: user.telegramId },
+      { feedPrefs: JSON.stringify(prefs) },
+    );
+    return prefs;
   }
 
   async getMe(telegramUser: TelegramUser): Promise<User> {

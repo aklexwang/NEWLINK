@@ -147,8 +147,14 @@ export async function getHomeFeed(params: {
   type?: 'channel' | 'all' | 'group';
   cursor?: string;
   limit?: number;
+  /** 회원 피드 필터 */
+  prefs?: FeedPrefs | null;
 }): Promise<HomeFeedPage> {
-  const { data } = await apiClient.get<HomeFeedPage>('/stats/feed', { params });
+  const { prefs, ...rest } = params;
+  const query: Record<string, unknown> = { ...rest };
+  if (prefs?.categories.length) query.categories = prefs.categories.join(',');
+  if (prefs?.days) query.days = prefs.days;
+  const { data } = await apiClient.get<HomeFeedPage>('/stats/feed', { params: query });
   return data;
 }
 
@@ -211,4 +217,17 @@ export async function getPostPreview(channelId: string, messageId: number): Prom
     params: { m: messageId },
   });
   return data && typeof data === 'object' ? data : null;
+}
+
+/** 홈 피드 필터 (로그인 회원): 고른 카테고리만 · 최근 n일 (0=전체, 1=오늘) */
+export type FeedPrefs = { categories: string[]; days: number };
+
+export async function getFeedPrefs(): Promise<FeedPrefs> {
+  const { data } = await apiClient.get<FeedPrefs>('/users/me/feed-prefs');
+  return data;
+}
+
+export async function saveFeedPrefs(prefs: FeedPrefs): Promise<FeedPrefs> {
+  const { data } = await apiClient.put<FeedPrefs>('/users/me/feed-prefs', prefs);
+  return data;
 }
