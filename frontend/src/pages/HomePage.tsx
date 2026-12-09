@@ -828,11 +828,11 @@ export function HomePage() {
         value={feedPrefs ?? { categories: [], days: 0 }}
         categories={searchCategories.filter((c) => c.id !== "all")}
         onClose={() => setFilterOpen(false)}
-        onSave={async (next) => {
+        onSave={async (next, opts) => {
           try {
             const saved = await saveFeedPrefs(next);
             setFeedPrefs(saved);
-            setFilterOpen(false);
+            if (!opts?.keepOpen) setFilterOpen(false);
           } catch {
             notifyUser(webApp, isLocalBrowser, "필터를 저장하지 못했어요.");
           }

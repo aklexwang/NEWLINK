@@ -24,16 +24,18 @@ export function FeedFilterSheet({
   value: FeedPrefs;
   categories: Cat[];
   onClose: () => void;
-  onSave: (prefs: FeedPrefs) => void | Promise<void>;
+  onSave: (prefs: FeedPrefs, opts?: { keepOpen?: boolean }) => void | Promise<void>;
 }) {
   const [cats, setCats] = useState<string[]>(value.categories);
   const [days, setDays] = useState(value.days);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setCats(value.categories);
     setDays(value.days);
+    setNotice(null);
   }, [open, value]);
 
   if (!open) return null;
@@ -101,12 +103,26 @@ export function FeedFilterSheet({
           ))}
         </div>
 
+        {notice && (
+          <p className="mt-5 rounded-xl bg-[#2AABEE]/15 px-4 py-2.5 text-center text-[14px] font-semibold text-nl-text">
+            ✓ {notice}
+          </p>
+        )}
         <div className="mt-7 flex gap-2">
           <button
             type="button"
-            onClick={() => {
+            disabled={saving}
+            onClick={async () => {
               setCats([]);
               setDays(0);
+              setSaving(true);
+              try {
+                await onSave({ categories: [], days: 0 }, { keepOpen: true });
+                setNotice('필터를 초기화했어요');
+                window.setTimeout(onClose, 900);
+              } finally {
+                setSaving(false);
+              }
             }}
             className="h-12 flex-1 rounded-2xl bg-nl-card text-[15px] font-semibold text-nl-muted ring-1 ring-nl-line"
           >
