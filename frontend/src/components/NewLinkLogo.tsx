@@ -2,17 +2,17 @@ interface NewLinkLogoProps {
   compact?: boolean;
 }
 
-/** 회원 화면 로고: "TeleLink" 글씨 (Link 는 텔레그램 파랑) */
+/** 회원 화면 로고: TeleLink 로고 이미지 (은색 글씨 + 하늘색 빛, 배경 투명) */
 export function NewLinkLogo({ compact = false }: NewLinkLogoProps) {
-  const fontSize = compact ? 22 : 40;
+  const height = compact ? 26 : 44;
   return (
-    <span
-      className="inline-flex items-center leading-none select-none"
-      aria-label="TeleLink"
-      style={{ fontFamily: "'Outfit', system-ui, sans-serif", fontWeight: 800, fontSize, letterSpacing: '-0.02em' }}
-    >
-      <span className="text-nl-text">Tele</span>
-      <span className="text-[#2aabee]">Link</span>
-    </span>
+    <img
+      src={compact ? '/telelink-logo-sm.png' : '/telelink-logo.png'}
+      srcSet={compact ? '/telelink-logo-sm.png 1x, /telelink-logo.png 2x' : '/telelink-logo.png 2x'}
+      alt="TeleLink"
+      draggable={false}
+      className="inline-block select-none"
+      style={{ height, width: 'auto' }}
+    />
   );
 }
