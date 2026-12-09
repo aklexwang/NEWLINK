@@ -35,8 +35,12 @@ export function FeedFilterSheet({
     if (!open) return;
     setCats(value.categories);
     setDays(value.days);
-    setNotice(null);
   }, [open, value]);
+
+  // 안내 문구는 창을 새로 열 때만 지운다 (저장하면 value 가 바뀌어 위 effect 가 다시 돌기 때문)
+  useEffect(() => {
+    if (open) setNotice(null);
+  }, [open]);
 
   if (!open) return null;
   const toggle = (name: string) =>
@@ -119,7 +123,7 @@ export function FeedFilterSheet({
               try {
                 await onSave({ categories: [], days: 0 }, { keepOpen: true });
                 setNotice('필터를 초기화했어요');
-                window.setTimeout(onClose, 900);
+                window.setTimeout(onClose, 1500);
               } finally {
                 setSaving(false);
               }
