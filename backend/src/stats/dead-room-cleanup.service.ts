@@ -16,11 +16,77 @@ const LOG_MAX = 3000;
 /** 자동 삭제: 초대 만료가 이만큼 계속된 방만 (중간에 링크가 살아나면 만료 표시가 지워짐) */
 const INVITE_DEAD_MIN_MS = 2 * 24 * 60 * 60 * 1000;
 const PER_RUN = 300;
+/** 텔레그램 공식 계정·서비스 (채널 목록에 올릴 대상이 아님) */
+const OFFICIAL_USERNAMES = new Set([
+  'telegram',
+  'wallet',
+  'durov',
+  'botfather',
+  'telegramtips',
+  'tginfo',
+  'tgbeta',
+  'premium',
+  'stars',
+  'gif',
+  'pic',
+  'vid',
+  'bing',
+  'wiki',
+  'imdb',
+  'bold',
+  'vote',
+  'like',
+  'sticker',
+  'stickers',
+  'username',
+  'fragment',
+  'contest',
+  'designers',
+  'telegraph',
+  'notoscam',
+  'spambot',
+  'verify',
+  'test',
+  'tondev',
+  'toncoin',
+  'previews',
+  'webpagebot',
+  'jobs',
+  'tglocalization',
+  'telegramru',
+  'telegramkr',
+]);
+/** 텔레그램 기본 페이지 제목 = 실제 방 정보를 한 번도 못 읽은 것 */
+const PLACEHOLDER_TITLE =
+  /^(telegram\s*:?\s*contact\b|contact\s+@|view\s+@|launch\s+@|telegram\s*:?\s*join group chat|텔레그램\s*[–—-]\s*새로운\s*메시징|telegram\s*[–—-]\s*a new era of messaging)/i;
+
+/** 기본 정리 대상 말고, 처음부터 방이 아닌 것: 개인 대화방·봇·공식 계정·주소 없음 */
+export const JUNK_REASON = '개인·공식 계정 / 주소 없음';
+
+function junkReason(c: Channel): string | null {
+  const username = (
+    c.username ??
+    /t\.me\/([A-Za-z0-9_]+)/i.exec(c.link ?? '')?.[1] ??
+    ''
+  ).toLowerCase();
+  if (username && OFFICIAL_USERNAMES.has(username)) return JUNK_REASON;
+  // 수집했더니 채널·그룹이 아니었던 것 (개인 대화방 'Send Message'·봇·빈 주소) — 한 번도 못 읽은 것 포함
+  if (c.collectStatus === 'invalid') return JUNK_REASON;
+  // 제목이 텔레그램 기본 문구 그대로이고 한 번도 수집 못 함
+  if (!c.firstObservedAt && PLACEHOLDER_TITLE.test((c.title ?? '').trim()))
+    return JUNK_REASON;
+  // 링크에 아이디도 초대 코드도 없어 어디인지 모르는 것
+  if (!c.firstObservedAt && c.collectError === 'collect:no_username')
+    return JUNK_REASON;
+  return null;
+}
+
 /** 자동 정리 대상: 초대 만료 · 주소 사라짐(채널·그룹 아님) · 사라진 채널 */
 const DEFAULT_REASONS: string[] = [
   MEMBER_PAGE_REASON.inviteExpired,
   MEMBER_PAGE_REASON.notChannel,
   MEMBER_PAGE_REASON.gone,
+  JUNK_REASON,
 ];
 const RECHECK_GAP_MS = 2_000;
 
@@ -37,7 +103,7 @@ type DeletedEntry = {
  * 들어갈 수 없는 방 정리 (사장님 지시 2026-12-09):
  * - 초대 만료: 초대링크가 만료돼 회원에게 숨겨진 방
  * - 채널·그룹 아님: 방이 삭제됐거나 @주소를 바꿔 그 주소에 아무것도 없는 방
- * 매일 새벽 5시 20분에 지운다. 단, 광고 중인 방·운영자 인증된 방은 지우지 않는다.
+ * 3시간마다 지운다. 단, 광고 중인 방·운영자 인증된 방은 지우지 않는다.
  * 자동 삭제는 안전하게: 초대 만료는 2일 넘게 계속된 것만, 주소 사라짐은 지우기 직전에 t.me 를 한 번 더 확인.
  */
 @Injectable()
@@ -54,7 +120,8 @@ export class DeadRoomCleanupService {
     private readonly settings?: Repository<AppSetting>,
   ) {}
 
-  @Cron('20 5 * * *', { timeZone: 'Asia/Seoul' })
+  // 3시간마다 (새벽 5시 20분 포함)
+  @Cron('20 2,5,8,11,14,17,20,23 * * *', { timeZone: 'Asia/Seoul' })
   async nightly(): Promise<void> {
     await this.purge({ manual: false }).catch((e: unknown) =>
       this.logger.warn(
@@ -71,7 +138,10 @@ export class DeadRoomCleanupService {
       .createQueryBuilder('c')
       .where('c.status = :st', { st: ChannelStatus.ACTIVE });
     // 외국어는 수집 상태와 상관없어서 전체를 본다. 나머지는 해당 수집 상태만
-    if (!reasons.includes(MEMBER_PAGE_REASON.foreign))
+    if (
+      !reasons.includes(MEMBER_PAGE_REASON.foreign) &&
+      !reasons.includes(JUNK_REASON)
+    )
       qb.andWhere(
         new Brackets((w) =>
           w
@@ -84,13 +154,15 @@ export class DeadRoomCleanupService {
     const now = Date.now();
     for (const c of rows) {
       const vis = describeAdminMemberVisibility(c);
-      if (vis.visible) continue;
-      if (!reasons.includes(vis.reasonKey)) continue;
+      const junk = reasons.includes(JUNK_REASON) ? junkReason(c) : null;
+      // 초대 만료 등: 회원에게 숨겨진 방만. 공식·개인 계정은 보이고 있어도 지운다
+      const reason = junk ?? (vis.visible ? null : vis.reasonKey);
+      if (!reason || !reasons.includes(reason)) continue;
       const promoted =
         c.isPromoted &&
         (!c.promotedUntil || new Date(c.promotedUntil).getTime() > now);
       const skip = promoted ? '광고 중' : c.isVerified ? '운영자 인증' : null;
-      out.push({ channel: c, reason: vis.reasonKey, skip });
+      out.push({ channel: c, reason, skip });
     }
     return out;
   }
@@ -115,7 +187,18 @@ export class DeadRoomCleanupService {
           continue;
         }
         if (!opts.manual) {
-          if (reason === MEMBER_PAGE_REASON.gone) {
+          if (reason === JUNK_REASON) {
+            const username = (c.username ?? '').toLowerCase();
+            const sure =
+              OFFICIAL_USERNAMES.has(username) ||
+              c.collectError === 'collect:no_username' ||
+              /^\s*$/.test(c.link ?? '');
+            if (!sure) {
+              const gone = await this.collector.isAccountPageGone(c.link);
+              await new Promise((r) => setTimeout(r, RECHECK_GAP_MS));
+              if (gone !== true) continue;
+            }
+          } else if (reason === MEMBER_PAGE_REASON.gone) {
             // 사라진 채널: 텔레그램이 "그런 채팅 없음"이라고 답한 방 → 바로 지운다
           } else if (reason === MEMBER_PAGE_REASON.inviteExpired) {
             const deadAt = c.inviteDeadAt
