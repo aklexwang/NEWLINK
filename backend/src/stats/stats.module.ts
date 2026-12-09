@@ -1,5 +1,6 @@
 import { InviteLinkCheckService } from './invite-link-check.service';
 import { DeadRoomCleanupService } from './dead-room-cleanup.service';
+import { DeletedRoom } from './deleted-room.entity';
 import { FeedRefreshService } from './feed-refresh.service';
 import { ChannelQuickPreviewService } from './channel-quick-preview.service';
 import { RankAd } from '../ads/rank-ad.entity';
@@ -53,6 +54,7 @@ import { StatsService } from './stats.service';
     NotificationsModule,
     TypeOrmModule.forFeature([
       Channel,
+      DeletedRoom,
       ChannelSnapshot,
       ChannelPost,
       GroupMessage,

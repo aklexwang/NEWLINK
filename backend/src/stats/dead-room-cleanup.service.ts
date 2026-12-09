@@ -3,7 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
 import { Channel, ChannelStatus } from '../channels/channel.entity';
-import { AppSetting } from '../ads/app-setting.entity';
+import { DeletedRoom } from './deleted-room.entity';
 import { ChannelCollectorService } from './channel-collector.service';
 import {
   MEMBER_PAGE_REASON,
@@ -11,7 +11,6 @@ import {
 } from './public-list-visibility.logic';
 
 /** 지운 방 기록 (되살릴 때 참고용: 제목·링크·카테고리). 최근 3000건 */
-const LOG_KEY = 'rooms.deletedLog';
 const LOG_MAX = 3000;
 /** 자동 삭제: 초대 만료가 이만큼 계속된 방만 (중간에 링크가 살아나면 만료 표시가 지워짐) */
 const INVITE_DEAD_MIN_MS = 2 * 24 * 60 * 60 * 1000;
@@ -116,8 +115,8 @@ export class DeadRoomCleanupService {
     private readonly channels: Repository<Channel>,
     private readonly collector: ChannelCollectorService,
     @Optional()
-    @InjectRepository(AppSetting)
-    private readonly settings?: Repository<AppSetting>,
+    @InjectRepository(DeletedRoom)
+    private readonly log?: Repository<DeletedRoom>,
   ) {}
 
   // 3시간마다 (새벽 5시 20분 포함)
@@ -258,23 +257,38 @@ export class DeadRoomCleanupService {
   }
 
   async deletedLog(): Promise<DeletedEntry[]> {
-    const row = await this.settings
-      ?.findOne({ where: { key: LOG_KEY } })
-      .catch(() => null);
-    try {
-      const v: unknown = row?.value ? JSON.parse(row.value) : [];
-      return Array.isArray(v) ? (v as DeletedEntry[]) : [];
-    } catch {
-      return [];
-    }
+    const rows =
+      (await this.log
+        ?.find({ order: { deletedAt: 'DESC' }, take: LOG_MAX })
+        .catch(() => [])) ?? [];
+    return rows.map((r) => ({
+      at: new Date(r.deletedAt).toISOString(),
+      title: r.title,
+      link: r.link,
+      category: r.category ?? '',
+      reason: r.reason,
+      memberCount: r.memberCount,
+    }));
   }
 
+  /** 지운 방 기록 (예전엔 app_settings 500자 칸에 넣다가 넘쳐서 기록이 안 남았음 → 표로 옮김, 12/9) */
   private async appendLog(entries: DeletedEntry[]) {
-    if (!this.settings) return;
-    const prev = await this.deletedLog();
-    const next = [...entries, ...prev].slice(0, LOG_MAX);
-    await this.settings
-      .save({ key: LOG_KEY, value: JSON.stringify(next) })
-      .catch(() => undefined);
+    if (!this.log) return;
+    try {
+      await this.log.insert(
+        entries.map((e) => ({
+          deletedAt: new Date(e.at),
+          title: (e.title ?? '').slice(0, 255),
+          link: (e.link ?? '').slice(0, 500),
+          category: e.category ? e.category.slice(0, 100) : null,
+          reason: e.reason.slice(0, 100),
+          memberCount: e.memberCount,
+        })),
+      );
+    } catch (e) {
+      this.logger.warn(
+        `삭제 기록 저장 실패: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
   }
 }
