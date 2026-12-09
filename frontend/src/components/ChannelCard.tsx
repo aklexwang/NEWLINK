@@ -13,17 +13,10 @@ import {
   formatKoDate,
   formatSince,
 } from '../utils/channelSummary';
-import { linkTypeBadgeClass, linkTypeLabel } from '../utils/linkType';
+import { linkTypeLabel } from '../utils/linkType';
 import { formatPercent } from '../utils/formatCount';
-import {
-  deltaTone,
-  formatDeltaLine,
-  formatMemberNumber,
-  formatNumber,
-  resolveMemberDelta,
-} from '../utils/memberDisplay';
+import { formatMemberNumber, formatNumber } from '../utils/memberDisplay';
 import { GradeBadge } from './GradeBadge';
-import { Sparkline } from './Sparkline';
 import { InitialAvatar } from './InitialAvatar';
 import { isBlankAvatarImage } from '../utils/avatarFallback';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -57,18 +50,9 @@ function InfoCell({ label, value, mono }: { label: string; value: string; mono?:
 
 /**
  * 검색·즐겨찾기 목록 카드.
- * 한 줄 요약(개설일·회원 수·연락처) + [자세히 보기]로 펼치는 정보 + 즐겨찾기·바로가기.
+ * 한 줄 요약(구분·카테고리·회원·순위) + 연락처 + [자세히]로 펼치는 정보 + 즐겨찾기·바로가기.
  * 소개글 전체는 보여주지 않는다(상세 화면에서 본다).
  */
-function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="min-w-0 text-center">
-      <p className="text-[10px] text-nl-muted">{label}</p>
-      <p className={`mt-0.5 truncate font-bold tabular-nums ${tone ?? 'text-[14px] text-tg-text'}`}>{value}</p>
-    </div>
-  );
-}
-
 export function ChannelCard({
   channel,
   summary,
@@ -120,27 +104,6 @@ export function ChannelCard({
     event.stopPropagation();
     openRoomLink(webApp, isLocalBrowser, `https://t.me/${target}`);
   };
-
-  const createdShort = createdOn ? createdOn.replace(/년 |월 /g, '.').replace('일', '') : null;
-  const delta = resolveMemberDelta(
-    summary?.memberDelta7d ?? null,
-    channel.memberCount,
-    summary?.growth7d ?? null,
-  );
-  const deltaLine = formatDeltaLine('7일', delta);
-  const tone = deltaTone(delta);
-  const collectedMonth = (() => {
-    const at = channel.lastCollectedAt ? new Date(channel.lastCollectedAt) : null;
-    if (!at || !Number.isFinite(at.getTime())) return null;
-    const kst = new Date(at.getTime() + 9 * 3600_000);
-    return `${kst.getUTCFullYear()}년 ${kst.getUTCMonth() + 1}월 집계`;
-  })();
-  const contentLine = [
-    !isGroup && summary?.postsApprox ? `게시글 약 ${formatNumber(summary.postsApprox)}` : null,
-    summary && summary.photos > 0 ? `사진 ${formatNumber(summary.photos)}` : null,
-    summary && summary.videos > 0 ? `영상 ${formatNumber(summary.videos)}` : null,
-    summary && summary.mentions > 0 ? `언급 ${formatNumber(summary.mentions)}방` : null,
-  ].filter(Boolean);
 
   return (
     <article className="overflow-hidden rounded-[20px] bg-nl-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-nl-line">
@@ -252,110 +215,56 @@ export function ChannelCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-3 text-[12px]">
-        {createdShort && (
-          <span className="rounded-full bg-nl-bg px-2.5 py-1 text-nl-muted">개설 {createdShort}</span>
-        )}
-        {contacts.map((contact) => (
-          <button
-            key={contact.handle}
-            type="button"
-            onClick={(event) => openHandle(event, contact.handle)}
-            onKeyDown={stop}
-            className="inline-flex max-w-full items-center gap-1 rounded-full bg-nl-elev px-2.5 py-1 text-tg-link ring-1 ring-nl-line"
-          >
-            <span aria-hidden>💬</span>
-            {contact.label && <span className="text-nl-muted">{contact.label}</span>}
-            <span className="truncate font-semibold">@{contact.handle}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mx-4 mb-3 rounded-2xl bg-nl-bg px-3 py-2.5">
-        <div className="grid grid-cols-4 gap-1">
-          <Metric label={isGroup ? '멤버' : '회원'} value={formatNumber(channel.memberCount) || '-'} />
-          <Metric
-            label="조회"
-            value={
-              isPrivate ? '비공개' : isGroup ? '-' : formatNumber(summary?.medianViews7d ?? null) || '-'
-            }
-            tone={isPrivate ? 'text-[12px] leading-5 text-nl-muted' : undefined}
-          />
-          <Metric
-            label={isGroup ? '7일 대화' : '조회율'}
-            value={
-              isPrivate
-                ? '비공개'
-                : isGroup
-                  ? formatNumber(channel.posts7d ?? null) || '-'
-                  : formatPercent(summary?.viewRate ?? null)
-            }
-            tone={isPrivate ? 'text-[12px] leading-5 text-nl-muted' : undefined}
-          />
-          <Metric
-            label="전체 순위"
-            value={summary?.rank ? `${formatNumber(summary.rank)}위` : '-'}
-            tone="text-[14px] text-nl-accent"
-          />
-        </div>
-        <div className="mt-2 flex items-center gap-2 border-t border-nl-line pt-2">
-          <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-nl-muted">
-            {isPrivate && (
-              <p className="truncate">🔒 비공개 {isGroup ? '그룹' : '채널'} · 글 정보는 가입해야 보여요</p>
-            )}
-            {(contentLine.length > 0 || deltaLine) && (
-              <p className="truncate">
-                {contentLine.join(' · ')}
-                {deltaLine && (
-                  <span
-                    className={`${contentLine.length > 0 ? 'ml-1.5' : ''} font-semibold ${
-                      tone === 'up' ? 'text-emerald-600' : tone === 'down' ? 'text-red-500' : ''
-                    }`}
-                  >
-                    {deltaLine}
-                  </span>
-                )}
-              </p>
-            )}
-            <p className="truncate">
-              {[collectedMonth, `데이터 ${dataReliability(summary?.observedDays ?? channel.observedDays)}`]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end">
-            <Sparkline values={summary?.sparkline14 ?? []} />
-            <span className="text-[9px] text-nl-muted">최근 2주</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1.5 border-t border-nl-line px-4 py-2.5">
-        <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${linkTypeBadgeClass(channel.linkType)}`}>
-          {linkTypeLabel(channel.linkType)}
-        </span>
-        {channel.category && (
-          <span className="rounded-md bg-nl-bg px-1.5 py-0.5 text-[11px] font-medium text-nl-muted">
-            {channel.category}
-          </span>
-        )}
-        {promoted && (
-          <span className="rounded-md bg-tg-open-bg px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-tg-link">
-            AD
-          </span>
-        )}
+      {/* 한 줄 요약: 구분 · 카테고리 · 회원 · (공개 채널이면 조회·조회율) · 순위 */}
+      <div className="flex items-center gap-2 px-4 pb-3">
+        <p className="min-w-0 flex-1 truncate text-[12.5px] text-nl-muted">
+          {[
+            linkTypeLabel(channel.linkType),
+            channel.category || null,
+            `${isGroup ? '멤버' : '회원'} ${formatNumber(channel.memberCount) || '-'}`,
+            !isPrivate && !isGroup && summary?.medianViews7d != null
+              ? `조회 ${formatNumber(summary.medianViews7d)}`
+              : null,
+            !isPrivate && !isGroup && summary?.viewRate != null ? `조회율 ${formatPercent(summary.viewRate)}` : null,
+            summary?.rank ? `${formatNumber(summary.rank)}위` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          {promoted && (
+            <span className="ml-1.5 rounded-md bg-tg-open-bg px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-tg-link">
+              AD
+            </span>
+          )}
+        </p>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
-          className="ml-auto flex items-center gap-0.5 text-[12px] font-semibold text-nl-accent"
+          className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-nl-accent"
         >
-          {open ? '접기' : '자세히 보기'}
+          {open ? '접기' : '자세히'}
           <span className={`inline-block transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden>
             ▾
           </span>
         </button>
       </div>
+      {contacts.length > 0 && (
+        <div className="-mt-1 flex flex-wrap items-center gap-1.5 px-4 pb-3 text-[12px]">
+          {contacts.map((contact) => (
+            <button
+              key={contact.handle}
+              type="button"
+              onClick={(event) => openHandle(event, contact.handle)}
+              onKeyDown={stop}
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-nl-elev px-2.5 py-1 text-tg-link ring-1 ring-nl-line"
+            >
+              <span aria-hidden>💬</span>
+              {contact.label && <span className="text-nl-muted">{contact.label}</span>}
+              <span className="truncate font-semibold">@{contact.handle}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {open && (
         <div className="border-t border-nl-line bg-nl-bg/60 p-4">
