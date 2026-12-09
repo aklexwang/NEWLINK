@@ -9,7 +9,7 @@ import {
   getAdminVisitorsDaily,
   getAdminUsers,
   setAdminUserAdvertiser,
-  setAdminUserBlocked, getAdminVisitorsToday, getAdminVisitorsExcluded, setAdminVisitorExcluded } from '../../api/admin';
+  setAdminUserBlocked, getAdminVisitorsToday, getAdminVisitorsExcluded, setAdminVisitorExcluded, getAdminVisitorsByDay } from '../../api/admin';
 import type { AdminUser } from '../../types/user';
 import { WalletNetworkBadge } from '../../components/WalletNetworkBadge';
 import { MemberActivityPanel } from '../../components/admin/MemberActivityPanel';
@@ -27,8 +27,10 @@ export function AdminUsersPage() {
   const [panelUser, setPanelUser] = useState<AdminUser | null>(null);
   const [params, setParams] = useSearchParams();
   const kindParam = params.get('kind');
-  const kind: 'normal' | 'advertiser' | 'visitor' | 'today' =
-    kindParam === 'advertiser'
+  const kind: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day' =
+    kindParam === 'day' && isAdminOwner()
+      ? 'day'
+      : kindParam === 'advertiser'
       ? 'advertiser'
       : kindParam === 'visitor'
         ? 'visitor'
@@ -189,14 +191,15 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        <div className={`mb-5 grid gap-3 ${isAdminOwner() ? 'max-w-6xl grid-cols-2 md:grid-cols-4' : 'max-w-5xl grid-cols-3'}`}>
+        <div className={`mb-5 grid gap-3 ${isAdminOwner() ? 'max-w-7xl grid-cols-2 md:grid-cols-5' : 'max-w-5xl grid-cols-3'}`}>
           {(
             [
               { id: 'normal', label: '👤 일반회원', desc: `가입해서 제보·즐겨찾기를 쓰는 회원 · ${normalCount}명` },
               { id: 'advertiser', label: '📢 광고회원', desc: `광고문의로 텔레그램 광고를 하는 회원 · ${advertiserCount}명` },
               { id: 'visitor', label: '👀 방문자(비회원 포함)', desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
               { id: 'today', label: '🟢 금일접속자', desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
-            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today'; label: string; desc: string; ownerOnly?: boolean }[]
+              { id: 'day', label: '📅 날짜별', desc: '고른 날 접속한 사람 · 그날 가입한 회원', ownerOnly: true },
+            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; desc: string; ownerOnly?: boolean }[]
           )
             .filter((item) => !item.ownerOnly || isAdminOwner())
             .map((item) => {
@@ -225,7 +228,9 @@ export function AdminUsersPage() {
           </a>{' '}
           으로 로그인한 텔레그램에서 직접 보내세요. @아이디가 없는 회원은 앱에서만 열려요.
         </p>
-        {kind === 'today' ? (
+        {kind === 'day' && isAdminOwner() ? (
+          <VisitorsPanel byDay />
+        ) : kind === 'today' ? (
           <VisitorsPanel todayOnly />
         ) : kind === 'visitor' ? (
           <>
@@ -476,25 +481,46 @@ type VisitorRow = {
   isMember: boolean;
   isAdvertiser: boolean;
   isBlocked: boolean;
+  /** 날짜별 검색: 그날 방문 횟수 */
+  dayVisits?: number;
+  dayLastAt?: string | null;
 };
 
+type DaySignup = { telegramId: number; firstName: string | null; username: string | null; createdAt: string };
+
+function kstToday(offsetDays = 0, from?: string): string {
+  const base = from ? new Date(`${from}T12:00:00+09:00`).getTime() : Date.now();
+  return new Date(base + offsetDays * 86_400_000 + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
 /** 미니앱 방문자(비회원 포함). 전화번호는 받지 않는다 */
-function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
+function VisitorsPanel({ todayOnly = false, byDay = false }: { todayOnly?: boolean; byDay?: boolean }) {
   const [data, setData] = useState<{ total: number; last7d: number; today: number; items: VisitorRow[] } | null>(null);
-  const [onlyGuests, setOnlyGuests] = useState(!todayOnly);
+  const [onlyGuests, setOnlyGuests] = useState(!todayOnly && !byDay);
+  const [day, setDay] = useState(() => kstToday());
+  const [daySignups, setDaySignups] = useState<DaySignup[]>([]);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [excluded, setExcluded] = useState<{ id: number; name: string | null }[]>([]);
   const [reload, setReload] = useState(0);
   useEffect(() => {
-    (todayOnly ? getAdminVisitorsToday() : getAdminVisitors())
-      .then(setData)
-      .catch(() => setError('방문자 목록을 불러오지 못했어요.'));
+    if (byDay) {
+      setData(null);
+      getAdminVisitorsByDay(day)
+        .then((r: { visitorCount: number; items: VisitorRow[]; signups: DaySignup[] }) => {
+          setData({ total: r.visitorCount, last7d: 0, today: 0, items: r.items ?? [] });
+          setDaySignups(r.signups ?? []);
+        })
+        .catch(() => setError('날짜별 목록을 불러오지 못했어요.'));
+    } else
+      (todayOnly ? getAdminVisitorsToday() : getAdminVisitors())
+        .then(setData)
+        .catch(() => setError('방문자 목록을 불러오지 못했어요.'));
     if (isAdminOwner())
       getAdminVisitorsExcluded()
         .then((r) => setExcluded(r.items ?? []))
         .catch(() => undefined);
-  }, [todayOnly, reload]);
+  }, [todayOnly, byDay, day, reload]);
   const toggleExclude = async (id: number, on: boolean, label: string) => {
     if (on && !window.confirm(`${label} 님을 관리자로 보고 방문 체크에서 뺄까요?\n지금까지의 방문·IP 기록도 지워져요.`)) return;
     try {
@@ -518,14 +544,70 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
     );
   });
   if (error) return <p className="text-sm text-red-500">{error}</p>;
-  if (!data) return <div className="h-32 animate-pulse rounded-[20px] bg-card shadow-[var(--hz-shadow)]" />;
+  const dayPicker = byDay && (
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      <button type="button" className="rounded-xl bg-card px-3 py-2 text-sm shadow-[var(--hz-shadow)] hover:bg-muted" onClick={() => setDay((d) => kstToday(-1, d))}>
+        ◀ 전날
+      </button>
+      <input
+        type="date"
+        value={day}
+        max={kstToday()}
+        onChange={(e) => e.target.value && setDay(e.target.value)}
+        className="rounded-xl bg-card px-4 py-2 text-sm outline-none shadow-[var(--hz-shadow)]"
+      />
+      <button
+        type="button"
+        disabled={day >= kstToday()}
+        className="rounded-xl bg-card px-3 py-2 text-sm shadow-[var(--hz-shadow)] hover:bg-muted disabled:opacity-40"
+        onClick={() => setDay((d) => kstToday(1, d))}
+      >
+        다음날 ▶
+      </button>
+      <button type="button" className="rounded-xl bg-card px-3 py-2 text-sm shadow-[var(--hz-shadow)] hover:bg-muted" onClick={() => setDay(kstToday())}>
+        오늘
+      </button>
+    </div>
+  );
+  if (!data)
+    return (
+      <div>
+        {dayPicker}
+        <div className="h-32 animate-pulse rounded-[20px] bg-card shadow-[var(--hz-shadow)]" />
+      </div>
+    );
   return (
     <div>
+      {dayPicker}
+      {byDay && (
+        <div className="mb-4 rounded-[20px] bg-card px-5 py-4 shadow-[var(--hz-shadow)]">
+          <p className="text-sm font-bold text-foreground">
+            {day} · 방문 {data.total.toLocaleString('ko-KR')}명 · 가입 {daySignups.length.toLocaleString('ko-KR')}명
+          </p>
+          {daySignups.length > 0 && (
+            <p className="mt-2 flex flex-wrap gap-2 text-xs text-subtle">
+              그날 가입:
+              {daySignups.map((u) => (
+                <span key={u.telegramId} className="rounded-md bg-muted px-2 py-0.5">
+                  {u.firstName ?? u.telegramId}
+                  {u.username ? ` @${u.username}` : ''} ·{' '}
+                  {new Date(u.createdAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              ))}
+            </p>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            12월 9일부터는 그날 방문 횟수까지 정확해요. 그 전 날짜는 처음·마지막으로 들어온 날만 남아 있어서 일부만 보여요.
+          </p>
+        </div>
+      )}
+      {!byDay && (
       <p className="mb-3 text-sm text-muted-foreground">
         오늘 {data.today.toLocaleString('ko-KR')}명 · 최근 7일 {data.last7d.toLocaleString('ko-KR')}명 · 전체{' '}
         {data.total.toLocaleString('ko-KR')}명{' '}
         {todayOnly ? '· 아래는 오늘 접속한 사람 전부 (최근 접속 순)' : '(마지막 방문 후 90일 보관 · 최근 300명 표시)'}
       </p>
+      )}
       {isAdminOwner() && excluded.length > 0 && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           방문 체크 제외(관리자):
@@ -557,7 +639,11 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
       </div>
       {rows.length === 0 ? (
         <div className="rounded-[20px] bg-card px-6 py-16 text-center text-sm text-muted-foreground shadow-[var(--hz-shadow)]">
-          {todayOnly ? '오늘 접속한 사람이 아직 없어요.' : '아직 기록된 방문자가 없어요. 미니앱을 연 사람이 하루 한 번씩 기록돼요.'}
+          {byDay
+            ? '이 날 접속한 사람이 없어요.'
+            : todayOnly
+              ? '오늘 접속한 사람이 아직 없어요.'
+              : '아직 기록된 방문자가 없어요. 미니앱을 연 사람이 하루 한 번씩 기록돼요.'}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-[20px] bg-card shadow-[var(--hz-shadow)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -567,6 +653,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                 <th className="px-4 py-3 font-medium">이름</th>
                 <th className="px-4 py-3 font-medium">텔레그램 ID</th>
                 <th className="px-4 py-3 font-medium">구분</th>
+                {byDay && <th className="px-4 py-3 text-right font-medium">그날 방문</th>}
                 <th className="px-4 py-3 text-right font-medium">방문 횟수</th>
                 <th className="px-4 py-3 text-right font-medium">방문한 날</th>
                 <th className="px-4 py-3 font-medium">처음 방문</th>
@@ -599,6 +686,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                       <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-subtle">비회원</span>
                     )}
                   </td>
+                  {byDay && <td className="px-4 py-3 text-right font-bold tabular-nums text-primary">{(v.dayVisits ?? 1).toLocaleString()}회</td>}
                   <td className="px-4 py-3 text-right font-bold tabular-nums">{(v.visitCount ?? v.visitDays).toLocaleString()}회</td>
                   <td className="px-4 py-3 text-right tabular-nums">{v.visitDays}일</td>
                   <td className="px-4 py-3 text-subtle">{fmt(v.firstSeenAt)}</td>

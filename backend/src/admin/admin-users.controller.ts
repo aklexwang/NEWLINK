@@ -105,6 +105,14 @@ export class AdminUsersController {
     };
   }
 
+  /** 날짜별 검색: 그날 방문한 사람 + 그날 가입한 회원 (주 관리자만) */
+  @Get('visitors/by-day')
+  @UseGuards(AdminOwnerGuard)
+  async visitorsByDay(@Query('day') day?: string) {
+    if (!this.visitors) return { day, visitorCount: 0, items: [], signups: [] };
+    return this.visitors.byDay(String(day ?? ''));
+  }
+
   @Get('visitors/today')
   @UseGuards(AdminOwnerGuard)
   async visitorsToday() {

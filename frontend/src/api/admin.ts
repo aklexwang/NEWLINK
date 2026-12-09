@@ -1578,6 +1578,15 @@ export async function confirmSubOtpSetup(code: string) {
   return data;
 }
 
+/** 날짜별 검색: 그날 방문한 사람 + 그날 가입한 회원 (주 관리자만) */
+export async function getAdminVisitorsByDay(day: string) {
+  const { data } = await apiClient.get('/admin/users/visitors/by-day', {
+    params: { day },
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}
+
 /** 방문 체크에서 뺀 관리자 (주 관리자만) */
 export async function getAdminVisitorsExcluded() {
   const { data } = await apiClient.get('/admin/users/visitors/excluded', { headers: getAdminAuthHeaders() });

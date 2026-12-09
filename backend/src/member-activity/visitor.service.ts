@@ -2,7 +2,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { AlertBotService } from '../alert-bot/alert-bot.service';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
+import { Between, In, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { User } from '../users/user.entity';
 import { kstDay } from '../security/detail-quota.logic';
 import { Visitor } from './visitor.entity';
@@ -10,6 +10,7 @@ import { VisitorDaily } from './visitor-daily.entity';
 import { VisitorIp } from './visitor-ip.entity';
 import { GeoIpService } from './geoip.service';
 import { AppSetting } from '../ads/app-setting.entity';
+import { VisitorDay } from './visitor-day.entity';
 
 const VISIT_SESSION_GAP_MS = 30 * 60 * 1000;
 /** 방문 체크에서 뺄 사람(관리자). app_settings 에 [{id, name}] */
@@ -50,6 +51,9 @@ export class VisitorService {
     @Optional()
     @InjectRepository(AppSetting)
     private readonly settings?: Repository<AppSetting>,
+    @Optional()
+    @InjectRepository(VisitorDay)
+    private readonly days?: Repository<VisitorDay>,
   ) {
     void this.loadExcluded();
   }
@@ -154,11 +158,86 @@ export class VisitorService {
         if (now - at >= VISIT_SESSION_GAP_MS) this.lastCountedAt.delete(k);
     }
     this.lastCountedAt.set(id, now);
+    void this.bumpDay(id).catch(() => undefined);
     // 오늘 첫 방문은 upsert 가 같이 센다(새 사람은 1 로 시작). 그 뒤 새 방문만 여기서 +1
     if (this.seenToday.has(id))
       void this.repo
         .increment({ telegramId: id }, 'visitCount', 1)
         .catch(() => undefined);
+  }
+
+  /** 사람별·날짜별 방문 기록: 새 방문(30분 넘게 쉬었다 옴)마다 그날 줄 +1 */
+  private async bumpDay(id: number): Promise<void> {
+    if (!this.days) return;
+    const day = kstDay();
+    const now = new Date();
+    const sqlite = String(this.days.manager.connection.options.type).includes(
+      'sqlite',
+    );
+    if (sqlite) {
+      await this.days.query(
+        `INSERT INTO visitor_days (telegram_id, day, visits, first_at, last_at) VALUES (?, ?, 1, ?, ?)
+         ON CONFLICT (telegram_id, day) DO UPDATE SET visits = visitor_days.visits + 1, last_at = excluded.last_at`,
+        [id, day, now.toISOString(), now.toISOString()],
+      );
+      return;
+    }
+    await this.days.query(
+      `INSERT INTO visitor_days (telegram_id, day, visits, first_at, last_at) VALUES ($1, $2, 1, $3, $3)
+       ON CONFLICT (telegram_id, day) DO UPDATE SET visits = visitor_days.visits + 1, last_at = EXCLUDED.last_at`,
+      [id, day, now],
+    );
+  }
+
+  /**
+   * 어드민 '날짜별 검색': 그날 들어온 사람(방문 횟수 포함) + 그날 가입한 회원.
+   * 날짜별 기록은 12/9 부터 정확하고, 그 전 날짜는 첫 방문·마지막 방문 날만 남아 있다.
+   */
+  async byDay(day: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) day = kstDay();
+    const dayRows = this.days ? await this.days.find({ where: { day } }) : [];
+    const visitsMap = new Map(dayRows.map((r) => [Number(r.telegramId), r]));
+    const ids = [...visitsMap.keys()].filter((id) => !this.excludedIds.has(id));
+    const base = ids.length
+      ? await this.list(5000, { ids })
+      : {
+          total: 0,
+          last7d: 0,
+          today: 0,
+          items: [] as Awaited<ReturnType<VisitorService['list']>>['items'],
+        };
+    const start = new Date(`${day}T00:00:00+09:00`);
+    const end = new Date(start.getTime() + 86_400_000);
+    const signups = await this.users.find({
+      where: { createdAt: Between(start, end) },
+      select: ['telegramId', 'firstName', 'username', 'createdAt'],
+      order: { createdAt: 'DESC' },
+    });
+    return {
+      day,
+      visitorCount: base.items.length,
+      items: base.items
+        .map((it) => {
+          const d = visitsMap.get(Number(it.telegramId));
+          return {
+            ...it,
+            dayVisits: d?.visits ?? 1,
+            dayFirstAt: d?.firstAt ?? null,
+            dayLastAt: d?.lastAt ?? null,
+          };
+        })
+        .sort(
+          (a, b) =>
+            new Date(b.dayLastAt ?? 0).getTime() -
+            new Date(a.dayLastAt ?? 0).getTime(),
+        ),
+      signups: signups.map((u) => ({
+        telegramId: Number(u.telegramId),
+        firstName: u.firstName,
+        username: u.username,
+        createdAt: u.createdAt,
+      })),
+    };
   }
 
   /** 어드민 회원 목록용: 사람별 방문 횟수·날 수·마지막 방문 */
@@ -316,10 +395,14 @@ export class VisitorService {
   }
 
   /** 어드민: 최근 방문자 (회원 여부 표시), 오늘·7일·전체 수 */
-  async list(limit = 300, opts?: { todayOnly?: boolean }) {
+  async list(limit = 300, opts?: { todayOnly?: boolean; ids?: number[] }) {
     const rows = await this.repo.find({
-      // 금일 접속자: 한국 날짜로 오늘 들어온 사람 전부
-      where: opts?.todayOnly ? { lastDay: kstDay() } : undefined,
+      // 금일 접속자: 한국 날짜로 오늘 들어온 사람 전부 / ids: 날짜별 검색에서 고른 사람들
+      where: opts?.ids
+        ? { telegramId: In(opts.ids) }
+        : opts?.todayOnly
+          ? { lastDay: kstDay() }
+          : undefined,
       order: { lastSeenAt: 'DESC' },
       take: Math.min(Math.max(limit, 1), opts?.todayOnly ? 5000 : 1000),
     });
@@ -541,6 +624,9 @@ export class VisitorService {
     const result = await this.repo.delete({ lastSeenAt: LessThan(cutoff) });
     await this.ips
       .delete({ lastSeenAt: LessThan(cutoff) })
+      .catch(() => undefined);
+    await this.days
+      ?.delete({ day: LessThan(kstDay(cutoff.getTime())) })
       .catch(() => undefined);
     const n = result.affected ?? 0;
     if (n > 0) this.logger.log(`90일 지난 방문자 기록 ${n}건 삭제`);

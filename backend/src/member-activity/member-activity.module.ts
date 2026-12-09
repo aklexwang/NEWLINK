@@ -12,6 +12,7 @@ import { GeoIpService } from './geoip.service';
 import { VisitorService } from './visitor.service';
 import { User } from '../users/user.entity';
 import { AppSetting } from '../ads/app-setting.entity';
+import { VisitorDay } from './visitor-day.entity';
 
 @Global()
 @Module({
@@ -24,6 +25,7 @@ import { AppSetting } from '../ads/app-setting.entity';
       VisitorDaily,
       VisitorIp,
       AppSetting,
+      VisitorDay,
     ]),
     StatsModule,
   ],
