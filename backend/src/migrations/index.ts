@@ -63,6 +63,7 @@ import { AddChannelPostsChannelPostedIndex1763200000000 } from './1763200000000-
 import { AddChannelInviteDead1763300000000 } from './1763300000000-AddChannelInviteDead';
 import { AddVisitorDays1763400000000 } from './1763400000000-AddVisitorDays';
 import { AddDeletedRooms1763500000000 } from './1763500000000-AddDeletedRooms';
+import { AddPostSearch1763600000000 } from './1763600000000-AddPostSearch';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -122,4 +123,5 @@ export const ALL_MIGRATIONS = [
   AddChannelInviteDead1763300000000,
   AddVisitorDays1763400000000,
   AddDeletedRooms1763500000000,
+  AddPostSearch1763600000000,
 ];

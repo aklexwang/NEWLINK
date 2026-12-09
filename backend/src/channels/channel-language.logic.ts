@@ -78,6 +78,9 @@ export function isPlaceholderContactTitle(
   return /^telegram:\s*contact@/i.test(t);
 }
 
+/** 글 검색용 본문 최대 길이 */
+export const POST_SEARCH_TEXT_MAX = 4000;
+
 export function clipPostExcerpt(
   raw: string | null | undefined,
   max = LANGUAGE_EXCERPT_MAX,

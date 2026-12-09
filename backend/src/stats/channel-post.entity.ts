@@ -47,6 +47,10 @@ export class ChannelPost {
   @Column({ name: 'mentioned_usernames', type: 'text', nullable: true })
   mentionedUsernames: string | null;
 
+  /** 글 검색용 본문 (최대 4000자, 1년 보관). 이름·단어 검색은 이 칸의 글자 조각 색인(pg_trgm)으로 찾는다 */
+  @Column({ name: 'search_text', type: 'text', nullable: true })
+  searchText: string | null;
+
   /** 언어 판별용 본문 앞부분 */
   @Column({
     name: 'text_excerpt',

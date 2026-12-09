@@ -1,0 +1,246 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, LessThan, Repository } from 'typeorm';
+import { Channel } from '../channels/channel.entity';
+import { PostSearchLog } from './post-search-log.entity';
+import { describeMemberPageVisibility } from './public-list-visibility.logic';
+import {
+  likePattern,
+  makeSnippet,
+  normalizePostQuery,
+} from './post-search.logic';
+export { normalizePostQuery, postQueryLength } from './post-search.logic';
+
+/** 글 검색: 띄어쓰기를 뺀 글자 수가 이만큼 이상이어야 한다 (두 글자는 색인을 못 써서 느림 — 사장님 결정 12/9) */
+export const POST_SEARCH_MIN_CHARS = 3;
+const PAGE_SIZE = 20;
+const FETCH_EACH = 60;
+const CACHE_MS = 10 * 60 * 1000;
+const CACHE_MAX = 500;
+/** 결과에서 늘 빼는 카테고리 */
+const EXCLUDED_CATEGORIES = ['마약', '성인', '분류대기'];
+const HIDDEN_COLLECT = ['invalid', 'gone', 'merged', 'invite_expired'];
+
+export type PostSearchItem = {
+  kind: 'channel' | 'group';
+  channel: {
+    id: string;
+    title: string;
+    username: string | null;
+    link: string;
+    linkType: string;
+    category: string;
+    avatarUrl: string | null;
+    memberCount: number | null;
+  };
+  messageId: number;
+  postedAt: string;
+  views: number | null;
+  snippet: string;
+  /** 글로 바로 가는 링크 (공개 방) — 비공개 방은 방 링크 */
+  url: string;
+};
+
+export type PostSearchResult = {
+  items: PostSearchItem[];
+  nextBefore: string | null;
+  tookMs: number;
+};
+
+type RawRow = {
+  kind: 'channel' | 'group';
+  channel_id: string;
+  message_id: number;
+  posted_at: Date | string;
+  views: number | null;
+  text: string | null;
+};
+
+@Injectable()
+export class PostSearchService {
+  private readonly logger = new Logger(PostSearchService.name);
+  private cache = new Map<string, { at: number; value: PostSearchResult }>();
+
+  constructor(
+    @InjectRepository(Channel)
+    private readonly channels: Repository<Channel>,
+    @InjectRepository(PostSearchLog)
+    private readonly logs: Repository<PostSearchLog>,
+  ) {}
+
+  async search(
+    rawQuery: string,
+    before?: string | null,
+  ): Promise<PostSearchResult> {
+    const q = normalizePostQuery(rawQuery);
+    const beforeDate =
+      before && !Number.isNaN(Date.parse(before)) ? new Date(before) : null;
+    const key = `${q.toLowerCase()}|${beforeDate?.toISOString() ?? ''}`;
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+
+    const started = Date.now();
+    const pattern = likePattern(q);
+    const params: unknown[] = [pattern, EXCLUDED_CATEGORIES, HIDDEN_COLLECT];
+    let beforeSql = '';
+    if (beforeDate) {
+      params.push(beforeDate);
+      beforeSql = `AND x.posted_at < $${params.length}`;
+    }
+    const channelFilter = `c.status = 'active' AND (c.is_visible IS NULL OR c.is_visible = true)
+         AND c.category <> ALL($2) AND (c.collect_status IS NULL OR c.collect_status <> ALL($3))`;
+    const rows: RawRow[] = await this.channels.query(
+      `(SELECT 'channel' AS kind, x.channel_id, x.message_id, x.posted_at, x.views, x.search_text AS text
+          FROM channel_posts x JOIN channels c ON c.id = x.channel_id
+         WHERE x.search_text ILIKE $1 AND x.deleted_at IS NULL ${beforeSql} AND ${channelFilter}
+         ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})
+       UNION ALL
+       (SELECT 'group' AS kind, x.channel_id, x.message_id, x.posted_at, NULL AS views, x.text
+          FROM group_messages x JOIN channels c ON c.id = x.channel_id
+         WHERE x.text ILIKE $1 ${beforeSql} AND ${channelFilter}
+         ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})`,
+      params,
+    );
+    rows.sort(
+      (a, b) =>
+        new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime(),
+    );
+
+    const ids = [...new Set(rows.map((r) => r.channel_id))];
+    const chans = ids.length
+      ? await this.channels.find({ where: { id: In(ids) } })
+      : [];
+    const byId = new Map(chans.map((c) => [c.id, c]));
+    const items: PostSearchItem[] = [];
+    let lastPostedAt: string | null = null;
+    for (const r of rows) {
+      if (items.length >= PAGE_SIZE) break;
+      lastPostedAt = new Date(r.posted_at).toISOString();
+      const c = byId.get(r.channel_id);
+      if (!c || !r.text) continue;
+      if (!describeMemberPageVisibility(c).visible) continue;
+      const username = c.username ?? null;
+      items.push({
+        kind: r.kind,
+        channel: {
+          id: c.id,
+          title: c.title,
+          username,
+          link: c.link,
+          linkType: c.linkType,
+          category: c.category,
+          avatarUrl: c.avatarUrl ?? null,
+          memberCount: c.memberCount ?? null,
+        },
+        messageId: Number(r.message_id),
+        postedAt: new Date(r.posted_at).toISOString(),
+        views: r.views == null ? null : Number(r.views),
+        snippet: makeSnippet(r.text, q),
+        url: username ? `https://t.me/${username}/${r.message_id}` : c.link,
+      });
+    }
+    const more =
+      rows.length > 0 &&
+      (items.length >= PAGE_SIZE || rows.length >= FETCH_EACH);
+    const value: PostSearchResult = {
+      items,
+      nextBefore: more ? lastPostedAt : null,
+      tookMs: Date.now() - started,
+    };
+    if (this.cache.size >= CACHE_MAX) this.cache.clear();
+    this.cache.set(key, { at: Date.now(), value });
+    // 첫 페이지만 기록 (인사이트)
+    if (!beforeDate)
+      void this.logs
+        .insert({
+          query: q.slice(0, 100),
+          resultCount: items.length,
+          tookMs: value.tookMs,
+          createdAt: new Date(),
+        })
+        .catch(() => undefined);
+    if (value.tookMs > 3000)
+      this.logger.warn(`글 검색 느림 ${value.tookMs}ms: "${q}"`);
+    return value;
+  }
+
+  /** 어드민 검색 인사이트: 최근 n일 글 검색 통계 */
+  async insights(days = 7) {
+    const n = Math.min(Math.max(Math.floor(days) || 7, 1), 90);
+    const since = new Date(Date.now() - n * 86_400_000);
+    const todayStart = new Date(
+      new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10) +
+        'T00:00:00+09:00',
+    );
+    const [totals] = (await this.logs.query(
+      `SELECT COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE created_at >= $2)::int AS today,
+              COALESCE(ROUND(AVG(took_ms)), 0)::int AS avg_ms,
+              COALESCE(MAX(took_ms), 0)::int AS max_ms,
+              COUNT(*) FILTER (WHERE result_count = 0)::int AS zero
+         FROM post_search_logs WHERE created_at >= $1`,
+      [since, todayStart],
+    )) as {
+      total: number;
+      today: number;
+      avg_ms: number;
+      max_ms: number;
+      zero: number;
+    }[];
+    const top = (await this.logs.query(
+      `SELECT query, COUNT(*)::int AS count, ROUND(AVG(result_count))::int AS avg_results, MAX(created_at) AS last_at
+         FROM post_search_logs WHERE created_at >= $1
+        GROUP BY query ORDER BY count DESC, last_at DESC LIMIT 30`,
+      [since],
+    )) as {
+      query: string;
+      count: number;
+      avg_results: number;
+      last_at: string;
+    }[];
+    const zero = (await this.logs.query(
+      `SELECT query, COUNT(*)::int AS count, MAX(created_at) AS last_at
+         FROM post_search_logs WHERE created_at >= $1 AND result_count = 0
+        GROUP BY query ORDER BY count DESC, last_at DESC LIMIT 20`,
+      [since],
+    )) as { query: string; count: number; last_at: string }[];
+    const recent = await this.logs.find({
+      order: { createdAt: 'DESC' },
+      take: 30,
+    });
+    return {
+      days: n,
+      total: totals?.total ?? 0,
+      today: totals?.today ?? 0,
+      avgMs: totals?.avg_ms ?? 0,
+      maxMs: totals?.max_ms ?? 0,
+      zero: totals?.zero ?? 0,
+      top: top.map((t) => ({
+        query: t.query,
+        count: t.count,
+        avgResults: t.avg_results,
+        lastAt: t.last_at,
+      })),
+      zeroQueries: zero.map((t) => ({
+        query: t.query,
+        count: t.count,
+        lastAt: t.last_at,
+      })),
+      recent: recent.map((r) => ({
+        query: r.query,
+        resultCount: r.resultCount,
+        tookMs: r.tookMs,
+        at: r.createdAt,
+      })),
+    };
+  }
+
+  /** 검색 기록은 90일 보관 */
+  @Cron('50 4 * * *', { timeZone: 'Asia/Seoul' })
+  async pruneLogs(): Promise<void> {
+    await this.logs
+      .delete({ createdAt: LessThan(new Date(Date.now() - 90 * 86_400_000)) })
+      .catch(() => undefined);
+  }
+}

@@ -1,6 +1,10 @@
 import { InviteLinkCheckService } from './invite-link-check.service';
 import { DeadRoomCleanupService } from './dead-room-cleanup.service';
 import { DeletedRoom } from './deleted-room.entity';
+import { PostSearchLog } from './post-search-log.entity';
+import { PostSearchService } from './post-search.service';
+import { PostSearchController } from './post-search.controller';
+import { AnalyticsModule } from '../analytics/analytics.module';
 import { FeedRefreshService } from './feed-refresh.service';
 import { ChannelQuickPreviewService } from './channel-quick-preview.service';
 import { RankAd } from '../ads/rank-ad.entity';
@@ -52,9 +56,11 @@ import { StatsService } from './stats.service';
     ScheduleModule.forRoot(),
     ChannelsModule,
     NotificationsModule,
+    AnalyticsModule,
     TypeOrmModule.forFeature([
       Channel,
       DeletedRoom,
+      PostSearchLog,
       ChannelSnapshot,
       ChannelPost,
       GroupMessage,
@@ -72,6 +78,7 @@ import { StatsService } from './stats.service';
     ]),
   ],
   controllers: [
+    PostSearchController,
     AdminFeedFilterController,
     InternalStatsController,
     PublicChannelStatsController,
@@ -101,9 +108,11 @@ import { StatsService } from './stats.service';
     FeedRefreshService,
     InviteLinkCheckService,
     DeadRoomCleanupService,
+    PostSearchService,
   ],
   exports: [
     DeadRoomCleanupService,
+    PostSearchService,
     ChannelQuickPreviewService,
     MtprotoCollectorService,
     StatsService,

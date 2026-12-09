@@ -9,7 +9,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
 import { TelegramAdminNotifyService } from '../common/telegram-admin-notify.service';
 import { Channel, ChannelStatus, LinkType } from '../channels/channel.entity';
-import { clipPostExcerpt } from '../channels/channel-language.logic';
+import {
+  clipPostExcerpt,
+  POST_SEARCH_TEXT_MAX,
+} from '../channels/channel-language.logic';
 import {
   applyCollectedTitle,
   isTitleLocked,
@@ -233,6 +236,7 @@ type HistoryPost = {
   mentionedUsernames: string[];
   inviteHashes?: string[];
   textExcerpt: string | null;
+  searchText?: string | null;
 };
 
 const MTPROTO_DAILY_KEY = 'mtproto';
@@ -660,6 +664,7 @@ export class MtprotoCollectorService implements OnModuleInit {
                 post.mentionedUsernames,
               ),
               textExcerpt: post.textExcerpt,
+              searchText: post.searchText ?? post.textExcerpt,
               isEdited: post.isEdited || Boolean(old?.isEdited),
               lastSeenAt: now,
               deletedAt: null,
@@ -1876,6 +1881,7 @@ export class MtprotoCollectorService implements OnModuleInit {
         ].join(' '),
       ),
       textExcerpt: clipPostExcerpt(text, MTPROTO_EXCERPT_MAX),
+      searchText: clipPostExcerpt(text, POST_SEARCH_TEXT_MAX),
     };
   }
 

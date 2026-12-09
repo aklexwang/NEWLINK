@@ -4,7 +4,10 @@ import {
   extractTelegramUsernameFromLink,
   isDiscoverableUsername,
 } from '../channels/telegram-username';
-import { clipPostExcerpt } from '../channels/channel-language.logic';
+import {
+  clipPostExcerpt,
+  POST_SEARCH_TEXT_MAX,
+} from '../channels/channel-language.logic';
 import type { ChannelPostMediaType } from './channel-post.entity';
 import { abbreviatedCountTolerance } from './member-count.logic';
 
@@ -25,6 +28,8 @@ export interface ParsedPreviewPost {
   /** 글 속 비공개 초대 링크 해시 ("+AbC..." 형태, 대소문자 그대로) */
   inviteHashes?: string[];
   textExcerpt: string | null;
+  /** 글 검색용 본문 (최대 4000자) */
+  searchText?: string | null;
 }
 
 export interface ParsedTelegramPreview {
@@ -273,6 +278,7 @@ function parsePosts($: CheerioAPI): ParsedPreviewPost[] {
       mentionedUsernames,
       inviteHashes: extractTmeInvitesFromText(node.html() ?? ''),
       textExcerpt: clipPostExcerpt(rawText),
+      searchText: clipPostExcerpt(rawText, POST_SEARCH_TEXT_MAX),
     });
   });
   return posts;
@@ -490,7 +496,10 @@ export function parseInviteLinkHtml(
 
 function detectMediaType(node: Cheerio<Element>): ChannelPostMediaType {
   // "○○ pinned …", "Channel photo updated" 같은 채널 알림
-  if (node.hasClass('service_message') || node.find('.tgme_widget_message_service').length > 0) {
+  if (
+    node.hasClass('service_message') ||
+    node.find('.tgme_widget_message_service').length > 0
+  ) {
     return 'service';
   }
   if (

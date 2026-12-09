@@ -1628,3 +1628,24 @@ export async function getAdminDeadLinks() {
   });
   return data;
 }
+
+/** 글 검색(방 안 글 속 이름·단어) 통계 */
+export type PostSearchInsights = {
+  days: number;
+  total: number;
+  today: number;
+  avgMs: number;
+  maxMs: number;
+  zero: number;
+  top: { query: string; count: number; avgResults: number; lastAt: string }[];
+  zeroQueries: { query: string; count: number; lastAt: string }[];
+  recent: { query: string; resultCount: number; tookMs: number; at: string }[];
+};
+
+export async function getPostSearchInsights(days = 7): Promise<PostSearchInsights | null> {
+  const { data } = await apiClient.get<PostSearchInsights | null>('/admin/search/post-insights', {
+    params: { days },
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}

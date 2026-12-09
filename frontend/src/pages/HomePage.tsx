@@ -12,6 +12,7 @@ import { InitialAvatar } from "../components/InitialAvatar";
 import { isBlankAvatarImage } from "../utils/avatarFallback";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { searchChannels } from "../api/channels";
+import { PostSearchResults } from "../components/PostSearchResults";
 import {
   getHomeDashboard,
   getHomeFeed,
@@ -171,6 +172,8 @@ export function HomePage() {
   const [searchKeyword, setSearchKeyword] = useState("");
   const [searchMoreLoading, setSearchMoreLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
+  /** 검색 결과: 방 / 글(방 안 글 속 이름·단어 — 로그인 회원만) */
+  const [resultTab, setResultTab] = useState<"rooms" | "posts">("rooms");
   const [suggestions, setSuggestions] = useState<Channel[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -234,6 +237,7 @@ export function HomePage() {
         setSearchPage(result.page ?? 1);
         setSearchTotalPages(result.totalPages ?? 1);
         setSearchKeyword(keyword);
+        setResultTab("rooms");
         setBlockedMessage(
           result.blocked ? (result.message ?? BLOCKED_SEARCH_MESSAGE) : null,
         );
@@ -541,6 +545,39 @@ export function HomePage() {
         <div className="px-4 pt-1 pb-3">
           <SearchBar {...searchBarProps} />
         </div>
+        {!blockedMessage && searchKeyword && (
+          <div className="mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
+            {(
+              [
+                ["rooms", `방${searchTotal != null ? ` ${searchTotal.toLocaleString("ko-KR")}` : ""}`],
+                ["posts", "글 속 이름·단어"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  if (id === "posts" && !isLoggedIn) {
+                    openLoginPrompt({
+                      reason: "로그인하면 방 안 글에서 이름·단어까지 찾을 수 있어요",
+                      onSuccess: () => setResultTab("posts"),
+                    });
+                    return;
+                  }
+                  setResultTab(id);
+                }}
+                className={`h-10 flex-1 rounded-xl text-[14px] font-semibold transition ${
+                  resultTab === id ? "bg-[#2AABEE] text-white" : "text-nl-muted"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {resultTab === "posts" && isLoggedIn && searchKeyword ? (
+          <PostSearchResults keyword={searchKeyword} />
+        ) : (
         <ChannelList
           channels={searchChannelsList}
           isLoading={searchLoading}
@@ -597,6 +634,7 @@ export function HomePage() {
             )
           }
         />
+        )}
       </div>
     );
   }

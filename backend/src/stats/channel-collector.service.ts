@@ -100,7 +100,8 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const SLIM_TEXT_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 /** 채널마다 본문을 남겨 둘 최신 글 수 (getPosts 기본 20 · LANGUAGE_POST_LIMIT 20) */
 const KEEP_TEXT_LATEST = 20;
-const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
+/** 글 보관 기간 (검색용 본문 포함) */
+const POST_KEEP_MS = 365 * 24 * 60 * 60 * 1000;
 const GONE_AFTER_FAILS = 3;
 
 export type CollectOneResult =
@@ -1012,9 +1013,9 @@ export class ChannelCollectorService {
     return { ok: true, mode: 'preview' };
   }
 
-  /** 90일보다 오래된 게시글 관측 기록을 지웁니다. 채널 행은 건드리지 않습니다. */
+  /** 1년보다 오래된 게시글을 지웁니다 (글 검색 1년 보관, 사장님 지시 12/9). 채널 행은 건드리지 않습니다. */
   async pruneOldPosts(): Promise<number> {
-    const cutoff = new Date(Date.now() - NINETY_DAYS_MS);
+    const cutoff = new Date(Date.now() - POST_KEEP_MS);
     const result = await this.postRepository.delete({
       postedAt: LessThan(cutoff),
     });
@@ -1122,6 +1123,7 @@ export class ChannelCollectorService {
         forwardedFrom: post.forwardedFrom,
         mentionedUsernames: joinMentionedUsernames(post.mentionedUsernames),
         textExcerpt: post.textExcerpt,
+        searchText: post.searchText ?? post.textExcerpt,
         isEdited: post.isEdited,
         lastSeenAt: now,
       })),

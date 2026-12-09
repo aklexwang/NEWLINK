@@ -1,4 +1,5 @@
 import {
+  Optional,
   Body,
   Controller,
   Delete,
@@ -13,6 +14,7 @@ import {
 import { parseAnalyticsRange } from '../analytics/analytics-range.logic';
 import { SearchInsightsService } from '../analytics/search-insights.service';
 import { SearchTermsService } from '../analytics/search-terms.service';
+import { PostSearchService } from '../stats/post-search.service';
 import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { SearchTermCreateDto, SearchTermUpdateDto } from './dto/admin.dto';
@@ -24,6 +26,7 @@ export class AdminSearchController {
   constructor(
     private readonly terms: SearchTermsService,
     private readonly insights: SearchInsightsService,
+    @Optional() private readonly postSearch?: PostSearchService,
   ) {}
 
   @Get('terms')
@@ -47,6 +50,13 @@ export class AdminSearchController {
   @Delete('terms/:id')
   removeTerm(@Param('id', ParseUUIDPipe) id: string) {
     return this.terms.remove(id);
+  }
+
+  /** 글 검색(사람 이름·단어) 통계 */
+  @Get('post-insights')
+  async postInsights(@Query('days') days?: string) {
+    if (!this.postSearch) return null;
+    return this.postSearch.insights(Number(days) || 7);
   }
 
   @Get('insights')
