@@ -380,9 +380,9 @@ export function AdminLinksManagePage() {
     await load();
   };
   const handleDelete = async (id: string, title: string) => {
-    if (!window.confirm(`"${title}" 항목을 삭제할까요?`)) return;
+    if (!window.confirm(`"${title}" 방을 삭제할까요?\n지우면 되살릴 수 없어요.`)) return;
     await deleteAdminChannel(id);
-    setMessage('항목이 삭제되었습니다.');
+    setMessage(`"${title}" 방을 삭제했어요.`);
     await load();
   };
   const handleAddToAds = async (channel: Channel, e?: React.MouseEvent) => {
@@ -839,6 +839,13 @@ export function AdminLinksManagePage() {
                             ● 회원 화면 숨김 · {focusedChannel.memberPageReasonKey || focusedChannel.memberPageHiddenReason || '숨김'}
                           </span>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(focusedChannel.id, focusedChannel.title)}
+                          className="ml-3 rounded-lg bg-red-50 px-3 py-1 text-xs font-bold text-red-600 hover:bg-red-100"
+                        >
+                          🗑 이 방 삭제
+                        </button>
                       </p>
                       {focusedChannel.inflationSuspected && (
                         <p className="mt-1 text-sm font-semibold text-red-600">
@@ -898,7 +905,7 @@ export function AdminLinksManagePage() {
                       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-500/10 px-4 py-3 ring-1 ring-amber-500/30">
                         <p className="min-w-0 flex-1 text-sm text-foreground">
                           <b className="text-amber-700">불법 의심으로 숨겨진 방이에요.</b> 카테고리를 골라도 이 숨김은 그대로예요.
-                          소개글을 보고 문제없으면 오른쪽 버튼을 누르세요.
+                          들어가 보고 문제없으면 [숨김 풀기], 이상하면 [삭제]를 누르세요.
                         </p>
                         <button
                           type="button"
@@ -916,6 +923,13 @@ export function AdminLinksManagePage() {
                           className="h-10 shrink-0 rounded-xl bg-amber-500 px-4 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-40"
                         >
                           문제없음 → 숨김 풀기
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(focusedChannel.id, focusedChannel.title)}
+                          className="h-10 shrink-0 rounded-xl bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-700"
+                        >
+                          이상함 → 삭제
                         </button>
                       </div>
                     )}
