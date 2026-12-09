@@ -576,7 +576,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
             </thead>
             <tbody>
               {rows.map((v) => (
-                <tr key={v.telegramId} className="border-t border-border">
+                <tr key={v.telegramId} className="group border-t border-border">
                   <td className="px-4 py-3">
                     <p className="font-medium text-foreground">
                       {v.firstName ?? '-'}
@@ -615,8 +615,8 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                     {(v.ipCount ?? 0) > 1 && <span className="ml-1 text-xs text-muted-foreground">IP {v.ipCount}개</span>}
                     <button
                       type="button"
-                      className="ml-2 rounded-md bg-muted px-2 py-0.5 text-xs text-subtle hover:text-foreground"
-                      title="관리자라 방문 체크에서 빼기"
+                      className="ml-2 rounded-md bg-muted px-2 py-0.5 text-xs text-subtle opacity-0 transition hover:text-foreground focus:opacity-100 group-hover:opacity-100"
+                      title="관리자라 방문 체크에서 빼기 (마우스를 올렸을 때만 보임)"
                       onClick={() =>
                         void toggleExclude(
                           v.telegramId,
