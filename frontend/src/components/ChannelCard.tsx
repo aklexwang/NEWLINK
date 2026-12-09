@@ -110,11 +110,11 @@ export function ChannelCard({
 
   return (
     <article
-      className="relative overflow-hidden rounded-[20px] bg-nl-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-nl-line"
+      className="relative overflow-hidden rounded-[20px] bg-nl-card"
       style={{
-        // 카테고리 큰 분류별 색: 왼쪽 색 띠 + 아주 옅은 바탕색으로 카드마다 구분
-        backgroundImage: `linear-gradient(90deg, ${accent}1f 0%, ${accent}08 45%, transparent 100%)`,
-        boxShadow: `inset 4px 0 0 ${accent}`,
+        // 카테고리 큰 분류 색: 카드 전체 테두리 + 은은한 빛 (검색창 테두리 느낌)
+        border: `1.5px solid ${accent}`,
+        boxShadow: `0 0 12px ${accent}40, inset 0 0 0 0.5px ${accent}55`,
       }}
     >
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">

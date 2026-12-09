@@ -79,7 +79,7 @@ export function FeedFilterSheet({
                 className="flex flex-col items-start rounded-2xl px-3.5 py-3 text-left transition"
                 style={{
                   // 분류 색 테두리 (검색 결과 카드와 같은 색). 고르면 두껍게 + 옅은 바탕
-                  boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}`,
+                  boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}, 0 0 ${on ? 16 : 10}px ${color}${on ? '66' : '33'}`,
                   background: on ? `${color}26` : `${color}0d`,
                 }}
               >
