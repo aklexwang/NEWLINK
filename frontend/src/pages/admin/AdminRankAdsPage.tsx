@@ -16,7 +16,6 @@ import type { Channel } from '../../types/channel';
 import type { CategoryItem } from '../../types/categoryItem';
 import { adminApiErrorMessage } from '../../utils/adminApiError';
 import { isoToKstYmd } from '../../utils/ymd';
-import { AdminAdsManagePage } from './AdminAdsManagePage';
 import { CategoryIcon } from '../../components/CategoryIcon';
 
 const SLOTS = [1, 2, 3, 4, 5];
@@ -357,7 +356,6 @@ export function AdminRankAdsPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [editor, setEditor] = useState<{ slot: number; ad?: AdminRankAd } | null>(null);
-  const [showLegacy, setShowLegacy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -549,17 +547,6 @@ export function AdminRankAdsPage() {
           })}
         </div>
       )}
-
-      <div className="border-t border-border pt-4">
-        <button type="button" onClick={() => setShowLegacy((v) => !v)} className="text-sm text-muted-foreground underline">
-          {showLegacy ? '예전 채널 광고 닫기' : '예전 채널 광고 보기 (회원 화면에는 더 이상 안 나옴)'}
-        </button>
-        {showLegacy && (
-          <div className="-mx-6 mt-2">
-            <AdminAdsManagePage />
-          </div>
-        )}
-      </div>
     </div>
   );
 }

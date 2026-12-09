@@ -17,7 +17,6 @@ const INVITE_DEAD_MIN_MS = 2 * 24 * 60 * 60 * 1000;
 const PER_RUN = 300;
 /** 텔레그램 공식 계정·서비스 (채널 목록에 올릴 대상이 아님) */
 const OFFICIAL_USERNAMES = new Set([
-  'telegram',
   'wallet',
   'durov',
   'botfather',
