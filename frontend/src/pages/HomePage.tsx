@@ -769,12 +769,12 @@ export function HomePage() {
                     title={filterOn ? filterLabel : "피드 필터"}
                     onClick={openFeedFilter}
                     className={`relative -my-1 flex h-7 w-7 items-center justify-center rounded-full ${
-                      filterOn ? "text-[#2AABEE]" : "text-nl-muted"
+                      filterOn ? "text-[#ff4d4f]" : "text-[#2AABEE]"
                     }`}
                   >
                     <SlidersHorizontal size={15} strokeWidth={2.4} />
                     {filterOn && (
-                      <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[#2AABEE]" />
+                      <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[#ff4d4f]" />
                     )}
                   </button>
                   {tab.label}
