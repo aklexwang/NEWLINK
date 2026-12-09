@@ -109,14 +109,7 @@ export function ChannelCard({
   const accent = categoryGroupColor(channel.category);
 
   return (
-    <article
-      className="relative overflow-hidden rounded-[20px] bg-nl-card"
-      style={{
-        // 카테고리 큰 분류 색: 카드 전체 테두리 + 은은한 빛 (검색창 테두리 느낌)
-        border: `1.5px solid ${accent}`,
-        boxShadow: `0 0 12px ${accent}40, inset 0 0 0 0.5px ${accent}55`,
-      }}
-    >
+    <article className="relative overflow-hidden rounded-[20px] bg-nl-card ring-1 ring-nl-line">
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <div
           role="link"
@@ -209,19 +202,6 @@ export function ChannelCard({
               </svg>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              openRoomLink(webApp, isLocalBrowser, channel.link);
-              trackTelegramOpen(channel.id);
-            }}
-            aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램에서 바로가기`}
-            className={`nl-orb-tg flex h-8 w-8 items-center justify-center rounded-full ${linkDead ? 'text-nl-muted opacity-50' : 'text-[#2aabee]'}`}
-          >
-            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="currentColor" aria-hidden>
-              <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
-            </svg>
-          </button>
         </div>
       </div>
 
@@ -240,7 +220,6 @@ export function ChannelCard({
               ? `조회 ${formatNumber(summary.medianViews7d)}`
               : null,
             !isPrivate && !isGroup && summary?.viewRate != null ? `조회율 ${formatPercent(summary.viewRate)}` : null,
-            summary?.rank ? `${formatNumber(summary.rank)}위` : null,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -262,8 +241,8 @@ export function ChannelCard({
           </span>
         </button>
       </div>
-      {contacts.length > 0 && (
-        <div className="-mt-1 flex flex-wrap items-center gap-1.5 px-4 pb-3 text-[12px]">
+      <div className="-mt-1 flex items-center gap-2 px-4 pb-3.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[12px]">
           {contacts.map((contact) => (
             <button
               key={contact.handle}
@@ -278,7 +257,20 @@ export function ChannelCard({
             </button>
           ))}
         </div>
-      )}
+        <button
+          type="button"
+          onClick={() => {
+            openRoomLink(webApp, isLocalBrowser, channel.link);
+            trackTelegramOpen(channel.id);
+          }}
+          aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램에서 보기`}
+          className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold text-white active:scale-95 ${
+            linkDead ? 'bg-nl-elev text-nl-muted' : 'bg-[#2AABEE]'
+          }`}
+        >
+          텔레그램에서 보기
+        </button>
+      </div>
 
       {open && (
         <div className="border-t border-nl-line bg-nl-bg/60 p-4">
