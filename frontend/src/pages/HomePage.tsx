@@ -582,7 +582,7 @@ export function HomePage() {
     onSearch: handleSearch,
     isLoading: searchLoading,
     variant: "dashboard" as const,
-    placeholder: "TeleLink로 검색하세요",
+    placeholder: "검색어를 입력해주세요.",
     linkType: searchType,
     onLinkTypeChange: setSearchType,
     suggestions,
