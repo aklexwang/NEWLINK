@@ -16,6 +16,12 @@ const LOG_MAX = 3000;
 /** 자동 삭제: 초대 만료가 이만큼 계속된 방만 (중간에 링크가 살아나면 만료 표시가 지워짐) */
 const INVITE_DEAD_MIN_MS = 2 * 24 * 60 * 60 * 1000;
 const PER_RUN = 300;
+/** 자동 정리 대상: 초대 만료 · 주소 사라짐(채널·그룹 아님) · 사라진 채널 */
+const DEFAULT_REASONS: string[] = [
+  MEMBER_PAGE_REASON.inviteExpired,
+  MEMBER_PAGE_REASON.notChannel,
+  MEMBER_PAGE_REASON.gone,
+];
 const RECHECK_GAP_MS = 2_000;
 
 type DeletedEntry = {
@@ -58,30 +64,28 @@ export class DeadRoomCleanupService {
   }
 
   /** 지울 후보 (회원에게 숨겨진 방 중 이유가 초대 만료 / 채널·그룹 아님) */
-  async candidates(): Promise<
-    { channel: Channel; reason: string; skip: string | null }[]
-  > {
-    const rows = await this.channels
+  async candidates(
+    reasons: string[] = DEFAULT_REASONS,
+  ): Promise<{ channel: Channel; reason: string; skip: string | null }[]> {
+    const qb = this.channels
       .createQueryBuilder('c')
-      .where('c.status = :st', { st: ChannelStatus.ACTIVE })
-      .andWhere(
+      .where('c.status = :st', { st: ChannelStatus.ACTIVE });
+    // 외국어는 수집 상태와 상관없어서 전체를 본다. 나머지는 해당 수집 상태만
+    if (!reasons.includes(MEMBER_PAGE_REASON.foreign))
+      qb.andWhere(
         new Brackets((w) =>
           w
-            .where("c.collect_status IN ('invalid', 'invite_expired')")
+            .where("c.collect_status IN ('invalid', 'invite_expired', 'gone')")
             .orWhere('c.invite_dead_at IS NOT NULL'),
         ),
-      )
-      .getMany();
+      );
+    const rows = await qb.getMany();
     const out: { channel: Channel; reason: string; skip: string | null }[] = [];
     const now = Date.now();
     for (const c of rows) {
       const vis = describeAdminMemberVisibility(c);
       if (vis.visible) continue;
-      if (
-        vis.reasonKey !== MEMBER_PAGE_REASON.inviteExpired &&
-        vis.reasonKey !== MEMBER_PAGE_REASON.notChannel
-      )
-        continue;
+      if (!reasons.includes(vis.reasonKey)) continue;
       const promoted =
         c.isPromoted &&
         (!c.promotedUntil || new Date(c.promotedUntil).getTime() > now);
@@ -95,12 +99,12 @@ export class DeadRoomCleanupService {
    * manual: 어드민에서 사장님이 바로 지우라고 한 경우 (후보 전부, 다시 확인 없이)
    * 자동: 초대 만료 2일 이상 + 주소 사라짐은 t.me 다시 확인 후
    */
-  async purge(opts: { manual: boolean; dryRun?: boolean }) {
+  async purge(opts: { manual: boolean; dryRun?: boolean; reasons?: string[] }) {
     if (this.running)
       return { running: true, deleted: 0, skipped: 0, items: [] };
     this.running = true;
     try {
-      const list = await this.candidates();
+      const list = await this.candidates(opts.reasons ?? DEFAULT_REASONS);
       const now = Date.now();
       const deleted: DeletedEntry[] = [];
       const skipped: { title: string; link: string; why: string }[] = [];
@@ -111,7 +115,9 @@ export class DeadRoomCleanupService {
           continue;
         }
         if (!opts.manual) {
-          if (reason === MEMBER_PAGE_REASON.inviteExpired) {
+          if (reason === MEMBER_PAGE_REASON.gone) {
+            // 사라진 채널: 텔레그램이 "그런 채팅 없음"이라고 답한 방 → 바로 지운다
+          } else if (reason === MEMBER_PAGE_REASON.inviteExpired) {
             const deadAt = c.inviteDeadAt
               ? new Date(c.inviteDeadAt).getTime()
               : now;

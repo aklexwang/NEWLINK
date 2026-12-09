@@ -29,9 +29,20 @@ export class AdminStatsController {
   /** 들어갈 수 없는 방(초대 만료·주소 사라짐) 지우기 — 주 관리자만. dryRun=1 이면 개수만 */
   @Post('purge-dead-rooms')
   @UseGuards(AdminOwnerGuard)
-  purgeDeadRooms(@Query('dryRun') dryRun?: string) {
+  purgeDeadRooms(
+    @Query('dryRun') dryRun?: string,
+    @Query('reasons') reasons?: string,
+  ) {
     if (!this.deadRooms) return { deleted: 0 };
-    return this.deadRooms.purge({ manual: true, dryRun: dryRun === '1' });
+    const list = (reasons ?? '')
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    return this.deadRooms.purge({
+      manual: true,
+      dryRun: dryRun === '1',
+      reasons: list.length ? list : undefined,
+    });
   }
 
   /** 지운 방 기록 (최근 3000건) — 주 관리자만 */

@@ -1,11 +1,11 @@
 import type { ChannelCollectStatus } from '../channels/channel.entity';
 
+// 'restricted'(텔레그램이 일부 기기에서 제한한 방)는 숨기지 않는다 — 사장님 지시 2026-12-09
 const HIDDEN_COLLECT: ReadonlySet<string> = new Set([
   'invalid',
   'gone',
   'merged',
   'invite_expired',
-  'restricted',
 ]);
 
 function isCollectOk(channel: {
@@ -43,5 +43,4 @@ export const HIDDEN_COLLECT_STATUSES = [
   'gone',
   'merged',
   'invite_expired',
-  'restricted',
 ] as const;
