@@ -15,6 +15,7 @@ import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
 import { countPosts } from "../api/postSearch";
 import { SlidersHorizontal } from "lucide-react";
+import { feedGroupLabel } from "../utils/feedGroups";
 import { FeedFilterSheet } from "../components/FeedFilterSheet";
 import { getFeedPrefs, saveFeedPrefs, type FeedPrefs } from "../api/stats";
 import {
@@ -247,11 +248,7 @@ export function HomePage() {
   const filterOn = Boolean(activePrefs && (activePrefs.categories.length || activePrefs.days));
   const filterLabel = activePrefs
     ? [
-        activePrefs.categories.length
-          ? activePrefs.categories.length === 1
-            ? activePrefs.categories[0]
-            : `${activePrefs.categories[0]} 외 ${activePrefs.categories.length - 1}`
-          : "",
+        feedGroupLabel(activePrefs.categories),
         activePrefs.days === 1 ? "오늘" : activePrefs.days ? `${activePrefs.days}일` : "",
       ]
         .filter(Boolean)
@@ -826,7 +823,6 @@ export function HomePage() {
       <FeedFilterSheet
         open={filterOpen}
         value={feedPrefs ?? { categories: [], days: 0 }}
-        categories={searchCategories.filter((c) => c.id !== "all")}
         onClose={() => setFilterOpen(false)}
         onSave={async (next, opts) => {
           try {

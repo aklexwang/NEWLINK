@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FeedPrefs } from '../api/stats';
-import { CategoryIcon } from './CategoryIcon';
+import { FEED_GROUPS, categoriesToGroups, groupsToCategories } from '../utils/feedGroups';
 
 const DAY_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: '전체' },
@@ -10,30 +10,27 @@ const DAY_OPTIONS: { value: number; label: string }[] = [
   { value: 90, label: '90일' },
 ];
 
-type Cat = { id: string; label: string; emoji: string; iconUrl: string | null };
-
 /** 홈 피드 필터: 보고 싶은 카테고리만 고르고, 최근 며칠 글만 볼지 고른다 */
 export function FeedFilterSheet({
   open,
   value,
-  categories,
   onClose,
   onSave,
 }: {
   open: boolean;
   value: FeedPrefs;
-  categories: Cat[];
   onClose: () => void;
   onSave: (prefs: FeedPrefs, opts?: { keepOpen?: boolean }) => void | Promise<void>;
 }) {
-  const [cats, setCats] = useState<string[]>(value.categories);
+  // 고른 큰 분류 (저장은 그 안의 카테고리 이름들로)
+  const [cats, setCats] = useState<string[]>(categoriesToGroups(value.categories));
   const [days, setDays] = useState(value.days);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setCats(value.categories);
+    setCats(categoriesToGroups(value.categories));
     setDays(value.days);
   }, [open, value]);
 
@@ -57,7 +54,7 @@ export function FeedFilterSheet({
         <p className="mt-1 text-[13px] text-nl-muted">보고 싶은 것만 골라 두면 홈 피드에 그것만 나와요.</p>
 
         <div className="mt-5 flex items-center justify-between">
-          <p className="text-[15px] font-bold text-nl-text">카테고리</p>
+          <p className="text-[15px] font-bold text-nl-text">분류</p>
           <button
             type="button"
             onClick={() => setCats([])}
@@ -67,23 +64,25 @@ export function FeedFilterSheet({
           </button>
         </div>
         <p className="mt-1 text-[12px] text-nl-muted">
-          {cats.length ? `${cats.length}개 고름 · 고른 카테고리만 보여요` : '아무것도 안 고르면 전체가 보여요'}
+          {cats.length ? `${cats.length}개 고름 · 고른 분류의 글만 보여요` : '아무것도 안 고르면 전체가 보여요'}
         </p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {categories.map((c) => {
-            const on = cats.includes(c.id);
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {FEED_GROUPS.map((g) => {
+            const on = cats.includes(g.id);
             return (
               <button
-                key={c.id}
+                key={g.id}
                 type="button"
-                onClick={() => toggle(c.id)}
+                onClick={() => toggle(g.id)}
                 aria-pressed={on}
-                className={`flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition ${
-                  on ? 'bg-[#2AABEE]/15 text-nl-text ring-2 ring-[#2AABEE]' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'
+                className={`flex flex-col items-start rounded-2xl px-3.5 py-3 text-left transition ${
+                  on ? 'bg-[#2AABEE]/15 ring-2 ring-[#2AABEE]' : 'bg-nl-card ring-1 ring-nl-line'
                 }`}
               >
-                <CategoryIcon emoji={c.emoji} iconUrl={c.iconUrl} size="sm" />
-                <span className="truncate">{c.label}</span>
+                <span className={`text-[15px] font-bold ${on ? 'text-nl-text' : 'text-nl-text/80'}`}>
+                  {g.emoji} {g.label}
+                </span>
+                <span className="mt-0.5 line-clamp-1 text-[11px] text-nl-muted">{g.categories.join(' · ')}</span>
               </button>
             );
           })}
@@ -138,7 +137,7 @@ export function FeedFilterSheet({
             onClick={async () => {
               setSaving(true);
               try {
-                await onSave({ categories: cats, days });
+                await onSave({ categories: groupsToCategories(cats), days });
               } finally {
                 setSaving(false);
               }
