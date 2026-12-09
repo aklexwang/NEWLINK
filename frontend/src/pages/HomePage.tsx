@@ -14,7 +14,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
 import { countPosts } from "../api/postSearch";
-import { SlidersHorizontal } from "lucide-react";
+import { Settings } from "lucide-react";
 import { feedGroupLabel } from "../utils/feedGroups";
 import { FeedFilterSheet } from "../components/FeedFilterSheet";
 import { getFeedPrefs, saveFeedPrefs, type FeedPrefs } from "../api/stats";
@@ -765,11 +765,11 @@ export function HomePage() {
                     aria-label={filterOn ? `피드 필터 켜짐: ${filterLabel}` : "피드 필터"}
                     title={filterOn ? filterLabel : "피드 필터"}
                     onClick={openFeedFilter}
-                    className={`relative -my-1 flex h-7 w-7 items-center justify-center rounded-full ${
+                    className={`relative -my-1 flex h-8 w-8 items-center justify-center rounded-full ${
                       filterOn ? "text-[#ff4d4f]" : "text-[#2AABEE]"
                     }`}
                   >
-                    <SlidersHorizontal size={15} strokeWidth={2.4} />
+                    <Settings size={18} strokeWidth={2.2} />
                     {filterOn && (
                       <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[#ff4d4f]" />
                     )}
