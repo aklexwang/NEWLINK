@@ -14,6 +14,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
 import { countPosts } from "../api/postSearch";
+import { SlidersHorizontal } from "lucide-react";
 import { FeedFilterSheet } from "../components/FeedFilterSheet";
 import { getFeedPrefs, saveFeedPrefs, type FeedPrefs } from "../api/stats";
 import {
@@ -256,6 +257,16 @@ export function HomePage() {
         .filter(Boolean)
         .join(" · ")
     : "";
+  const openFeedFilter = () => {
+    if (!isLoggedIn) {
+      openLoginPrompt({
+        reason: "텔레그램으로 시작하면 보고 싶은 글만 골라 볼 수 있어요",
+        onSuccess: () => setFilterOpen(true),
+      });
+      return;
+    }
+    setFilterOpen(true);
+  };
 
   const resetToHome = useCallback(() => {
     setQuery("");
@@ -750,8 +761,22 @@ export function HomePage() {
                 <span
                   key={tab.label}
                   aria-current="page"
-                  className="-mb-px flex-1 border-b border-nl-text py-2.5 text-center text-[14px] font-bold text-nl-text"
+                  className="-mb-px flex flex-1 items-center justify-center gap-1 border-b border-nl-text py-2.5 text-center text-[14px] font-bold text-nl-text"
                 >
+                  <button
+                    type="button"
+                    aria-label={filterOn ? `피드 필터 켜짐: ${filterLabel}` : "피드 필터"}
+                    title={filterOn ? filterLabel : "피드 필터"}
+                    onClick={openFeedFilter}
+                    className={`relative -my-1 flex h-7 w-7 items-center justify-center rounded-full ${
+                      filterOn ? "text-[#2AABEE]" : "text-nl-muted"
+                    }`}
+                  >
+                    <SlidersHorizontal size={15} strokeWidth={2.4} />
+                    {filterOn && (
+                      <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[#2AABEE]" />
+                    )}
+                  </button>
                   {tab.label}
                 </span>
               ) : (
@@ -798,29 +823,6 @@ export function HomePage() {
         </>
       )}
 
-      <div className="flex items-center justify-end gap-2 px-4 pt-2">
-        {filterOn && (
-          <span className="min-w-0 truncate text-[12px] text-nl-muted">{filterLabel}</span>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            if (!isLoggedIn) {
-              openLoginPrompt({
-                reason: "텔레그램으로 시작하면 보고 싶은 글만 골라 볼 수 있어요",
-                onSuccess: () => setFilterOpen(true),
-              });
-              return;
-            }
-            setFilterOpen(true);
-          }}
-          className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-semibold ${
-            filterOn ? "bg-[#2AABEE] text-white" : "bg-nl-card text-nl-muted ring-1 ring-nl-line"
-          }`}
-        >
-          <span aria-hidden>⚙</span> 피드 필터{filterOn ? " 켜짐" : ""}
-        </button>
-      </div>
       <FeedFilterSheet
         open={filterOpen}
         value={feedPrefs ?? { categories: [], days: 0 }}
