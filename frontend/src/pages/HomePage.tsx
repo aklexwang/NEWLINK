@@ -564,10 +564,10 @@ export function HomePage() {
           <div className="mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
               [
-                ["rooms", `방${searchTotal != null ? ` ${searchTotal.toLocaleString("ko-KR")}` : ""}`],
+                ["rooms", `채널·그룹${searchTotal != null ? ` ${searchTotal.toLocaleString("ko-KR")}` : ""}`],
                 [
                   "posts",
-                  `글내용${
+                  `게시글${
                     postCount?.count != null
                       ? ` ${postCount.count >= postCount.cap ? `${(postCount.cap - 1).toLocaleString("ko-KR")}+` : postCount.count.toLocaleString("ko-KR")}`
                       : ""
