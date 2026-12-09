@@ -23,14 +23,24 @@ export function AdminUsersPage() {
   const [actingId, setActingId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
+  // 날짜 검색: 그날 가입했거나 그날 들어온 회원 (방문 기록은 주 관리자만)
+  const [dateQ, setDateQ] = useState('');
+  const [dayIds, setDayIds] = useState<Set<number> | null>(null);
+  useEffect(() => {
+    setDayIds(null);
+    if (!dateQ || !isAdminOwner()) return;
+    getAdminVisitorsByDay(dateQ)
+      .then((r: { items?: { telegramId: number }[]; signups?: { telegramId: number }[] }) =>
+        setDayIds(new Set([...(r.items ?? []), ...(r.signups ?? [])].map((x) => Number(x.telegramId)))),
+      )
+      .catch(() => setDayIds(new Set()));
+  }, [dateQ]);
   /** 오른쪽 성향 패널에 열린 회원 */
   const [panelUser, setPanelUser] = useState<AdminUser | null>(null);
   const [params, setParams] = useSearchParams();
   const kindParam = params.get('kind');
-  const kind: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day' =
-    kindParam === 'day' && isAdminOwner()
-      ? 'day'
-      : kindParam === 'advertiser'
+  const kind: 'normal' | 'advertiser' | 'visitor' | 'today' =
+    kindParam === 'advertiser'
       ? 'advertiser'
       : kindParam === 'visitor'
         ? 'visitor'
@@ -138,6 +148,10 @@ export function AdminUsersPage() {
 
   const filtered = users.filter((user) => {
     if (kind === 'advertiser' ? !user.isAdvertiser : user.isAdvertiser) return false;
+    if (dateQ) {
+      const joined = user.createdAt ? kstToday(0, undefined, user.createdAt) === dateQ : false;
+      if (!joined && !(dayIds?.has(Number(user.telegramId)) ?? false)) return false;
+    }
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -191,14 +205,13 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        <div className={`mb-5 grid gap-3 ${isAdminOwner() ? 'max-w-7xl grid-cols-2 md:grid-cols-5' : 'max-w-5xl grid-cols-3'}`}>
+        <div className={`mb-5 grid gap-3 ${isAdminOwner() ? 'max-w-6xl grid-cols-2 md:grid-cols-4' : 'max-w-5xl grid-cols-3'}`}>
           {(
             [
               { id: 'normal', label: '👤 일반회원', desc: `가입해서 제보·즐겨찾기를 쓰는 회원 · ${normalCount}명` },
               { id: 'advertiser', label: '📢 광고회원', desc: `광고문의로 텔레그램 광고를 하는 회원 · ${advertiserCount}명` },
               { id: 'visitor', label: '👀 방문자(비회원 포함)', desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
               { id: 'today', label: '🟢 금일접속자', desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
-              { id: 'day', label: '📅 날짜별', desc: '고른 날 접속한 사람 · 그날 가입한 회원', ownerOnly: true },
             ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; desc: string; ownerOnly?: boolean }[]
           )
             .filter((item) => !item.ownerOnly || isAdminOwner())
@@ -228,9 +241,7 @@ export function AdminUsersPage() {
           </a>{' '}
           으로 로그인한 텔레그램에서 직접 보내세요. @아이디가 없는 회원은 앱에서만 열려요.
         </p>
-        {kind === 'day' && isAdminOwner() ? (
-          <VisitorsPanel byDay />
-        ) : kind === 'today' ? (
+        {kind === 'today' ? (
           <VisitorsPanel todayOnly />
         ) : kind === 'visitor' ? (
           <>
@@ -240,13 +251,14 @@ export function AdminUsersPage() {
         ) : (
         <>
         {kind === 'normal' && !loading && <SignupsPanel users={users} />}
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap items-center gap-3">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ID, 이름, @username, TON 지갑 검색"
             className="w-full max-w-md rounded-xl bg-card px-4 py-3 text-sm outline-none focus:ring-ring/40 shadow-[var(--hz-shadow)]"
           />
+          <DateFilter value={dateQ} onChange={setDateQ} hint={isAdminOwner() ? '그날 가입·방문한 회원' : '그날 가입한 회원'} />
         </div>
 
         {loading ? (
@@ -488,16 +500,38 @@ type VisitorRow = {
 
 type DaySignup = { telegramId: number; firstName: string | null; username: string | null; createdAt: string };
 
-function kstToday(offsetDays = 0, from?: string): string {
-  const base = from ? new Date(`${from}T12:00:00+09:00`).getTime() : Date.now();
+function kstToday(offsetDays = 0, from?: string, iso?: string): string {
+  const base = iso ? new Date(iso).getTime() : from ? new Date(`${from}T12:00:00+09:00`).getTime() : Date.now();
   return new Date(base + offsetDays * 86_400_000 + 9 * 3_600_000).toISOString().slice(0, 10);
 }
 
+/** 검색창 옆 날짜 칸 (비우면 전체) */
+function DateFilter({ value, onChange, hint }: { value: string; onChange: (v: string) => void; hint: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="date"
+        value={value}
+        max={kstToday()}
+        onChange={(e) => onChange(e.target.value)}
+        title={hint}
+        className="rounded-xl bg-card px-4 py-3 text-sm outline-none shadow-[var(--hz-shadow)]"
+      />
+      {value && (
+        <button type="button" onClick={() => onChange('')} className="rounded-xl bg-muted px-3 py-2 text-xs text-subtle hover:text-foreground">
+          날짜 지우기
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** 미니앱 방문자(비회원 포함). 전화번호는 받지 않는다 */
-function VisitorsPanel({ todayOnly = false, byDay = false }: { todayOnly?: boolean; byDay?: boolean }) {
+function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
   const [data, setData] = useState<{ total: number; last7d: number; today: number; items: VisitorRow[] } | null>(null);
-  const [onlyGuests, setOnlyGuests] = useState(!todayOnly && !byDay);
-  const [day, setDay] = useState(() => kstToday());
+  const [onlyGuests, setOnlyGuests] = useState(!todayOnly);
+  const [day, setDay] = useState('');
+  const byDay = !todayOnly && isAdminOwner() && Boolean(day);
   const [daySignups, setDaySignups] = useState<DaySignup[]>([]);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
@@ -544,41 +578,9 @@ function VisitorsPanel({ todayOnly = false, byDay = false }: { todayOnly?: boole
     );
   });
   if (error) return <p className="text-sm text-red-500">{error}</p>;
-  const dayPicker = byDay && (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <button type="button" className="rounded-xl bg-card px-3 py-2 text-sm shadow-[var(--hz-shadow)] hover:bg-muted" onClick={() => setDay((d) => kstToday(-1, d))}>
-        ◀ 전날
-      </button>
-      <input
-        type="date"
-        value={day}
-        max={kstToday()}
-        onChange={(e) => e.target.value && setDay(e.target.value)}
-        className="rounded-xl bg-card px-4 py-2 text-sm outline-none shadow-[var(--hz-shadow)]"
-      />
-      <button
-        type="button"
-        disabled={day >= kstToday()}
-        className="rounded-xl bg-card px-3 py-2 text-sm shadow-[var(--hz-shadow)] hover:bg-muted disabled:opacity-40"
-        onClick={() => setDay((d) => kstToday(1, d))}
-      >
-        다음날 ▶
-      </button>
-      <button type="button" className="rounded-xl bg-card px-3 py-2 text-sm shadow-[var(--hz-shadow)] hover:bg-muted" onClick={() => setDay(kstToday())}>
-        오늘
-      </button>
-    </div>
-  );
-  if (!data)
-    return (
-      <div>
-        {dayPicker}
-        <div className="h-32 animate-pulse rounded-[20px] bg-card shadow-[var(--hz-shadow)]" />
-      </div>
-    );
+  if (!data) return <div className="h-32 animate-pulse rounded-[20px] bg-card shadow-[var(--hz-shadow)]" />;
   return (
     <div>
-      {dayPicker}
       {byDay && (
         <div className="mb-4 rounded-[20px] bg-card px-5 py-4 shadow-[var(--hz-shadow)]">
           <p className="text-sm font-bold text-foreground">
@@ -596,9 +598,7 @@ function VisitorsPanel({ todayOnly = false, byDay = false }: { todayOnly?: boole
               ))}
             </p>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">
-            12월 9일부터는 그날 방문 횟수까지 정확해요. 그 전 날짜는 처음·마지막으로 들어온 날만 남아 있어서 일부만 보여요.
-          </p>
+          <p className="mt-2 text-xs text-muted-foreground">12/9 이전 날짜는 처음·마지막 방문한 날만 기록돼 있어 일부만 보여요.</p>
         </div>
       )}
       {!byDay && (
@@ -632,6 +632,7 @@ function VisitorsPanel({ todayOnly = false, byDay = false }: { todayOnly?: boole
           placeholder="ID, 이름, @username 검색"
           className="w-full max-w-md rounded-xl bg-card px-4 py-3 text-sm outline-none shadow-[var(--hz-shadow)]"
         />
+        {!todayOnly && isAdminOwner() && <DateFilter value={day} onChange={setDay} hint="그날 들어온 사람" />}
         <label className="flex items-center gap-2 text-sm text-foreground">
           <input type="checkbox" checked={onlyGuests} onChange={(e) => setOnlyGuests(e.target.checked)} />
           비회원만 보기
