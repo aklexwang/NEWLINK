@@ -61,13 +61,13 @@ export function NoticeButton({ className = "" }: { className?: string }) {
   }, [isLoggedIn]);
 
   return (
-    <span className={`inline-flex ${className}`}>
+    <span className={`inline-flex shrink-0 ${className}`}>
       <button
         type="button"
         onClick={() => {
           if (!isLoggedIn) {
             openLoginPrompt({
-              reason: "로그인하면 공지를 볼 수 있어요",
+              reason: "시작하면 공지를 볼 수 있어요",
               onSuccess: () => {
                 window.dispatchEvent(new Event(OPEN_EVENT));
               },
@@ -76,7 +76,7 @@ export function NoticeButton({ className = "" }: { className?: string }) {
           }
           window.dispatchEvent(new Event(OPEN_EVENT));
         }}
-        className="relative h-8 rounded-lg bg-[#2aabee] px-3 text-[13px] font-bold text-white shadow-[0_2px_10px_rgba(42,171,238,0.35)]"
+        className="relative h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-bold leading-none text-white bg-[#2aabee] shadow-[0_2px_8px_rgba(42,171,238,0.3)]"
       >
         공지
         {hasNew && (

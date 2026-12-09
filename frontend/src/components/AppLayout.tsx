@@ -147,18 +147,19 @@ function TelegramBarContent() {
         type="button"
         aria-label="홈"
         onClick={() => (pathname === '/' ? window.dispatchEvent(new Event(HOME_RESET_EVENT)) : navigate('/'))}
-        className="flex items-center"
+        className="flex min-w-0 shrink items-center overflow-hidden"
       >
         <NewLinkLogo compact />
       </button>
-      <div className="flex items-center gap-2">
+      {/* 폰마다 텔레그램 버튼 폭이 달라서: 버튼은 줄바꿈·찌그러짐 없이 작게, 모자라면 로고가 먼저 줄어든다 */}
+      <div className="ml-2 flex shrink-0 items-center gap-1.5">
         <NoticeButton />
         <button
           type="button"
           onClick={() => navigate('/my')}
-          className="h-8 rounded-lg bg-[#2aabee] px-3 text-[13px] font-bold text-white shadow-[0_2px_10px_rgba(42,171,238,0.35)]"
+          className="h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-bold leading-none text-white bg-[#2aabee] shadow-[0_2px_8px_rgba(42,171,238,0.3)]"
         >
-          {isLoggedIn ? 'MY' : '시작하기'}
+          {isLoggedIn ? 'MY' : '시작'}
         </button>
       </div>
     </div>
