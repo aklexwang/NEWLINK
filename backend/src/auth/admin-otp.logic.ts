@@ -91,7 +91,7 @@ export function verifyTotp(
 export function otpauthUrl(
   secret: string,
   account: string,
-  issuer = 'TellLink',
+  issuer = 'TeleLink',
 ): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=${OTP_DIGITS}&period=${OTP_STEP_SECONDS}`;

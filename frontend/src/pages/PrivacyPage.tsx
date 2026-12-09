@@ -67,7 +67,7 @@ export function PrivacyPage() {
         뒤로
       </button>
       <h1 className="text-[22px] font-black text-nl-text">개인정보 처리방침</h1>
-      <p className="mt-1 text-[13px] text-nl-muted">TellLink가 어떤 정보를 왜, 얼마나 보관하는지 알려 드려요.</p>
+      <p className="mt-1 text-[13px] text-nl-muted">TeleLink가 어떤 정보를 왜, 얼마나 보관하는지 알려 드려요.</p>
       <div className="mt-5 space-y-5">
         {sections.map((section) => (
           <section key={section.title} className="rounded-2xl bg-nl-card p-4 ring-1 ring-nl-line">

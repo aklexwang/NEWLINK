@@ -550,7 +550,7 @@ export class VisitorService {
     const visitors = today.visitors ?? 0;
     const returning = Math.max(0, visitors - today.newVisitors);
     const ok = await this.alert.send(
-      `📊 TellLink 오늘 요약 (${today.day})\n\n🆕 신규 방문자 ${today.newVisitors}명\n🔁 재방문자 ${returning}명\n✅ 가입 ${today.signups}명\n👀 전체 방문 ${visitors}명`,
+      `📊 TeleLink 오늘 요약 (${today.day})\n\n🆕 신규 방문자 ${today.newVisitors}명\n🔁 재방문자 ${returning}명\n✅ 가입 ${today.signups}명\n👀 전체 방문 ${visitors}명`,
     );
     if (ok && this.settings)
       await this.settings

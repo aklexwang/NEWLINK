@@ -45,7 +45,7 @@ function LoginVisual() {
         </span>
         <div>
           <p className="text-[18px] leading-tight font-bold text-white">
-            Tell<span className="text-[#2aabee]">Link</span>
+            Tele<span className="text-[#2aabee]">Link</span>
           </p>
           <p className="mt-1 text-[10px] font-semibold tracking-[0.3em] text-[#8fb4ff]">ADMIN CONSOLE</p>
         </div>
@@ -76,7 +76,7 @@ function LoginVisual() {
 
       <div className="absolute bottom-10 left-12">
         <p className="text-[10px] font-semibold tracking-[0.3em] text-[#8fb4ff]">TELEGRAM DIRECTORY</p>
-        <p className="mt-2 text-[28px] font-bold text-white">TellLink 관리자</p>
+        <p className="mt-2 text-[28px] font-bold text-white">TeleLink 관리자</p>
       </div>
     </div>
   );
@@ -141,7 +141,7 @@ export function AdminLoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
             {otpStep ? '2단계 인증' : '관리자 로그인'}
           </h1>
           <p className="mt-2 text-[14px] text-[#6b7280]">
-            {otpStep ? '인증 앱에 표시된 6자리 코드를 입력해 주세요.' : 'TellLink 관리자 계정으로 로그인하세요.'}
+            {otpStep ? '인증 앱에 표시된 6자리 코드를 입력해 주세요.' : 'TeleLink 관리자 계정으로 로그인하세요.'}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-10 space-y-5">
@@ -242,7 +242,7 @@ export function AdminLoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
           </form>
 
           <div className="mt-14 border-t border-[#e8ebf2] pt-6 text-center text-[12px] text-[#9aa3b2]">
-            TellLink · 텔레그램 채널·그룹 디렉터리
+            TeleLink · 텔레그램 채널·그룹 디렉터리
           </div>
         </div>
       </div>

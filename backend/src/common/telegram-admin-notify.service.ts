@@ -13,7 +13,7 @@ export type AdminSubmitAlertPayload = {
 /**
  * 관리자 알림 서비스.
  *
- * ⛔ 중요: TellLink 봇(TELEGRAM_BOT_TOKEN)으로는 어떤 관리자 알림도 보내지 않습니다.
+ * ⛔ 중요: TeleLink 봇(TELEGRAM_BOT_TOKEN)으로는 어떤 관리자 알림도 보내지 않습니다.
  * (운영자 요청: 제품 봇 채팅으로는 절대 메시지를 쏘지 말 것.)
  * 모든 발신 메서드는 "아무것도 보내지 않고" 조용히 끝납니다. 호출부는 그대로 두되,
  * 실제 전송(fetch sendMessage)은 전부 제거했습니다. 나중에 다른 채널로 알림을 보내고

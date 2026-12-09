@@ -72,7 +72,7 @@ describe('MTProto 호출 단일 통로', () => {
 });
 
 /**
- * 재발 방지 가드: 제품 봇(TellLink)으로 관리자 알림을 보내지 않는다(운영자 요청).
+ * 재발 방지 가드: 제품 봇(TeleLink)으로 관리자 알림을 보내지 않는다(운영자 요청).
  */
 describe('관리자 알림은 제품 봇으로 보내지 않는다', () => {
   it('TelegramAdminNotifyService 에 sendMessage 호출이 없다', () => {

@@ -123,7 +123,7 @@ function AdminPromoPageInner() {
       headline: heads[idx % heads.length],
       sub: '텔레그램 채널·그룹 디렉터리 · 무료',
       chips: ['카테고리별', '랭킹', '급상승', '무료 등록'],
-      cta: 'TellLink 열기 →',
+      cta: 'TeleLink 열기 →',
     });
     const imageUrl = await uploadPromoImage(blob);
     await createPromoCreative({ text, imageUrl, source });
@@ -146,7 +146,7 @@ function AdminPromoPageInner() {
   return (
     <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-10 md:px-7">
       <p className="text-sm text-muted-foreground">
-        홍보 전용 텔레그램 계정이 들어가 있는 홍보방에, 방마다 정해진 횟수·간격을 지키며 TellLink 홍보 글을 천천히 올려요.
+        홍보 전용 텔레그램 계정이 들어가 있는 홍보방에, 방마다 정해진 횟수·간격을 지키며 TeleLink 홍보 글을 천천히 올려요.
         텔레그램이 경고를 보내면 바로 멈춰요. 수집 계정(1~3번)과는 완전히 따로예요.
       </p>
       {message && (

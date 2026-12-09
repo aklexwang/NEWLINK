@@ -30,7 +30,7 @@ export const DETAIL_LIMIT_MESSAGE =
 const BLOCKED_REFRESH_MS = 60_000;
 
 export const MINIAPP_ONLY_MESSAGE =
-  '텔레그램 미니앱에서만 이용할 수 있어요. 텔레그램에서 TellLink 봇을 열어 주세요.';
+  '텔레그램 미니앱에서만 이용할 수 있어요. 텔레그램에서 TeleLink 봇을 열어 주세요.';
 
 /**
  * 공개 API 문지기: 텔레그램 미니앱 서명(initData) 또는 관리자 로그인이 있어야 통과.

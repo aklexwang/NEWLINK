@@ -80,7 +80,7 @@ export function promoHeadlines(_rooms?: number): string[] {
   // 방 개수는 알리지 않는다(운영 방침)
   void _rooms;
   return [
-    '텔레그램 방 찾기,\n이제 TellLink',
+    '텔레그램 방 찾기,\n이제 TeleLink',
     '텔레그램 채널·그룹\n한 번에 검색',
     '요즘 뜨는 텔레그램 방\n랭킹으로 한눈에',
     '내 채널·그룹도\n무료로 등록',
@@ -163,8 +163,8 @@ export async function renderPromoImage(opts: {
   ctx.textBaseline = 'alphabetic';
   ctx.font = `800 40px ${FONT}`;
   ctx.fillStyle = p.title;
-  ctx.fillText('Tell', 80, 110);
-  const tellW = ctx.measureText('Tell').width;
+  ctx.fillText('Tele', 80, 110);
+  const tellW = ctx.measureText('Tele').width;
   const brandGrad = ctx.createLinearGradient(80 + tellW, 0, 80 + tellW + 90, 0);
   brandGrad.addColorStop(0, p.brand[0]);
   brandGrad.addColorStop(1, p.brand[1]);

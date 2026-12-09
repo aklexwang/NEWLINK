@@ -167,13 +167,13 @@ export function SubmitPage() {
         <p className="mt-1 text-[13px] text-nl-muted">
           {policyLoaded && rewardsEnabled
             ? '좋은 채널·그룹을 알려 주세요. 승인되면 보상을 받아요'
-            : '좋은 채널·그룹을 알려 주세요. 확인 후 TellLink에 노출돼요'}
+            : '좋은 채널·그룹을 알려 주세요. 확인 후 TeleLink에 노출돼요'}
         </p>
       </header>
 
       {/* 진행 순서 한눈에 */}
       <ol className="mx-4 mt-3 grid grid-cols-3 gap-2 text-center">
-        {['제보하기', '관리자 확인', policyLoaded && rewardsEnabled ? '노출 · 보상' : 'TellLink 노출'].map((label, i) => (
+        {['제보하기', '관리자 확인', policyLoaded && rewardsEnabled ? '노출 · 보상' : 'TeleLink 노출'].map((label, i) => (
           // 이 화면은 1단계(제보하기)라 1번만 파란색. 2·3번은 MY > 내 제보 내역에서 진행에 맞춰 켜진다
           <li
             key={label}

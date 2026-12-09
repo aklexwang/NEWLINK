@@ -194,7 +194,7 @@ export class AdminUsersController {
           paidUsdt: 0,
         },
         submissionCount: submissionCounts[user.telegramId] ?? 0,
-        /** 텔링크 방문 횟수·방문한 날 수·마지막 방문 */
+        /** 텔레링크 방문 횟수·방문한 날 수·마지막 방문 */
         visitCount: visits[String(user.telegramId)]?.visitCount ?? 0,
         visitDays: visits[String(user.telegramId)]?.visitDays ?? 0,
         lastVisitAt: visits[String(user.telegramId)]?.lastSeenAt ?? null,

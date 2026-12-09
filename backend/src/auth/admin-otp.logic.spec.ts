@@ -43,7 +43,7 @@ describe('admin OTP (TOTP)', () => {
 
   it('QR 주소·백업 코드 모양', () => {
     expect(otpauthUrl('ABC', 'admin')).toContain(
-      'otpauth://totp/TellLink%3Aadmin?secret=ABC',
+      'otpauth://totp/TeleLink%3Aadmin?secret=ABC',
     );
     const codes = generateBackupCodes();
     expect(codes).toHaveLength(10);

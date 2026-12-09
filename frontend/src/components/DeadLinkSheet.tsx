@@ -59,7 +59,7 @@ export function DeadLinkSheet() {
           </div>
         </div>
         <p className="mt-4 text-[13px] leading-relaxed text-nl-muted">
-          운영자가 초대링크를 새로 바꿔서 지금은 이 링크로 들어갈 수 없어요. 새 링크를 받는 대로 TellLink에 바로
+          운영자가 초대링크를 새로 바꿔서 지금은 이 링크로 들어갈 수 없어요. 새 링크를 받는 대로 TeleLink에 바로
           반영할게요.
           {contacts.length > 0 && ' 급하면 아래 운영자 계정에 새 링크를 물어보세요.'}
         </p>

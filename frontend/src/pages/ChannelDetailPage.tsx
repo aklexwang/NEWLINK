@@ -287,10 +287,10 @@ export function ChannelDetailPage() {
   useEffect(() => {
     const previous = document.title;
     if (notFound) {
-      document.title = '채널을 찾을 수 없습니다 - TellLink';
+      document.title = '채널을 찾을 수 없습니다 - TeleLink';
     } else if (detail) {
       const members = formatMemberNumber(detail.memberCount ?? 0) ?? '0명';
-      document.title = `${detail.title} 텔레그램 채널 · 회원 ${members} - TellLink`;
+      document.title = `${detail.title} 텔레그램 채널 · 회원 ${members} - TeleLink`;
     }
     return () => {
       document.title = previous;
@@ -325,7 +325,7 @@ export function ChannelDetailPage() {
       /* 진동 없는 기기 */
     }
     const appLink = `https://t.me/${VERIFY_BOT}?startapp=c_${detail.id}`;
-    const text = `${detail.title} · 텔링크에서 회원 수·순위 보기`;
+    const text = `${detail.title} · 텔레링크에서 회원 수·순위 보기`;
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(appLink)}&text=${encodeURIComponent(text)}`;
     const shareByLink = () => {
       try {

@@ -181,7 +181,7 @@ export class StatsJobService implements OnModuleInit {
         });
         if (created !== false) {
           await this.telegramNotify?.notifyText(
-            `<b>TellLink ${title}</b>\n${body}`,
+            `<b>TeleLink ${title}</b>\n${body}`,
           );
         }
       } catch (error) {

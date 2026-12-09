@@ -147,7 +147,7 @@ export function AdminSecurityPage() {
             <div className="space-y-3 text-sm">
               <p className="font-semibold">1. 휴대폰 Google OTP 앱에서 [+] → [QR 코드 스캔]으로 왼쪽 QR을 찍어 주세요.</p>
               <p className="text-muted-foreground">
-                QR이 안 되면 [설정 키 입력]에 아래 키를 넣어도 돼요 (이름: TellLink).
+                QR이 안 되면 [설정 키 입력]에 아래 키를 넣어도 돼요 (이름: TeleLink).
               </p>
               <p className="w-fit rounded-lg bg-muted px-3 py-2 font-mono text-[13px] break-all">{setup.secret}</p>
               <p className="pt-2 font-semibold">2. 앱에 뜬 6자리를 넣고 [확인]을 눌러 주세요.</p>

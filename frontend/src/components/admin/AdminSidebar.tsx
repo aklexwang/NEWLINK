@@ -39,7 +39,7 @@ import {
 import { cn } from '@/components/admin/lib/utils';
 
 const POLL_MS = 15_000;
-const DEFAULT_DOC_TITLE = 'TellLink 관리자';
+const DEFAULT_DOC_TITLE = 'TeleLink 관리자';
 
 type NavItem = {
   to: string;
@@ -286,7 +286,7 @@ export function AdminSidebar({
         {!collapsed && (
           <div className="min-w-0">
             <p className="text-[17px] leading-tight font-bold text-white">
-              Tell<span className="text-[#2aabee]">Link</span>
+              Tele<span className="text-[#2aabee]">Link</span>
             </p>
             <p className="mt-1 text-[9px] font-semibold tracking-[0.28em] text-[#7f9cff]">ADMIN CONSOLE</p>
           </div>

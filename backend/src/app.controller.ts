@@ -5,7 +5,7 @@ export class AppController {
   @Get()
   getRoot() {
     return {
-      name: 'TellLink API',
+      name: 'TeleLink API',
       status: 'ok',
     };
   }

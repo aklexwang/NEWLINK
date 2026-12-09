@@ -25,7 +25,7 @@ describe('buildShareArticle', () => {
     botUsername: 'telllink_bot',
   });
 
-  it('버튼 없이, 채널 이름을 누르면 텔링크의 이 채널로 열린다', () => {
+  it('버튼 없이, 채널 이름을 누르면 텔레링크의 이 채널로 열린다', () => {
     expect('reply_markup' in a).toBe(false);
     expect(a.input_message_content.message_text).toContain(
       '<a href="https://t.me/telllink_bot?startapp=c_b926b109-7618-4142-aa6c-270758e8d847">IDNARA 공지채널</a>',
@@ -42,7 +42,7 @@ describe('buildShareArticle', () => {
     expect(b.input_message_content.message_text).toBe(
       '<a href="https://t.me/telllink_bot?startapp=c_x">A&lt;B&gt;&amp;C</a>',
     );
-    expect(a.input_message_content.message_text).not.toContain('텔링크에서');
+    expect(a.input_message_content.message_text).not.toContain('텔레링크에서');
   });
 
   it('결과 id 는 64바이트 이하', () => {

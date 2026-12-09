@@ -23,7 +23,7 @@ export function MiniAppOnlyNotice() {
       </div>
       <p className="text-xl font-bold text-tg-text">텔레그램에서 열어 주세요</p>
       <p className="max-w-sm text-[15px] leading-relaxed text-nl-muted">
-        TellLink 는 텔레그램 미니앱으로만 이용할 수 있어요. 아래 버튼으로 텔레그램에서 봇을 열어 주세요.
+        TeleLink 는 텔레그램 미니앱으로만 이용할 수 있어요. 아래 버튼으로 텔레그램에서 봇을 열어 주세요.
       </p>
       <a
         href={`https://t.me/${BOT_USERNAME}`}

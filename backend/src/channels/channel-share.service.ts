@@ -21,7 +21,7 @@ function escapeHtml(text: string): string {
 
 const NEW_DAYS = 30;
 
-/** 공유 메시지: 채널 이름(누르면 텔링크의 이 채널 화면) / 카테고리·신규·운영자 인증 / 회원 수. 버튼·안내 문구 없이 */
+/** 공유 메시지: 채널 이름(누르면 텔레링크의 이 채널 화면) / 카테고리·신규·운영자 인증 / 회원 수. 버튼·안내 문구 없이 */
 export function buildShareArticle(input: {
   channelId: string;
   title: string;
@@ -109,7 +109,7 @@ export class ChannelShareService {
       botUsername,
       category: channel.category,
       isVerified: channel.isVerified,
-      // 텔링크에 처음 잡힌 지 30일 안이면 '신규' (회원 화면 배지와 같은 기준)
+      // 텔레링크에 처음 잡힌 지 30일 안이면 '신규' (회원 화면 배지와 같은 기준)
       isNew:
         Date.now() - (channel.firstObservedAt ?? channel.createdAt).getTime() <
         NEW_DAYS * 86_400_000,
