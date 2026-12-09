@@ -108,7 +108,7 @@ export function ChannelCard({
   const accent = categoryGroupColor(channel.category);
 
   return (
-    <article className="relative overflow-hidden rounded-[20px] bg-nl-card ring-1 ring-nl-line">
+    <article className="relative overflow-hidden rounded-[20px] bg-nl-elev ring-1 ring-nl-line shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_10px_rgba(0,0,0,0.25)]">
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <div
           role="link"
@@ -246,7 +246,7 @@ export function ChannelCard({
               type="button"
               onClick={(event) => openHandle(event, contact.handle)}
               onKeyDown={stop}
-              className="inline-flex max-w-full items-center gap-1 rounded-full bg-nl-elev px-2.5 py-1 text-tg-link ring-1 ring-nl-line"
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-nl-card px-2.5 py-1 text-tg-link ring-1 ring-nl-line"
             >
               <span aria-hidden>💬</span>
               {contact.label && <span className="text-nl-muted">{contact.label}</span>}
@@ -261,8 +261,8 @@ export function ChannelCard({
             trackTelegramOpen(channel.id);
           }}
           aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램에서 보기`}
-          className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold text-white active:scale-95 ${
-            linkDead ? 'bg-nl-elev text-nl-muted' : 'bg-[#2AABEE]'
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold text-white active:scale-95 ${
+            linkDead ? 'bg-nl-card text-nl-muted ring-1 ring-nl-line' : 'bg-[#2AABEE]'
           }`}
         >
           텔레그램에서 보기
