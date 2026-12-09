@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FeedPrefs } from '../api/stats';
-import { FEED_GROUPS, categoriesToGroups, groupsToCategories } from '../utils/feedGroups';
+import { FEED_GROUPS, FEED_GROUP_COLORS, categoriesToGroups, groupsToCategories } from '../utils/feedGroups';
 
 const DAY_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: '전체' },
@@ -69,18 +69,23 @@ export function FeedFilterSheet({
         <div className="mt-3 grid grid-cols-2 gap-2">
           {FEED_GROUPS.map((g) => {
             const on = cats.includes(g.id);
+            const color = FEED_GROUP_COLORS[g.id];
             return (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => toggle(g.id)}
                 aria-pressed={on}
-                className={`flex flex-col items-start rounded-2xl px-3.5 py-3 text-left transition ${
-                  on ? 'bg-[#2AABEE]/15 ring-2 ring-[#2AABEE]' : 'bg-nl-card ring-1 ring-nl-line'
-                }`}
+                className="flex flex-col items-start rounded-2xl px-3.5 py-3 text-left transition"
+                style={{
+                  // 분류 색 테두리 (검색 결과 카드와 같은 색). 고르면 두껍게 + 옅은 바탕
+                  boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? color : `${color}99`}`,
+                  background: on ? `${color}26` : `${color}0d`,
+                }}
               >
-                <span className={`text-[15px] font-bold ${on ? 'text-nl-text' : 'text-nl-text/80'}`}>
-                  {g.emoji} {g.label}
+                <span className="flex w-full items-center gap-1.5 text-[15px] font-bold" style={{ color: on ? color : undefined }}>
+                  <span className={on ? '' : 'text-nl-text/85'}>{g.emoji} {g.label}</span>
+                  {on && <span className="ml-auto text-[13px]">✓</span>}
                 </span>
                 <span className="mt-0.5 line-clamp-1 text-[11px] text-nl-muted">{g.categories.join(' · ')}</span>
               </button>
