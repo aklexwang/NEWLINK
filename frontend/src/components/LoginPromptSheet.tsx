@@ -37,12 +37,12 @@ export function LoginPromptSheet() {
     setBusy(true);
     try {
       await loginWithInitData();
-      toastMessage('로그인되었어요.', 'success');
+      toastMessage('시작했어요. 반가워요!', 'success');
       const next = prompt.onSuccess;
       setPrompt(null);
       await next?.();
     } catch {
-      toastMessage('로그인하지 못했어요. MY에서 다시 시도해 주세요.', 'error');
+      toastMessage('시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'error');
     } finally {
       setBusy(false);
     }
@@ -64,12 +64,12 @@ export function LoginPromptSheet() {
             </svg>
           </span>
           <div className="min-w-0">
-            <p className="text-[17px] font-bold text-nl-text">텔레그램으로 로그인</p>
+            <p className="text-[17px] font-bold text-nl-text">텔레그램으로 시작하기</p>
             <p className="mt-0.5 text-[13px] text-nl-muted">{prompt.reason}</p>
           </div>
         </div>
         <p className="mt-4 text-[12px] leading-relaxed text-nl-muted">
-          가입 절차 없이 지금 쓰는 텔레그램 계정으로 바로 로그인돼요. 전화번호는 받지 않아요.
+          가입 없이 지금 쓰는 텔레그램으로 1초 만에 시작해요. 전화번호는 받지 않아요.
         </p>
         <button
           type="button"
@@ -77,7 +77,7 @@ export function LoginPromptSheet() {
           onClick={() => void login()}
           className="mt-4 h-12 w-full rounded-xl bg-[#229af0] text-[15px] font-bold text-white disabled:opacity-60"
         >
-          {busy ? '로그인 중…' : '로그인하고 계속하기'}
+          {busy ? '시작하는 중…' : '시작하고 계속하기'}
         </button>
         <button type="button" onClick={close} className="mt-2 h-11 w-full text-[14px] font-medium text-nl-muted">
           나중에

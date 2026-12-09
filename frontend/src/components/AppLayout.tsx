@@ -158,7 +158,7 @@ function TelegramBarContent() {
           onClick={() => navigate('/my')}
           className="h-8 rounded-lg bg-[#2aabee] px-3 text-[13px] font-bold text-white shadow-[0_2px_10px_rgba(42,171,238,0.35)]"
         >
-          {isLoggedIn ? 'MY' : '로그인'}
+          {isLoggedIn ? 'MY' : '시작하기'}
         </button>
       </div>
     </div>
