@@ -14,6 +14,7 @@ import {
   formatSince,
 } from '../utils/channelSummary';
 import { linkTypeLabel } from '../utils/linkType';
+import { categoryGroupColor } from '../utils/feedGroups';
 import { formatPercent } from '../utils/formatCount';
 import { formatMemberNumber, formatNumber } from '../utils/memberDisplay';
 import { GradeBadge } from './GradeBadge';
@@ -105,8 +106,17 @@ export function ChannelCard({
     openRoomLink(webApp, isLocalBrowser, `https://t.me/${target}`);
   };
 
+  const accent = categoryGroupColor(channel.category);
+
   return (
-    <article className="overflow-hidden rounded-[20px] bg-nl-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-nl-line">
+    <article
+      className="relative overflow-hidden rounded-[20px] bg-nl-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-nl-line"
+      style={{
+        // 카테고리 큰 분류별 색: 왼쪽 색 띠 + 아주 옅은 바탕색으로 카드마다 구분
+        backgroundImage: `linear-gradient(90deg, ${accent}1f 0%, ${accent}08 45%, transparent 100%)`,
+        boxShadow: `inset 4px 0 0 ${accent}`,
+      }}
+    >
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <div
           role="link"
@@ -218,9 +228,13 @@ export function ChannelCard({
       {/* 한 줄 요약: 구분 · 카테고리 · 회원 · (공개 채널이면 조회·조회율) · 순위 */}
       <div className="flex items-center gap-2 px-4 pb-3">
         <p className="min-w-0 flex-1 truncate text-[12.5px] text-nl-muted">
+          {channel.category && (
+            <span className="mr-1.5 rounded-md px-1.5 py-0.5 text-[11.5px] font-bold" style={{ color: accent, background: `${accent}22` }}>
+              {channel.category}
+            </span>
+          )}
           {[
             linkTypeLabel(channel.linkType),
-            channel.category || null,
             `${isGroup ? '멤버' : '회원'} ${formatNumber(channel.memberCount) || '-'}`,
             !isPrivate && !isGroup && summary?.medianViews7d != null
               ? `조회 ${formatNumber(summary.medianViews7d)}`

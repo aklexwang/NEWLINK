@@ -26,3 +26,19 @@ export function feedGroupLabel(categories: string[]): string {
   if (!names.length) return '';
   return names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}`;
 }
+
+/** 큰 분류별 카드 색 (검색 결과 카드 구분용) */
+export const FEED_GROUP_COLORS: Record<string, string> = {
+  money: '#f5b301',
+  trade: '#ff8a3d',
+  info: '#2aabee',
+  fun: '#a970ff',
+  community: '#22c55e',
+  adult: '#ff4d6d',
+};
+
+/** 카테고리 → 큰 분류 색 (모르는 카테고리는 회색) */
+export function categoryGroupColor(category: string | null | undefined): string {
+  const g = FEED_GROUPS.find((x) => x.categories.includes(category ?? ''));
+  return g ? FEED_GROUP_COLORS[g.id] : '#8b93a7';
+}
