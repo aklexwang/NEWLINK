@@ -69,9 +69,26 @@ export class PostSearchService {
     private readonly logs: Repository<PostSearchLog>,
   ) {}
 
+  /** 글자 조각 색인이 만들어졌는지 (어드민 확인용) */
+  async indexStatus(): Promise<{ posts: boolean; groups: boolean }> {
+    try {
+      const rows = (await this.channels.query(
+        "SELECT indexname FROM pg_indexes WHERE indexname IN ('idx_channel_posts_search_trgm','idx_group_messages_text_trgm')",
+      )) as { indexname: string }[];
+      const names = new Set(rows.map((r) => r.indexname));
+      return {
+        posts: names.has('idx_channel_posts_search_trgm'),
+        groups: names.has('idx_group_messages_text_trgm'),
+      };
+    } catch {
+      return { posts: false, groups: false };
+    }
+  }
+
   async search(
     rawQuery: string,
     before?: string | null,
+    opts: { log?: boolean } = {},
   ): Promise<PostSearchResult> {
     const q = normalizePostQuery(rawQuery);
     const beforeDate =
@@ -151,7 +168,7 @@ export class PostSearchService {
     if (this.cache.size >= CACHE_MAX) this.cache.clear();
     this.cache.set(key, { at: Date.now(), value });
     // 첫 페이지만 기록 (인사이트)
-    if (!beforeDate)
+    if (!beforeDate && opts.log !== false)
       void this.logs
         .insert({
           query: q.slice(0, 100),
@@ -209,8 +226,10 @@ export class PostSearchService {
       order: { createdAt: 'DESC' },
       take: 30,
     });
+    const index = await this.indexStatus();
     return {
       days: n,
+      index,
       total: totals?.total ?? 0,
       today: totals?.today ?? 0,
       avgMs: totals?.avg_ms ?? 0,

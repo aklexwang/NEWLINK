@@ -59,6 +59,13 @@ export class AdminSearchController {
     return this.postSearch.insights(Number(days) || 7);
   }
 
+  /** 어드민이 글 검색을 직접 시험 (기록 안 남김) */
+  @Get('post-test')
+  async postTest(@Query('q') q?: string) {
+    if (!this.postSearch) return null;
+    return this.postSearch.search(q ?? '', null, { log: false });
+  }
+
   @Get('insights')
   getInsights(@Query('range') range?: string) {
     return this.insights.getInsights(parseAnalyticsRange(range));
