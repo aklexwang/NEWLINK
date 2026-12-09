@@ -1,0 +1,191 @@
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Brackets, Repository } from 'typeorm';
+import { Channel, ChannelStatus } from '../channels/channel.entity';
+import { AppSetting } from '../ads/app-setting.entity';
+import { ChannelCollectorService } from './channel-collector.service';
+import {
+  MEMBER_PAGE_REASON,
+  describeAdminMemberVisibility,
+} from './public-list-visibility.logic';
+
+/** 지운 방 기록 (되살릴 때 참고용: 제목·링크·카테고리). 최근 3000건 */
+const LOG_KEY = 'rooms.deletedLog';
+const LOG_MAX = 3000;
+/** 자동 삭제: 초대 만료가 이만큼 계속된 방만 (중간에 링크가 살아나면 만료 표시가 지워짐) */
+const INVITE_DEAD_MIN_MS = 2 * 24 * 60 * 60 * 1000;
+const PER_RUN = 300;
+const RECHECK_GAP_MS = 2_000;
+
+type DeletedEntry = {
+  at: string;
+  title: string;
+  link: string;
+  category: string;
+  reason: string;
+  memberCount: number | null;
+};
+
+/**
+ * 들어갈 수 없는 방 정리 (사장님 지시 2026-12-09):
+ * - 초대 만료: 초대링크가 만료돼 회원에게 숨겨진 방
+ * - 채널·그룹 아님: 방이 삭제됐거나 @주소를 바꿔 그 주소에 아무것도 없는 방
+ * 매일 새벽 5시 20분에 지운다. 단, 광고 중인 방·운영자 인증된 방은 지우지 않는다.
+ * 자동 삭제는 안전하게: 초대 만료는 2일 넘게 계속된 것만, 주소 사라짐은 지우기 직전에 t.me 를 한 번 더 확인.
+ */
+@Injectable()
+export class DeadRoomCleanupService {
+  private readonly logger = new Logger(DeadRoomCleanupService.name);
+  private running = false;
+
+  constructor(
+    @InjectRepository(Channel)
+    private readonly channels: Repository<Channel>,
+    private readonly collector: ChannelCollectorService,
+    @Optional()
+    @InjectRepository(AppSetting)
+    private readonly settings?: Repository<AppSetting>,
+  ) {}
+
+  @Cron('20 5 * * *', { timeZone: 'Asia/Seoul' })
+  async nightly(): Promise<void> {
+    await this.purge({ manual: false }).catch((e: unknown) =>
+      this.logger.warn(
+        `죽은 방 정리 실패: ${e instanceof Error ? e.message : String(e)}`,
+      ),
+    );
+  }
+
+  /** 지울 후보 (회원에게 숨겨진 방 중 이유가 초대 만료 / 채널·그룹 아님) */
+  async candidates(): Promise<
+    { channel: Channel; reason: string; skip: string | null }[]
+  > {
+    const rows = await this.channels
+      .createQueryBuilder('c')
+      .where('c.status = :st', { st: ChannelStatus.ACTIVE })
+      .andWhere(
+        new Brackets((w) =>
+          w
+            .where("c.collect_status IN ('invalid', 'invite_expired')")
+            .orWhere('c.invite_dead_at IS NOT NULL'),
+        ),
+      )
+      .getMany();
+    const out: { channel: Channel; reason: string; skip: string | null }[] = [];
+    const now = Date.now();
+    for (const c of rows) {
+      const vis = describeAdminMemberVisibility(c);
+      if (vis.visible) continue;
+      if (
+        vis.reasonKey !== MEMBER_PAGE_REASON.inviteExpired &&
+        vis.reasonKey !== MEMBER_PAGE_REASON.notChannel
+      )
+        continue;
+      const promoted =
+        c.isPromoted &&
+        (!c.promotedUntil || new Date(c.promotedUntil).getTime() > now);
+      const skip = promoted ? '광고 중' : c.isVerified ? '운영자 인증' : null;
+      out.push({ channel: c, reason: vis.reasonKey, skip });
+    }
+    return out;
+  }
+
+  /**
+   * manual: 어드민에서 사장님이 바로 지우라고 한 경우 (후보 전부, 다시 확인 없이)
+   * 자동: 초대 만료 2일 이상 + 주소 사라짐은 t.me 다시 확인 후
+   */
+  async purge(opts: { manual: boolean; dryRun?: boolean }) {
+    if (this.running)
+      return { running: true, deleted: 0, skipped: 0, items: [] };
+    this.running = true;
+    try {
+      const list = await this.candidates();
+      const now = Date.now();
+      const deleted: DeletedEntry[] = [];
+      const skipped: { title: string; link: string; why: string }[] = [];
+      for (const { channel: c, reason, skip } of list) {
+        if (deleted.length >= PER_RUN) break;
+        if (skip) {
+          skipped.push({ title: c.title, link: c.link, why: skip });
+          continue;
+        }
+        if (!opts.manual) {
+          if (reason === MEMBER_PAGE_REASON.inviteExpired) {
+            const deadAt = c.inviteDeadAt
+              ? new Date(c.inviteDeadAt).getTime()
+              : now;
+            if (now - deadAt < INVITE_DEAD_MIN_MS) continue;
+          } else {
+            const gone = await this.collector.isAccountPageGone(c.link);
+            await new Promise((r) => setTimeout(r, RECHECK_GAP_MS));
+            if (gone !== true) continue;
+          }
+        }
+        deleted.push({
+          at: new Date().toISOString(),
+          title: c.title,
+          link: c.link,
+          category: c.category,
+          reason,
+          memberCount: c.memberCount ?? null,
+        });
+        if (!opts.dryRun) {
+          try {
+            await this.channels.remove(c);
+          } catch (e) {
+            deleted.pop();
+            skipped.push({
+              title: c.title,
+              link: c.link,
+              why: `삭제 실패: ${e instanceof Error ? e.message : String(e)}`.slice(
+                0,
+                120,
+              ),
+            });
+          }
+        }
+      }
+      if (!opts.dryRun && deleted.length) {
+        await this.appendLog(deleted);
+        this.logger.log(
+          `들어갈 수 없는 방 ${deleted.length}개 삭제 (${opts.manual ? '어드민' : '자동'})`,
+        );
+      }
+      return {
+        running: false,
+        deleted: deleted.length,
+        skipped: skipped.length,
+        byReason: deleted.reduce<Record<string, number>>((m, d) => {
+          m[d.reason] = (m[d.reason] ?? 0) + 1;
+          return m;
+        }, {}),
+        items: deleted.slice(0, 50),
+        skippedItems: skipped.slice(0, 50),
+      };
+    } finally {
+      this.running = false;
+    }
+  }
+
+  async deletedLog(): Promise<DeletedEntry[]> {
+    const row = await this.settings
+      ?.findOne({ where: { key: LOG_KEY } })
+      .catch(() => null);
+    try {
+      const v: unknown = row?.value ? JSON.parse(row.value) : [];
+      return Array.isArray(v) ? (v as DeletedEntry[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private async appendLog(entries: DeletedEntry[]) {
+    if (!this.settings) return;
+    const prev = await this.deletedLog();
+    const next = [...entries, ...prev].slice(0, LOG_MAX);
+    await this.settings
+      .save({ key: LOG_KEY, value: JSON.stringify(next) })
+      .catch(() => undefined);
+  }
+}

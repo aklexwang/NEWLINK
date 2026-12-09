@@ -14,6 +14,7 @@ import {
 import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { AdminStatsService } from './admin-stats.service';
+import { DeadRoomCleanupService } from '../stats/dead-room-cleanup.service';
 import { parseAdminStatsRunMode } from './admin-stats.logic';
 
 @Controller('admin/stats')
@@ -22,7 +23,23 @@ export class AdminStatsController {
   constructor(
     private readonly adminStats: AdminStatsService,
     @Optional() private readonly mtproto?: MtprotoCollectorService,
+    @Optional() private readonly deadRooms?: DeadRoomCleanupService,
   ) {}
+
+  /** 들어갈 수 없는 방(초대 만료·주소 사라짐) 지우기 — 주 관리자만. dryRun=1 이면 개수만 */
+  @Post('purge-dead-rooms')
+  @UseGuards(AdminOwnerGuard)
+  purgeDeadRooms(@Query('dryRun') dryRun?: string) {
+    if (!this.deadRooms) return { deleted: 0 };
+    return this.deadRooms.purge({ manual: true, dryRun: dryRun === '1' });
+  }
+
+  /** 지운 방 기록 (최근 3000건) — 주 관리자만 */
+  @Get('deleted-rooms')
+  @UseGuards(AdminOwnerGuard)
+  async deletedRooms() {
+    return { items: (await this.deadRooms?.deletedLog()) ?? [] };
+  }
 
   /** 수집 계정이 누구인지(이름·@아이디·번호 끝 4자리·프리미엄) — 주 관리자만 */
   @Get('accounts')

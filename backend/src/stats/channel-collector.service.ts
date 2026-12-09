@@ -1854,6 +1854,20 @@ export class ChannelCollectorService {
    * 초대링크가 살아 있는지 t.me 공개 페이지로만 가볍게 확인 (수집 계정·MTProto 를 쓰지 않는다).
    * 죽었으면 표시, 살아났으면 표시를 지운다.
    */
+  /**
+   * 공개 주소(t.me/아이디) 방이 사라졌는지 다시 확인 (죽은 방 정리용).
+   * true = 그 주소에 채널·그룹이 없음(삭제·주소 변경·개인 계정·봇), false = 살아 있음, null = 확인 못 함
+   */
+  async isAccountPageGone(link: string): Promise<boolean | null> {
+    const m = /t\.me\/(?:s\/)?([A-Za-z0-9_]{4,})\/?$/i.exec(link.trim());
+    if (!m || /^joinchat$/i.test(m[1])) return null;
+    const page = await this.fetchHtml(`https://t.me/${m[1]}`, { light: true });
+    if (!page.html || page.status >= 500) return null;
+    if (isPrivateChannelHtml(page.html)) return false;
+    const classified = classifyTelegramAccountHtml(page.html);
+    return classified.kind === 'invalid';
+  }
+
   async checkInviteAlive(
     channel: Channel,
   ): Promise<'alive' | 'dead' | 'unknown'> {
