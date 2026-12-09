@@ -261,11 +261,14 @@ export function ChannelCard({
             trackTelegramOpen(channel.id);
           }}
           aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램에서 보기`}
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold text-white active:scale-95 ${
-            linkDead ? 'bg-nl-card text-nl-muted ring-1 ring-nl-line' : 'bg-[#2AABEE]'
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] ring-1 active:scale-95 ${
+            linkDead ? 'bg-nl-card text-nl-muted ring-nl-line' : 'bg-[#2AABEE] text-white ring-[#2AABEE]'
           }`}
         >
-          텔레그램에서 보기
+          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
+            <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
+          </svg>
+          <span className="font-semibold">텔레그램 보기</span>
         </button>
       </div>
 
