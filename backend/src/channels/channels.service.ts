@@ -908,12 +908,15 @@ export class ChannelsService implements OnModuleInit {
       .addOrderBy('c.memberCount', 'DESC')
       .limit(JOIN_CANDIDATE_SCAN_MAX)
       .getMany();
-    // 이미 요청함/승인된 방(같은 방의 다른 링크를 후보에서 빼려고 이름·회원 수만)
+    // 이미 요청함/승인된 방 + 이미 텔레링크에 올라와 수집되는 공개(@아이디) 방
+    // (같은 방의 초대 링크를 후보에서 빼려고 이름·회원 수만 비교, 사장님 요청 12/10)
     const taken = await this.channelRepository
       .createQueryBuilder('c')
       .select(['c.id', 'c.title', 'c.memberCount'])
       .where(
-        '(c.joinRequestedAt IS NOT NULL OR c.telegramAccessHash IS NOT NULL)',
+        `(c.joinRequestedAt IS NOT NULL OR c.telegramAccessHash IS NOT NULL
+          OR (c.status = 'active' AND c.firstObservedAt IS NOT NULL
+              AND c.link NOT LIKE '%/+%' AND c.link NOT LIKE '%/joinchat/%'))`,
       )
       .andWhere(notDead)
       .getMany();
