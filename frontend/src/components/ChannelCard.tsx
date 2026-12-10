@@ -7,16 +7,9 @@ import type { ChannelSummary } from '../api/stats';
 import type { Channel } from '../types/channel';
 import { extractTelegramUsername, getChannelAvatarSources } from '../utils/channelAvatar';
 import { channelDetailPath, isInviteLink } from '../utils/channelDetailPath';
-import {
-  dataReliability,
-  extractContacts,
-  formatKoDate,
-  formatSince,
-} from '../utils/channelSummary';
+import { extractContacts } from '../utils/channelSummary';
 import { categoryGroupColor } from '../utils/feedGroups';
-import { formatPercent } from '../utils/formatCount';
 import { formatMemberNumber, formatNumber } from '../utils/memberDisplay';
-import { GradeBadge } from './GradeBadge';
 import { InitialAvatar } from './InitialAvatar';
 import { isBlankAvatarImage } from '../utils/avatarFallback';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -37,20 +30,17 @@ interface ChannelCardProps {
   removeMode?: boolean;
 }
 
-function InfoCell({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-[11px] text-nl-muted">{label}</p>
-      <p className={`mt-0.5 truncate text-[13px] font-semibold text-tg-text ${mono ? 'font-mono tracking-tight' : ''}`}>
-        {value}
-      </p>
-    </div>
-  );
+/** 개설일: 2026.10 처럼 연·월만 */
+function formatYearMonth(value: string | null | undefined): string {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
 /**
  * 검색·즐겨찾기 목록 카드.
- * 한 줄 요약(구분·카테고리·회원·순위) + 연락처 + [자세히]로 펼치는 정보 + 즐겨찾기·바로가기.
+ * 모든 방 같은 모양: 제목·@아이디·구분·카테고리 / 회원·개설일·최근 7일 게시글 / 공식아이디·텔레그램 보기.
  * 소개글 전체는 보여주지 않는다(상세 화면에서 본다).
  */
 export function ChannelCard({
@@ -63,7 +53,6 @@ export function ChannelCard({
 }: ChannelCardProps) {
   const navigate = useNavigate();
   const { webApp, isLocalBrowser } = useTelegram();
-  const [open, setOpen] = useState(false);
   const path = channelDetailPath(channel);
   const promoted = channel.isPromoted;
   // 등록 때 승인한 사진이 없어도 텔레그램 프로필 사진(프록시 → userpic)을 차례로 시도한다
@@ -88,7 +77,6 @@ export function ChannelCard({
     [channel.description, handle],
   );
   const members = formatMemberNumber(channel.memberCount);
-  const createdOn = formatKoDate(channel.createdOn);
   const isGroup = channel.linkType === 'group';
   // @아이디가 없는 초대 링크 방: 텔레그램이 바깥에 글을 보여 주지 않는다
   const isInviteOnly =
@@ -162,18 +150,24 @@ export function ChannelCard({
                   <VerifiedBadge size="sm" />
                 </span>
               )}
-              <span className="ml-1.5 inline-flex align-[-2px]">
-                <GradeBadge
-                  grade={summary?.grade ?? null}
-                  size="sm"
-                  channelId={channel.id}
-                  linkType={channel.linkType}
-                  score={summary?.score ?? null}
-                  observedDays={summary?.observedDays ?? null}
-                />
-              </span>
             </p>
-            {handle && <p className="truncate text-[12px] text-nl-muted">@{handle}</p>}
+            {/* @아이디 · 채널/그룹 · 카테고리 (비공개 방은 🔒 비공개) */}
+            <p className="mt-0.5 truncate text-[12.5px] text-nl-muted">
+              {handle ? `@${handle}` : '🔒 비공개'} · {isGroup ? '그룹' : '채널'}
+              {channel.category && (
+                <>
+                  {' · '}
+                  <span className="font-semibold" style={{ color: accent }}>
+                    {channel.category}
+                  </span>
+                </>
+              )}
+              {promoted && (
+                <span className="ml-1.5 rounded-md bg-tg-open-bg px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-tg-link">
+                  AD
+                </span>
+              )}
+            </p>
           </div>
         </div>
 
@@ -204,53 +198,39 @@ export function ChannelCard({
         </div>
       </div>
 
-      {/* 한 줄 요약: 구분 · 카테고리 · 회원 · (공개 채널이면 조회·조회율) · 순위 */}
-      <div className="flex items-center gap-2 px-4 pb-3">
-        <p className="min-w-0 flex-1 truncate text-[12.5px] text-nl-muted">
-          {channel.category && (
-            <span className="mr-1.5 rounded-md px-1.5 py-0.5 text-[11.5px] font-bold" style={{ color: accent, background: `${accent}22` }}>
-              {channel.category}
-            </span>
-          )}
-          {[
-            !isPrivate && !isGroup && summary?.medianViews7d != null
-              ? `조회 ${formatNumber(summary.medianViews7d)}`
-              : null,
-            !isPrivate && !isGroup && summary?.viewRate != null ? `조회율 ${formatPercent(summary.viewRate)}` : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          {promoted && (
-            <span className="ml-1.5 rounded-md bg-tg-open-bg px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-tg-link">
-              AD
-            </span>
-          )}
-        </p>
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-nl-accent"
-        >
-          {open ? '접기' : '자세히'}
-          <span className={`inline-block transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden>
-            ▾
-          </span>
-        </button>
+      {/* 숫자 줄: 모든 방이 같은 자리에 같은 항목 (회원 · 개설일 · 최근 7일 게시글) */}
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 pb-3 text-[12.5px]">
+        <span>
+          <span className="text-nl-muted">{isGroup ? '멤버' : '회원'}</span>{' '}
+          <b className="text-tg-text">{members ? `${members}명` : '-'}</b>
+        </span>
+        <span>
+          <span className="text-nl-muted">개설일</span>{' '}
+          <b className="text-tg-text">{formatYearMonth(channel.createdOn)}</b>
+        </span>
+        <span>
+          <span className="text-nl-muted">최근 7일 게시글</span>{' '}
+          <b className="text-tg-text">
+            {isPrivate || (summary?.posts7d ?? channel.posts7d) == null
+              ? '-'
+              : `${formatNumber(summary?.posts7d ?? channel.posts7d ?? 0)}개`}
+          </b>
+        </span>
       </div>
-      <div className="-mt-1 flex items-center gap-2 px-4 pb-3.5">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-[12px]">
+
+      {/* 공식아이디 (소개글의 연락처) · 텔레그램 보기 */}
+      <div className="flex items-center gap-2 border-t border-nl-line/60 px-4 py-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
+          {contacts.length > 0 && <span className="text-nl-muted">공식아이디</span>}
           {contacts.map((contact) => (
             <button
               key={contact.handle}
               type="button"
               onClick={(event) => openHandle(event, contact.handle)}
               onKeyDown={stop}
-              className="inline-flex max-w-full items-center gap-1 rounded-full bg-nl-card px-2.5 py-1 text-tg-link ring-1 ring-nl-line"
+              className="truncate font-semibold text-tg-link"
             >
-              <span aria-hidden>💬</span>
-              {contact.label && <span className="text-nl-muted">{contact.label}</span>}
-              <span className="truncate font-semibold">@{contact.handle}</span>
+              @{contact.handle}
             </button>
           ))}
         </div>
@@ -268,38 +248,9 @@ export function ChannelCard({
           <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
             <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
           </svg>
-          <span className="font-semibold">텔레그램 보기</span>
+          <span className="font-semibold">{linkDead ? '링크 만료' : '텔레그램 보기'}</span>
         </button>
       </div>
-
-      {open && (
-        <div className="border-t border-nl-line bg-nl-bg/60 p-4">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <InfoCell label="구분" value={isGroup ? '그룹' : '채널'} />
-            <InfoCell
-              label="아이디"
-              value={handle ? `@${handle}` : isInviteOnly ? '🔒 비공개 초대방' : '-'}
-              mono={Boolean(handle)}
-            />
-            <InfoCell label="개설일" value={createdOn ?? '-'} />
-            <InfoCell label="처음 관측" value={formatSince(channel.firstObservedAt) ?? '-'} />
-            <InfoCell label="마지막 갱신" value={formatKoDate(channel.lastCollectedAt) ?? '-'} />
-            <InfoCell label="데이터 신뢰도" value={dataReliability(channel.observedDays)} />
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-nl-card px-3 py-2.5 text-center ring-1 ring-nl-line">
-              <p className="text-[11px] text-nl-muted">{isGroup ? '멤버' : '회원'}</p>
-              <p className="mt-0.5 text-[18px] font-bold tabular-nums text-tg-text">{members ?? '-'}</p>
-            </div>
-            <div className="rounded-xl bg-nl-card px-3 py-2.5 text-center ring-1 ring-nl-line">
-              <p className="text-[11px] text-nl-muted">{isGroup ? '최근 7일 대화' : '최근 7일 게시글'}</p>
-              <p className="mt-0.5 text-[18px] font-bold tabular-nums text-tg-text">
-                {formatNumber(channel.posts7d ?? null) || '-'}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
     </article>
   );
 }
