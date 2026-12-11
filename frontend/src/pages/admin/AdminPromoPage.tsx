@@ -78,6 +78,11 @@ function AdminPromoPageInner() {
   const [busy, setBusy] = useState<string | null>(null);
   const [newText, setNewText] = useState('');
   const [newStyle, setNewStyle] = useState<PromoImageStyle>('bright');
+  /** 문구 고치기(카드 안에서 여러 줄로) · 삭제 한 번 더 확인 · 금지 방 켜기 한 번 더 확인 (팝업은 한 줄이라 줄바꿈이 사라짐) */
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const [deleteAsk, setDeleteAsk] = useState<string | null>(null);
+  const [forbidAsk, setForbidAsk] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'on' | 'off' | 'forbidden'>('all');
 
   const load = useCallback(async () => {
@@ -464,7 +469,38 @@ function AdminPromoPageInner() {
                 <PromoMedia src={resolveMediaUrl(c.imageUrl)} />
               )}
               <div className="space-y-2 p-3">
-                <p className="line-clamp-6 whitespace-pre-line text-[13px]">{c.text}</p>
+                {editId === c.id ? (
+                  <div className="space-y-2">
+                    <textarea
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      rows={14}
+                      className="w-full rounded-xl border border-border bg-card px-3 py-2 text-[13px] leading-relaxed"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        className={`${btnPrimary} h-8 px-3 text-xs`}
+                        disabled={busy != null || editText.trim().length < 10}
+                        onClick={() =>
+                          void run('c', async () => {
+                            await updatePromoCreative(c.id, { text: editText.trim(), imageUrl: c.imageUrl, enabled: c.enabled });
+                            setEditId(null);
+                            return '문구를 고쳤어요.';
+                          })
+                        }
+                      >
+                        저장
+                      </button>
+                      <button type="button" className={`${btnGhost} h-8 px-3 text-xs`} onClick={() => setEditId(null)}>
+                        취소
+                      </button>
+                      <span className="ml-auto self-center text-[11px] text-muted-foreground">{editText.trim().length}자</span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-line text-[13px]">{c.text}</p>
+                )}
                 <p className="text-[11px] text-muted-foreground">
                   {c.source === 'ai' ? 'AI' : c.source === 'template' ? '기본' : '직접'} · 보낸 횟수 {c.sentCount} · 마지막{' '}
                   {fmtTime(c.lastSentAt)}
@@ -493,31 +529,26 @@ function AdminPromoPageInner() {
                     className={`${btnGhost} h-8 px-3 text-xs`}
                     disabled={busy != null}
                     onClick={() => {
-                      const next = window.prompt('문구 고치기', c.text);
-                      if (next && next.trim() !== c.text) {
-                        void run(
-                          'c',
-                          async () =>
-                            void (await updatePromoCreative(c.id, {
-                              text: next.trim(),
-                              imageUrl: c.imageUrl,
-                              enabled: c.enabled,
-                            })),
-                        );
-                      }
+                      setEditId(c.id);
+                      setEditText(c.text);
                     }}
                   >
                     문구 고치기
                   </button>
                   <button
                     type="button"
-                    className={`${btnGhost} h-8 px-3 text-xs text-red-600`}
+                    className={`${btnGhost} h-8 px-3 text-xs ${deleteAsk === c.id ? 'bg-red-600 text-white hover:bg-red-700' : 'text-red-600'}`}
                     disabled={busy != null}
                     onClick={() => {
-                      if (window.confirm('이 홍보 글을 지울까요?')) void run('c', async () => void (await deletePromoCreative(c.id)));
+                      if (deleteAsk !== c.id) {
+                        setDeleteAsk(c.id);
+                        return;
+                      }
+                      setDeleteAsk(null);
+                      void run('c', async () => (await deletePromoCreative(c.id), '홍보 글을 지웠어요.'));
                     }}
                   >
-                    삭제
+                    {deleteAsk === c.id ? '정말 삭제' : '삭제'}
                   </button>
                 </div>
               </div>
@@ -819,8 +850,12 @@ function AdminPromoPageInner() {
                       type="button"
                       disabled={busy != null}
                       onClick={() => {
-                        if (!t.enabled && t.ruleForbidden && !window.confirm('소개글에 홍보 금지로 보이는 문구가 있어요. 그래도 켤까요?'))
+                        if (!t.enabled && t.ruleForbidden && forbidAsk !== t.id) {
+                          setForbidAsk(t.id);
+                          setMessage('소개글에 홍보 금지로 보이는 문구가 있어요. 그래도 켜려면 [켜기]를 한 번 더 누르세요.');
                           return;
+                        }
+                        setForbidAsk(null);
                         void run(
                           't',
                           async () =>
