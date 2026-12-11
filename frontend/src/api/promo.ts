@@ -14,8 +14,22 @@ export type PromoSettings = {
   link: string;
 };
 
+export type PromoAccountStatus = {
+  slot: number;
+  configured: boolean;
+  account: { name: string; username: string | null; premium: boolean } | null;
+  accountError: string | null;
+  todaySent: number;
+  targetTotal: number;
+  targetOn: number;
+  pausedUntil: string | null;
+  pauseReason: string | null;
+};
+
 export type PromoStatus = {
   configured: boolean;
+  /** 홍보 계정 1·2번 */
+  accounts?: PromoAccountStatus[];
   account: { name: string; username: string | null; premium: boolean } | null;
   accountError: string | null;
   settings: PromoSettings;
@@ -27,11 +41,16 @@ export type PromoStatus = {
   targetOn: number;
   creativeOn: number;
   lastPostedAt: string | null;
-  limits: { roomDailyCap: number; roomMinGapMin: number; dailyMaxLimit: number };
+  limits: {
+    roomDailyCap: number;
+    roomMinGapMin: number;
+    dailyMaxLimit: number;
+  };
 };
 
 export type PromoTarget = {
   id: string;
+  account?: number;
   peerType: string;
   title: string;
   username: string | null;
@@ -70,6 +89,7 @@ export type PromoLog = {
   ok: boolean;
   error: string | null;
   kind: string;
+  account?: number;
 };
 
 const h = () => ({ headers: getAdminAuthHeaders() });
@@ -77,16 +97,14 @@ const h = () => ({ headers: getAdminAuthHeaders() });
 export async function getPromoStatus() {
   return (await apiClient.get<PromoStatus>('/admin/promo/status', h())).data;
 }
-export async function updatePromoSettings(patch: Partial<PromoSettings>) {
+export async function updatePromoSettings(patch: Partial<PromoSettings> & { account?: number }) {
   return (await apiClient.patch<PromoSettings>('/admin/promo/settings', patch, h())).data;
 }
 export async function getPromoTargets() {
   return (await apiClient.get<PromoTarget[]>('/admin/promo/targets', h())).data;
 }
-export async function syncPromoTargets() {
-  return (
-    await apiClient.post<{ groups: number; added: number; gone: number }>('/admin/promo/targets/sync', {}, h())
-  ).data;
+export async function syncPromoTargets(account?: number) {
+  return (await apiClient.post<{ groups: number; added: number; gone: number }>('/admin/promo/targets/sync', { account }, h())).data;
 }
 export async function updatePromoTarget(
   id: string,
@@ -111,11 +129,11 @@ export async function deletePromoCreative(id: string) {
 }
 export async function suggestPromoCopies(count = 5) {
   return (
-    await apiClient.post<{ source: 'ai' | 'template'; copies: string[]; stats: { rooms: number; categories: number; link: string } }>(
-      '/admin/promo/creatives/suggest',
-      { count },
-      h(),
-    )
+    await apiClient.post<{
+      source: 'ai' | 'template';
+      copies: string[];
+      stats: { rooms: number; categories: number; link: string };
+    }>('/admin/promo/creatives/suggest', { count }, h())
   ).data;
 }
 export async function uploadPromoImage(blob: Blob): Promise<string> {
@@ -130,27 +148,58 @@ export async function uploadPromoImage(blob: Blob): Promise<string> {
   });
   return data.imageUrl;
 }
-export async function promoSendNow() {
-  return (await apiClient.post<{ sent: boolean; reason?: string; target?: string }>('/admin/promo/send-now', {}, h())).data;
+export async function promoSendNow(account?: number) {
+  return (
+    await apiClient.post<{
+      sent: boolean;
+      reason?: string;
+      target?: string;
+      account?: number;
+    }>('/admin/promo/send-now', { account }, h())
+  ).data;
 }
 export async function getPromoLogs(limit = 50) {
   return (await apiClient.get<PromoLog[]>(`/admin/promo/logs?limit=${limit}`, h())).data;
 }
 
 export type PromoJoinStatus = {
-  settings: { enabled: boolean; daily: number; pausedUntil: string | null; pauseReason: string | null };
+  settings: {
+    enabled: boolean;
+    daily: number;
+    pausedUntil: string | null;
+    pauseReason: string | null;
+  };
   today: number;
   totals: { joined: number; requested: number; failed: number };
   candidatesLeft: number;
-  recent: { title: string; username: string; status: string; error: string | null; attemptedAt: string }[];
+  accounts?: {
+    slot: number;
+    today: number;
+    joined: number;
+    pausedUntil: string | null;
+    pauseReason: string | null;
+  }[];
+  recent: {
+    account?: number;
+    title: string;
+    username: string;
+    status: string;
+    error: string | null;
+    attemptedAt: string;
+  }[];
 };
 
 export async function getPromoJoin(): Promise<PromoJoinStatus> {
   return (await apiClient.get('/admin/promo/join', h())).data;
 }
-export async function updatePromoJoin(patch: { enabled?: boolean; daily?: number; resume?: boolean }): Promise<PromoJoinStatus> {
+export async function updatePromoJoin(patch: {
+  enabled?: boolean;
+  daily?: number;
+  resume?: boolean;
+  account?: number;
+}): Promise<PromoJoinStatus> {
   return (await apiClient.patch('/admin/promo/join', patch, h())).data;
 }
-export async function promoJoinNow(): Promise<{ ok: boolean; message: string }> {
-  return (await apiClient.post('/admin/promo/join/now', {}, h())).data;
+export async function promoJoinNow(account?: number): Promise<{ ok: boolean; message: string }> {
+  return (await apiClient.post('/admin/promo/join/now', { account }, h())).data;
 }

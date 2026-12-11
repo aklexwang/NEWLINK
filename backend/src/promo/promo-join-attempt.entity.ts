@@ -9,6 +9,10 @@ export class PromoJoinAttempt {
   @PrimaryColumn({ name: 'channel_id', type: 'varchar', length: 36 })
   channelId: string;
 
+  /** 어느 홍보 계정(1·2)의 것인지 */
+  @Column({ type: 'integer', default: 1 })
+  account: number;
+
   @Column({ type: 'varchar', length: 64 })
   username: string;
 

@@ -19,10 +19,19 @@ import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { PromoJoinService } from './promo-join.service';
 import { PromoService, PromoSettings } from './promo.service';
+import { PromoAccount, PROMO_ACCOUNTS } from './promo-telegram.service';
 
 const IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 /** 어드민 · 홍보 자동화 */
+/** 화면에서 온 계정 번호(1·2)만 받는다. 그 밖은 "계정 지정 없음" */
+function toAccount(v: unknown): PromoAccount | undefined {
+  const n = Number(v);
+  return PROMO_ACCOUNTS.includes(n as PromoAccount)
+    ? (n as PromoAccount)
+    : undefined;
+}
+
 @Controller('admin/promo')
 // 홍보 자동화는 주 관리자(사장님)만 (12/5: 하위 어드민은 보지도 바꾸지도 못하게)
 @UseGuards(TelegramAuthGuard, TelegramAdminGuard, AdminOwnerGuard)
@@ -40,15 +49,21 @@ export class PromoController {
 
   @Patch('join')
   joinSettings(
-    @Body() body: { enabled?: boolean; daily?: number; resume?: boolean },
+    @Body()
+    body: {
+      enabled?: boolean;
+      daily?: number;
+      resume?: boolean;
+      account?: number;
+    },
   ) {
     return this.joins.updateSettings(body ?? {});
   }
 
   /** 지금 1곳 가입 (하루 한도·멈춤은 지킨다) */
   @Post('join/now')
-  joinNow() {
-    return this.joins.joinNext();
+  joinNow(@Body() body?: { account?: number }) {
+    return this.joins.joinNext(toAccount(body?.account));
   }
 
   @Get('status')
@@ -57,7 +72,7 @@ export class PromoController {
   }
 
   @Patch('settings')
-  settings(@Body() body: Partial<PromoSettings>) {
+  settings(@Body() body: Partial<PromoSettings> & { account?: number }) {
     return this.promo.updateSettings(body ?? {});
   }
 
@@ -67,8 +82,8 @@ export class PromoController {
   }
 
   @Post('targets/sync')
-  sync() {
-    return this.promo.syncTargets();
+  sync(@Body() body?: { account?: number }) {
+    return this.promo.syncTargets(toAccount(body?.account));
   }
 
   @Patch('targets/:id')
@@ -163,8 +178,8 @@ export class PromoController {
   }
 
   @Post('send-now')
-  sendNow() {
-    return this.promo.sendNext('manual');
+  sendNow(@Body() body?: { account?: number }) {
+    return this.promo.sendNext('manual', toAccount(body?.account));
   }
 
   @Get('logs')

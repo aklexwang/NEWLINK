@@ -51,14 +51,34 @@ function repo(rows: any[] = []) {
   };
 }
 
-function setup(sendImpl: () => Promise<void>) {
+function setup(
+  sendImpl: (...args: any[]) => Promise<void>,
+  accounts: number[] = [1],
+) {
   const targets = repo([
     {
       id: 't1',
+      account: 1,
       peerType: 'channel',
       peerId: '1',
       accessHash: '9',
       title: '홍보방A',
+      enabled: true,
+      status: 'ok',
+      dailyLimit: 1,
+      minGapMinutes: 180,
+      lastPostedAt: null,
+      nextAllowedAt: null,
+      textOnly: false,
+      lastCreativeId: null,
+    },
+    {
+      id: 't2',
+      account: 2,
+      peerType: 'channel',
+      peerId: '2',
+      accessHash: '8',
+      title: '홍보방B',
       enabled: true,
       status: 'ok',
       dailyLimit: 1,
@@ -82,7 +102,8 @@ function setup(sendImpl: () => Promise<void>) {
   const logs = repo([]);
   const settings = repo([{ key: 'promo.enabled', value: '1' }]);
   const telegram = {
-    isConfigured: () => true,
+    isConfigured: (a?: number) => (a ? accounts.includes(a) : true),
+    configuredAccounts: () => accounts,
     sendPost: jest.fn(sendImpl),
     me: jest.fn(),
   };
@@ -156,7 +177,49 @@ describe('PromoService.sendNext (방별 한도·텔레그램 경고 지키기)',
   });
 });
 
+describe('홍보 계정 2개 (방을 나눠 맡음)', () => {
+  it('계정마다 자기 방에만, 자기 계정으로 보낸다', async () => {
+    const { svc, telegram, logs } = setup(async () => undefined, [1, 2]);
+    const r1 = await svc.sendNext('manual', 1);
+    const r2 = await svc.sendNext('manual', 2);
+    expect(r1).toMatchObject({ sent: true, target: '홍보방A', account: 1 });
+    expect(r2).toMatchObject({ sent: true, target: '홍보방B', account: 2 });
+    expect(telegram.sendPost.mock.calls[0][3]).toBe(1);
+    expect(telegram.sendPost.mock.calls[1][3]).toBe(2);
+    expect(logs.rows.map((l: any) => l.account)).toEqual([1, 2]);
+  });
+
+  it('2번 계정이 경고(FLOOD)를 받으면 2번만 멈추고 1번은 계속', async () => {
+    const { svc, settings } = setup(async (...args: any[]) => {
+      if (args[3] === 2) throw new Error('FLOOD_WAIT_3600');
+    }, [1, 2]);
+    expect((await svc.sendNext('manual', 2)).sent).toBe(false);
+    expect(
+      settings.rows.find((x: any) => x.key === 'promo.pausedUntil.2'),
+    ).toBeTruthy();
+    expect(
+      settings.rows.find((x: any) => x.key === 'promo.pausedUntil'),
+    ).toBeFalsy();
+    expect((await svc.sendNext('manual', 1)).sent).toBe(true);
+  });
+
+  it('계정 지정 없이 보내면 보낼 수 있는 계정이 보냄', async () => {
+    const { svc } = setup(async () => undefined, [1, 2]);
+    expect((await svc.sendNext('manual')).account).toBe(1);
+    expect((await svc.sendNext('manual')).account).toBe(2);
+    expect((await svc.sendNext('manual')).sent).toBe(false);
+  });
+});
+
 describe('홍보 계정은 수집 계정 풀과 분리', () => {
+  it('TELEGRAM_PROMO_SESSION_2 도 수집 풀에 들어가지 않는다', () => {
+    const list = parseSessionList({
+      TELEGRAM_SESSION: 'aaa',
+      TELEGRAM_PROMO_SESSION_2: 'promo2',
+    } as any);
+    expect(list).not.toContain('promo2');
+  });
+
   it('TELEGRAM_PROMO_SESSION 은 수집 풀에 들어가지 않는다', () => {
     const list = parseSessionList({
       TELEGRAM_SESSION: 'aaa',

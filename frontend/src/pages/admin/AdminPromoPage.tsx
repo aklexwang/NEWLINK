@@ -26,16 +26,10 @@ import {
 } from '../../api/promo';
 import { adminApiErrorMessage } from '../../utils/adminApiError';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
-import {
-  PROMO_IMAGE_STYLES,
-  promoHeadlines,
-  renderPromoImage,
-  type PromoImageStyle,
-} from '../../utils/promoImage';
+import { PROMO_IMAGE_STYLES, promoHeadlines, renderPromoImage, type PromoImageStyle } from '../../utils/promoImage';
 
 const card = 'rounded-[16px] bg-card p-5 shadow-[var(--hz-shadow)] md:p-6';
-const btn =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold transition disabled:opacity-40';
+const btn = 'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold transition disabled:opacity-40';
 const btnPrimary = `${btn} bg-[#229af0] text-white hover:bg-[#1683e6]`;
 const btnGhost = `${btn} border border-border bg-card hover:bg-muted`;
 
@@ -80,12 +74,7 @@ function AdminPromoPageInner() {
 
   const load = useCallback(async () => {
     try {
-      const [s, t, c, l] = await Promise.all([
-        getPromoStatus(),
-        getPromoTargets(),
-        getPromoCreatives(),
-        getPromoLogs(50),
-      ]);
+      const [s, t, c, l] = await Promise.all([getPromoStatus(), getPromoTargets(), getPromoCreatives(), getPromoLogs(50)]);
       setStatus(s);
       setTargets(t);
       setCreatives(c);
@@ -146,8 +135,8 @@ function AdminPromoPageInner() {
   return (
     <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-10 md:px-7">
       <p className="text-sm text-muted-foreground">
-        홍보 전용 텔레그램 계정이 들어가 있는 홍보방에, 방마다 정해진 횟수·간격을 지키며 TeleLink 홍보 글을 천천히 올려요.
-        텔레그램이 경고를 보내면 바로 멈춰요. 수집 계정(1~3번)과는 완전히 따로예요.
+        홍보 전용 텔레그램 계정이 들어가 있는 홍보방에, 방마다 정해진 횟수·간격을 지키며 TeleLink 홍보 글을 천천히 올려요. 텔레그램이 경고를
+        보내면 바로 멈춰요. 수집 계정(1~3번)과는 완전히 따로예요.
       </p>
       {message && (
         <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-200">
@@ -163,10 +152,10 @@ function AdminPromoPageInner() {
           <div className="space-y-3">
             <p className="text-[16px] font-bold">📱 홍보 계정이 아직 연결되지 않았어요</p>
             <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>홍보용 텔레그램 계정(4번)을 새로 만들어요. 수집용 3번 계정은 쓰지 않아요.</li>
+              <li>홍보용 텔레그램 계정을 새로 만들어요. 수집 계정(1~3번)은 쓰지 않아요.</li>
               <li>
-                PC에서 <code className="rounded bg-muted px-1">npm run telegram:login -- --promo</code> 로 로그인하면
-                세션이 <code className="rounded bg-muted px-1">TELEGRAM_PROMO_SESSION</code> 에 저장돼요.
+                PC에서 <code className="rounded bg-muted px-1">npm run telegram:login -- --promo</code> 로 로그인하면 세션이{' '}
+                <code className="rounded bg-muted px-1">TELEGRAM_PROMO_SESSION</code> 에 저장돼요.
               </li>
               <li>그 값을 Render 환경변수 TELEGRAM_PROMO_SESSION 에 넣고 다시 배포해요.</li>
               <li>홍보 계정으로 무료 홍보방들에 미리 들어가 두고, 여기서 [방 목록 가져오기]를 눌러요.</li>
@@ -175,27 +164,10 @@ function AdminPromoPageInner() {
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-[16px] font-bold">
-                  📣 {status.account?.name ?? '홍보 계정'}
-                  {status.account?.username && (
-                    <span className="text-sm font-medium text-muted-foreground">@{status.account.username}</span>
-                  )}
-                  {status.account?.premium && (
-                    <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-bold text-violet-600">프리미엄</span>
-                  )}
-                  {status.accountError && (
-                    <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-bold text-red-600">
-                      연결 오류 {status.accountError}
-                    </span>
-                  )}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  오늘 {status.todaySent} / {settings?.dailyMax}건 · 켜진 방 {status.targetOn} / {status.targetTotal} · 켜진 홍보 글{' '}
-                  {status.creativeOn}개 · 마지막 {fmtTime(status.lastPostedAt)} ·{' '}
-                  {status.activeHourNow ? '지금 활동 시간' : '지금은 쉬는 시간'}
-                </p>
-              </div>
+              <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+                오늘 전체 {status.todaySent}건 · 켜진 홍보 글 {status.creativeOn}개 · 마지막 {fmtTime(status.lastPostedAt)} ·{' '}
+                {status.activeHourNow ? '지금 활동 시간' : '지금은 쉬는 시간'}
+              </p>
               <button
                 type="button"
                 disabled={busy != null}
@@ -209,50 +181,121 @@ function AdminPromoPageInner() {
               >
                 {settings?.enabled ? '● 자동 홍보 켜짐' : '○ 자동 홍보 꺼짐'}
               </button>
-              <button
-                type="button"
-                disabled={busy != null}
-                className={btnGhost}
-                onClick={() =>
-                  void run('send', async () => {
-                    const r = await promoSendNow();
-                    return r.sent ? `"${r.target}" 에 1건 보냈어요.` : `보내지 않았어요: ${r.reason}`;
-                  })
-                }
-              >
-                지금 1건 보내기
-              </button>
             </div>
 
-            {settings?.pausedUntil && (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-red-500/10 px-4 py-3 ring-1 ring-red-500/30">
-                <p className="min-w-0 flex-1 text-sm">
-                  <b className="text-red-600">⏸ 자동 멈춤</b> · {settings.pauseReason} · {fmtTime(settings.pausedUntil)} 까지
-                </p>
-                <button
-                  type="button"
-                  className={btnGhost}
-                  disabled={busy != null}
-                  onClick={() =>
-                    void run('unpause', async () => {
-                      await updatePromoSettings({ pausedUntil: null });
-                      return '멈춤을 풀었어요.';
-                    })
-                  }
-                >
-                  멈춤 풀기
-                </button>
-              </div>
-            )}
+            <div className="grid gap-3 lg:grid-cols-2">
+              {(status.accounts ?? []).map((a) => (
+                <div key={a.slot} className="rounded-2xl p-4 ring-1 ring-border">
+                  {!a.configured ? (
+                    <div className="space-y-2">
+                      <p className="text-[15px] font-bold">📱 홍보 {a.slot}번 계정 · 아직 연결 안 됨</p>
+                      <ol className="list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
+                        <li>
+                          PC에서 <code className="rounded bg-muted px-1">npm run telegram:login -- --promo={a.slot} --phone=+82…</code> 로
+                          로그인해요(텔레그램으로 온 숫자 입력).
+                        </li>
+                        <li>
+                          저장된{' '}
+                          <code className="rounded bg-muted px-1">
+                            TELEGRAM_PROMO_SESSION
+                            {a.slot === 1 ? '' : `_${a.slot}`}
+                          </code>{' '}
+                          값을 Render 환경변수에 넣고 저장해요(자동 배포).
+                        </li>
+                        <li>배포가 끝나면 여기서 [방 목록 가져오기]를 눌러요.</li>
+                      </ol>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <p className="flex flex-wrap items-center gap-2 text-[15px] font-bold">
+                        <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-bold text-sky-600">{a.slot}번</span>
+                        📣 {a.account?.name ?? '홍보 계정'}
+                        {a.account?.username && <span className="text-sm font-medium text-muted-foreground">@{a.account.username}</span>}
+                        {a.account?.premium && (
+                          <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-bold text-violet-600">프리미엄</span>
+                        )}
+                        {a.accountError && (
+                          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-bold text-red-600">
+                            연결 오류 {a.accountError}
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        오늘 {a.todaySent} / {settings?.dailyMax}건 · 맡은 방 켜짐 {a.targetOn} / {a.targetTotal}
+                      </p>
+                      {a.pausedUntil && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm ring-1 ring-red-500/30">
+                          <span className="min-w-0 flex-1">
+                            <b className="text-red-600">⏸ 멈춤</b> · {a.pauseReason} · {fmtTime(a.pausedUntil)} 까지
+                          </span>
+                          <button
+                            type="button"
+                            className={`${btnGhost} h-8 px-3 text-xs`}
+                            disabled={busy != null}
+                            onClick={() =>
+                              void run('unpause', async () => {
+                                await updatePromoSettings({
+                                  pausedUntil: null,
+                                  account: a.slot,
+                                });
+                                return `${a.slot}번 계정 멈춤을 풀었어요.`;
+                              })
+                            }
+                          >
+                            멈춤 풀기
+                          </button>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={busy != null}
+                          className={`${btnGhost} h-9 px-3 text-xs`}
+                          onClick={() =>
+                            void run('send', async () => {
+                              const r = await promoSendNow(a.slot);
+                              return r.sent ? `${a.slot}번 계정이 "${r.target}" 에 1건 보냈어요.` : `보내지 않았어요: ${r.reason}`;
+                            })
+                          }
+                        >
+                          지금 1건 보내기
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy != null}
+                          className={`${btnGhost} h-9 px-3 text-xs`}
+                          onClick={() =>
+                            void run('sync', async () => {
+                              const r = await syncPromoTargets(a.slot);
+                              return `${a.slot}번: 그룹 ${r.groups}곳 확인 · 새로 ${r.added}곳 · 나간 방 ${r.gone}곳`;
+                            })
+                          }
+                        >
+                          {busy === 'sync' ? '가져오는 중…' : '방 목록 가져오기'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
 
             {settings && (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="text-sm">
-                  <span className="text-muted-foreground">하루 전체 최대</span>
+                  <span className="text-muted-foreground">계정마다 하루 최대</span>
                   <select
                     className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-3"
                     value={settings.dailyMax}
-                    onChange={(e) => void run('set', async () => void (await updatePromoSettings({ dailyMax: Number(e.target.value) })))}
+                    onChange={(e) =>
+                      void run(
+                        'set',
+                        async () =>
+                          void (await updatePromoSettings({
+                            dailyMax: Number(e.target.value),
+                          })),
+                      )
+                    }
                   >
                     {[3, 5, 8, 10, 15, 20, 30, 40].map((n) => (
                       <option key={n} value={n}>
@@ -262,11 +305,19 @@ function AdminPromoPageInner() {
                   </select>
                 </label>
                 <label className="text-sm">
-                  <span className="text-muted-foreground">글 사이 최소 간격</span>
+                  <span className="text-muted-foreground">계정마다 글 사이 간격</span>
                   <select
                     className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-3"
                     value={settings.globalGapMin}
-                    onChange={(e) => void run('set', async () => void (await updatePromoSettings({ globalGapMin: Number(e.target.value) })))}
+                    onChange={(e) =>
+                      void run(
+                        'set',
+                        async () =>
+                          void (await updatePromoSettings({
+                            globalGapMin: Number(e.target.value),
+                          })),
+                      )
+                    }
                   >
                     {[15, 20, 30, 45, 60, 90, 120].map((n) => (
                       <option key={n} value={n}>
@@ -281,7 +332,15 @@ function AdminPromoPageInner() {
                     <select
                       className="h-10 flex-1 rounded-xl border border-border bg-card px-2"
                       value={settings.hourStart}
-                      onChange={(e) => void run('set', async () => void (await updatePromoSettings({ hourStart: Number(e.target.value) })))}
+                      onChange={(e) =>
+                        void run(
+                          'set',
+                          async () =>
+                            void (await updatePromoSettings({
+                              hourStart: Number(e.target.value),
+                            })),
+                        )
+                      }
                     >
                       {Array.from({ length: 24 }, (_, h) => (
                         <option key={h} value={h}>
@@ -293,7 +352,15 @@ function AdminPromoPageInner() {
                     <select
                       className="h-10 flex-1 rounded-xl border border-border bg-card px-2"
                       value={settings.hourEnd}
-                      onChange={(e) => void run('set', async () => void (await updatePromoSettings({ hourEnd: Number(e.target.value) })))}
+                      onChange={(e) =>
+                        void run(
+                          'set',
+                          async () =>
+                            void (await updatePromoSettings({
+                              hourEnd: Number(e.target.value),
+                            })),
+                        )
+                      }
                     >
                       {Array.from({ length: 24 }, (_, h) => h + 1).map((h) => (
                         <option key={h} value={h}>
@@ -309,7 +376,13 @@ function AdminPromoPageInner() {
                     defaultValue={settings.link}
                     onBlur={(e) => {
                       if (e.target.value !== settings.link) {
-                        void run('set', async () => void (await updatePromoSettings({ link: e.target.value })));
+                        void run(
+                          'set',
+                          async () =>
+                            void (await updatePromoSettings({
+                              link: e.target.value,
+                            })),
+                        );
                       }
                     }}
                     className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-xs"
@@ -319,8 +392,8 @@ function AdminPromoPageInner() {
             )}
             <p className="text-xs text-muted-foreground">
               안전 규칙: 방마다 하루 최대 {status.limits.roomDailyCap}회 · 같은 방 최소 {gapLabel(status.limits.roomMinGapMin)} 간격 ·
-              10분마다 한 곳에 1건 · 같은 방에 같은 글 연속 금지 · 텔레그램 경고(쉬어라/스팸 제한) 오면 자동 멈춤 · 강퇴·글쓰기 막힌 방은
-              자동으로 꺼짐. 새 계정은 1~2주 동안 하루 5건 정도로 시작하세요.
+              10분마다 계정마다 한 곳에 1건 · 한 방은 한 계정만 맡음 · 같은 방에 같은 글 연속 금지 · 텔레그램 경고(쉬어라/스팸 제한) 오면 그
+              계정만 자동 멈춤 · 강퇴·글쓰기 막힌 방은 자동으로 꺼짐. 새 계정은 1~2주 동안 하루 5건 정도로 시작하세요.
             </p>
           </div>
         )}
@@ -335,7 +408,8 @@ function AdminPromoPageInner() {
           </button>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          여러 개를 돌려 써요(같은 글 반복은 스팸으로 보여요). 문구는 AI가 쓰고, AI를 못 쓰면 기본 문구로 만들어요. 이미지는 4가지 스타일로 그려요.
+          여러 개를 돌려 써요(같은 글 반복은 스팸으로 보여요). 문구는 AI가 쓰고, AI를 못 쓰면 기본 문구로 만들어요. 이미지는 4가지 스타일로
+          그려요.
         </p>
 
         <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto]">
@@ -384,14 +458,25 @@ function AdminPromoPageInner() {
               <div className="space-y-2 p-3">
                 <p className="line-clamp-6 whitespace-pre-line text-[13px]">{c.text}</p>
                 <p className="text-[11px] text-muted-foreground">
-                  {c.source === 'ai' ? 'AI' : c.source === 'template' ? '기본' : '직접'} · 보낸 횟수 {c.sentCount} · 마지막 {fmtTime(c.lastSentAt)}
+                  {c.source === 'ai' ? 'AI' : c.source === 'template' ? '기본' : '직접'} · 보낸 횟수 {c.sentCount} · 마지막{' '}
+                  {fmtTime(c.lastSentAt)}
                 </p>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     className={`${btnGhost} h-8 px-3 text-xs`}
                     disabled={busy != null}
-                    onClick={() => void run('c', async () => void (await updatePromoCreative(c.id, { text: c.text, imageUrl: c.imageUrl, enabled: !c.enabled })))}
+                    onClick={() =>
+                      void run(
+                        'c',
+                        async () =>
+                          void (await updatePromoCreative(c.id, {
+                            text: c.text,
+                            imageUrl: c.imageUrl,
+                            enabled: !c.enabled,
+                          })),
+                      )
+                    }
                   >
                     {c.enabled ? '끄기' : '켜기'}
                   </button>
@@ -402,7 +487,15 @@ function AdminPromoPageInner() {
                     onClick={() => {
                       const next = window.prompt('문구 고치기', c.text);
                       if (next && next.trim() !== c.text) {
-                        void run('c', async () => void (await updatePromoCreative(c.id, { text: next.trim(), imageUrl: c.imageUrl, enabled: c.enabled })));
+                        void run(
+                          'c',
+                          async () =>
+                            void (await updatePromoCreative(c.id, {
+                              text: next.trim(),
+                              imageUrl: c.imageUrl,
+                              enabled: c.enabled,
+                            })),
+                        );
                       }
                     }}
                   >
@@ -453,24 +546,40 @@ function AdminPromoPageInner() {
             </button>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            우리 DB의 "홍보" 카테고리 공개 그룹(회원 많은 순)에 홍보 계정이 천천히 들어가요. 가입 사이 1시간~1시간 30분, 활동
-            시간에만. 들어간 방은 아래 홍보방 목록에 꺼진 상태로 추가돼요. 텔레그램이 경고하면 가입만 자동으로 멈춰요.
+            우리 DB의 "홍보" 카테고리 공개 그룹(회원 많은 순)에 홍보 계정들이 천천히 나눠 들어가요(한 방은 한 계정만). 가입 사이 1시간~1시간
+            30분, 활동 시간에만. 들어간 방은 아래 홍보방 목록에 꺼진 상태로 추가돼요. 텔레그램이 경고하면 그 계정의 가입만 자동으로 멈춰요.
           </p>
-          {join.settings.pausedUntil && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-300">
-              ⏸ 가입 멈춤: {join.settings.pauseReason} · {new Date(join.settings.pausedUntil).toLocaleString('ko-KR')} 까지
-              <button
-                type="button"
-                className="ml-auto rounded-lg bg-white px-3 py-1 text-xs font-semibold ring-1 ring-amber-300"
-                onClick={() => void run('join', async () => (await updatePromoJoin({ resume: true }), '가입 멈춤을 풀었어요.'))}
+          {(join.accounts ?? [])
+            .filter((a) => a.pausedUntil)
+            .map((a) => (
+              <div
+                key={a.slot}
+                className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-300"
               >
-                멈춤 풀기
-              </button>
-            </div>
-          )}
+                ⏸ {a.slot}번 가입 멈춤: {a.pauseReason} · {new Date(a.pausedUntil!).toLocaleString('ko-KR')} 까지
+                <button
+                  type="button"
+                  className="ml-auto rounded-lg bg-white px-3 py-1 text-xs font-semibold ring-1 ring-amber-300"
+                  onClick={() =>
+                    void run(
+                      'join',
+                      async () => (
+                        await updatePromoJoin({
+                          resume: true,
+                          account: a.slot,
+                        }),
+                        `${a.slot}번 가입 멈춤을 풀었어요.`
+                      ),
+                    )
+                  }
+                >
+                  멈춤 풀기
+                </button>
+              </div>
+            ))}
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <label className="flex items-center gap-2">
-              하루 가입
+              계정마다 하루 가입
               <select
                 value={join.settings.daily}
                 disabled={busy != null}
@@ -490,11 +599,18 @@ function AdminPromoPageInner() {
               </select>
             </label>
             <span>
-              오늘 <b>{join.today}</b> / {join.settings.daily}
+              오늘{' '}
+              {(join.accounts ?? []).length > 0
+                ? (join.accounts ?? []).map((a, i) => (
+                    <span key={a.slot}>
+                      {i > 0 ? ' · ' : ''}
+                      {a.slot}번 <b>{a.today}</b>/{join.settings.daily}
+                    </span>
+                  ))
+                : `${join.today} / ${join.settings.daily}`}
             </span>
             <span>
-              들어감 <b>{join.totals.joined}</b> · 승인 대기 <b>{join.totals.requested}</b> · 못 들어감{' '}
-              <b>{join.totals.failed}</b>
+              들어감 <b>{join.totals.joined}</b> · 승인 대기 <b>{join.totals.requested}</b> · 못 들어감 <b>{join.totals.failed}</b>
             </span>
             <span className="text-muted-foreground">남은 후보 {join.candidatesLeft}곳</span>
           </div>
@@ -513,12 +629,20 @@ function AdminPromoPageInner() {
                   >
                     {a.status === 'joined' ? '들어감' : a.status === 'requested' ? '승인 대기' : '못 들어감'}
                   </span>
+                  <span className="shrink-0 rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-bold text-sky-600">
+                    {a.account ?? 1}번
+                  </span>
                   <span className="min-w-0 flex-1 truncate">
                     {a.title} <span className="text-muted-foreground">@{a.username}</span>
                     {a.status === 'failed' && a.error && <span className="ml-1 text-xs text-muted-foreground">({a.error})</span>}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {new Date(a.attemptedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {new Date(a.attemptedAt).toLocaleString('ko-KR', {
+                      month: 'numeric',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
                   </span>
                 </div>
               ))}
@@ -538,7 +662,7 @@ function AdminPromoPageInner() {
             onClick={() =>
               void run('sync', async () => {
                 const r = await syncPromoTargets();
-                return `그룹 ${r.groups}곳 확인 · 새로 ${r.added}곳 · 나간 방 ${r.gone}곳`;
+                return `모든 계정: 그룹 ${r.groups}곳 확인 · 새로 ${r.added}곳 · 나간 방 ${r.gone}곳`;
               })
             }
           >
@@ -572,7 +696,8 @@ function AdminPromoPageInner() {
           </button>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          새로 가져온 방은 꺼진 상태예요. 소개글에서 읽은 규칙(1일 N회·N시간 간격·홍보 금지)으로 하루 횟수·간격을 미리 채워 두니 확인하고 켜 주세요.
+          새로 가져온 방은 꺼진 상태예요. 소개글에서 읽은 규칙(1일 N회·N시간 간격·홍보 금지)으로 하루 횟수·간격을 미리 채워 두니 확인하고 켜
+          주세요.
         </p>
         <div className="mt-3 flex gap-1.5">
           {(
@@ -611,7 +736,12 @@ function AdminPromoPageInner() {
               {shown.map((t) => (
                 <tr key={t.id} className="border-b border-border/60 align-top">
                   <td className="py-2 pr-2">
-                    <p className="font-semibold">{t.title}</p>
+                    <p className="font-semibold">
+                      <span className="mr-1 rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-bold text-sky-600">
+                        {t.account ?? 1}번
+                      </span>
+                      {t.title}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {t.username ? `@${t.username} · ` : ''}
                       {t.memberCount != null ? `${t.memberCount.toLocaleString('ko-KR')}명` : ''}
@@ -627,7 +757,15 @@ function AdminPromoPageInner() {
                   <td className="py-2 pr-2">
                     <select
                       value={t.dailyLimit}
-                      onChange={(e) => void run('t', async () => void (await updatePromoTarget(t.id, { dailyLimit: Number(e.target.value) })))}
+                      onChange={(e) =>
+                        void run(
+                          't',
+                          async () =>
+                            void (await updatePromoTarget(t.id, {
+                              dailyLimit: Number(e.target.value),
+                            })),
+                        )
+                      }
                       className="h-8 rounded-lg border border-border bg-card px-2"
                     >
                       {Array.from({ length: status?.limits.roomDailyCap ?? 3 }, (_, i) => i + 1).map((n) => (
@@ -640,7 +778,15 @@ function AdminPromoPageInner() {
                   <td className="py-2 pr-2">
                     <select
                       value={t.minGapMinutes}
-                      onChange={(e) => void run('t', async () => void (await updatePromoTarget(t.id, { minGapMinutes: Number(e.target.value) })))}
+                      onChange={(e) =>
+                        void run(
+                          't',
+                          async () =>
+                            void (await updatePromoTarget(t.id, {
+                              minGapMinutes: Number(e.target.value),
+                            })),
+                        )
+                      }
                       className="h-8 rounded-lg border border-border bg-card px-2"
                     >
                       {[...new Set([...GAP_OPTIONS, t.minGapMinutes])]
@@ -665,8 +811,15 @@ function AdminPromoPageInner() {
                       type="button"
                       disabled={busy != null}
                       onClick={() => {
-                        if (!t.enabled && t.ruleForbidden && !window.confirm('소개글에 홍보 금지로 보이는 문구가 있어요. 그래도 켤까요?')) return;
-                        void run('t', async () => void (await updatePromoTarget(t.id, { enabled: !t.enabled })));
+                        if (!t.enabled && t.ruleForbidden && !window.confirm('소개글에 홍보 금지로 보이는 문구가 있어요. 그래도 켤까요?'))
+                          return;
+                        void run(
+                          't',
+                          async () =>
+                            void (await updatePromoTarget(t.id, {
+                              enabled: !t.enabled,
+                            })),
+                        );
                       }}
                       className={`h-8 rounded-full px-3 text-xs font-bold ${t.enabled ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground'}`}
                     >
@@ -694,9 +847,12 @@ function AdminPromoPageInner() {
           {logs.length === 0 && <li className="py-4 text-center text-muted-foreground">아직 보낸 기록이 없어요.</li>}
           {logs.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-2 py-2">
-              <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${l.ok ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}>
+              <span
+                className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${l.ok ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}
+              >
                 {l.ok ? '성공' : '실패'}
               </span>
+              <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-bold text-sky-600">{l.account ?? 1}번</span>
               <span className="min-w-0 flex-1 truncate">{l.targetTitle}</span>
               {l.error && <span className="text-xs text-red-600">{l.error}</span>}
               <span className="text-xs text-muted-foreground">

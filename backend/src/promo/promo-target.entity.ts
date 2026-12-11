@@ -18,6 +18,10 @@ export class PromoTarget {
   id: string;
 
   /** channel(슈퍼그룹) | chat(옛 그룹) */
+  /** 어느 홍보 계정(1·2)의 것인지 */
+  @Column({ type: 'integer', default: 1 })
+  account: number;
+
   @Column({ name: 'peer_type', type: 'varchar', length: 10 })
   peerType: string;
 

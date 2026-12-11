@@ -4,9 +4,9 @@ import { Api, sessions, TelegramClient } from 'telegram';
 import { CustomFile } from 'telegram/client/uploads';
 
 /**
- * 홍보 전용 텔레그램 계정(4번).
+ * 홍보 전용 텔레그램 계정(홍보 1번·2번).
  *
- * 수집 계정 풀과 완전히 분리한다: 환경변수 이름이 TELEGRAM_PROMO_SESSION 이라
+ * 수집 계정 풀과 완전히 분리한다: 환경변수 이름이 TELEGRAM_PROMO_SESSION(_2) 이라
  * 수집 풀(TELEGRAM_SESSION, TELEGRAM_SESSION_2..)에 절대 섞이지 않는다.
  * 이 계정이 정지돼도 수집은 영향 없다. 반대로 수집 계정은 여기서 절대 쓰지 않는다.
  *
@@ -43,41 +43,70 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   });
 }
 
+/** 홍보 계정 번호: 1 = TELEGRAM_PROMO_SESSION, 2 = TELEGRAM_PROMO_SESSION_2 */
+export type PromoAccount = 1 | 2;
+export const PROMO_ACCOUNTS: PromoAccount[] = [1, 2];
+
+export function promoSessionKey(account: PromoAccount): string {
+  return account === 1
+    ? 'TELEGRAM_PROMO_SESSION'
+    : `TELEGRAM_PROMO_SESSION_${account}`;
+}
+
+type ClientSlot = {
+  client: TelegramClient | null;
+  connecting: Promise<TelegramClient> | null;
+  session: string | null;
+};
+
 @Injectable()
 export class PromoTelegramService implements OnModuleDestroy {
   private readonly logger = new Logger(PromoTelegramService.name);
-  private client: TelegramClient | null = null;
-  private connecting: Promise<TelegramClient> | null = null;
-  private clientSession: string | null = null;
+  private readonly slots = new Map<PromoAccount, ClientSlot>();
 
   constructor(private readonly config: ConfigService) {}
 
-  private session(): string {
-    return (this.config.get<string>('TELEGRAM_PROMO_SESSION') ?? '').trim();
+  private session(account: PromoAccount): string {
+    return (this.config.get<string>(promoSessionKey(account)) ?? '').trim();
   }
 
-  /** 홍보 계정이 연결돼 있는지(환경변수만 확인) */
-  isConfigured(): boolean {
-    return this.session().length > 20;
+  /** 이 홍보 계정이 연결돼 있는지(환경변수만 확인). 번호 없이 부르면 하나라도 연결됐는지 */
+  isConfigured(account?: PromoAccount): boolean {
+    if (account) return this.session(account).length > 20;
+    return this.configuredAccounts().length > 0;
+  }
+
+  /** 연결된 홍보 계정 번호들 */
+  configuredAccounts(): PromoAccount[] {
+    return PROMO_ACCOUNTS.filter((a) => this.session(a).length > 20);
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.client?.disconnect().catch(() => undefined);
+    for (const slot of this.slots.values())
+      await slot.client?.disconnect().catch(() => undefined);
   }
 
-  private async getClient(): Promise<TelegramClient> {
-    const session = this.session();
+  private async getClient(account: PromoAccount): Promise<TelegramClient> {
+    const session = this.session(account);
     if (!session)
-      throw new Error('홍보 계정(TELEGRAM_PROMO_SESSION)이 없습니다.');
-    if (this.client && this.clientSession === session) return this.client;
-    if (this.connecting) return this.connecting;
+      throw new Error(
+        `홍보 계정 ${account}번(${promoSessionKey(account)})이 없습니다.`,
+      );
+    let slot = this.slots.get(account);
+    if (!slot) {
+      slot = { client: null, connecting: null, session: null };
+      this.slots.set(account, slot);
+    }
+    if (slot.client && slot.session === session) return slot.client;
+    if (slot.connecting) return slot.connecting;
     const apiId = Number(this.config.get<string>('TELEGRAM_API_ID') ?? '');
     const apiHash = (this.config.get<string>('TELEGRAM_API_HASH') ?? '').trim();
     if (!Number.isInteger(apiId) || apiId <= 0 || !apiHash) {
       throw new Error('TELEGRAM_API_ID / TELEGRAM_API_HASH 가 없습니다.');
     }
-    this.connecting = (async () => {
-      await this.client?.disconnect().catch(() => undefined);
+    const s = slot;
+    s.connecting = (async () => {
+      await s.client?.disconnect().catch(() => undefined);
       const client = new TelegramClient(
         new sessions.StringSession(session),
         apiId,
@@ -91,24 +120,24 @@ export class PromoTelegramService implements OnModuleDestroy {
         CONNECT_TIMEOUT_MS,
         'timeout:connect',
       );
-      this.client = client;
-      this.clientSession = session;
+      s.client = client;
+      s.session = session;
       return client;
     })();
     try {
-      return await this.connecting;
+      return await s.connecting;
     } finally {
-      this.connecting = null;
+      s.connecting = null;
     }
   }
 
   /** 홍보 계정 정보(이름·아이디·프리미엄) */
-  async me(): Promise<{
+  async me(account: PromoAccount = 1): Promise<{
     name: string;
     username: string | null;
     premium: boolean;
   }> {
-    const client = await this.getClient();
+    const client = await this.getClient(account);
     const me = await withTimeout(client.getMe(), CALL_TIMEOUT_MS, 'timeout:me');
     return {
       name:
@@ -119,8 +148,8 @@ export class PromoTelegramService implements OnModuleDestroy {
   }
 
   /** 홍보 계정이 들어가 있는 그룹 목록(채널·개인 대화 제외) */
-  async listGroups(): Promise<PromoGroupInfo[]> {
-    const client = await this.getClient();
+  async listGroups(account: PromoAccount = 1): Promise<PromoGroupInfo[]> {
+    const client = await this.getClient(account);
     const dialogs = await withTimeout(
       client.getDialogs({ limit: 500 }),
       CALL_TIMEOUT_MS,
@@ -174,8 +203,11 @@ export class PromoTelegramService implements OnModuleDestroy {
    * 공개 그룹(@아이디) 가입. 그룹이 아니면(방송 채널) 'not a group' 으로 거절한다.
    * 승인제 방이면 텔레그램이 INVITE_REQUEST_SENT 오류를 준다(가입 신청은 된 것).
    */
-  async joinPublicGroup(username: string): Promise<{ title: string }> {
-    const client = await this.getClient();
+  async joinPublicGroup(
+    username: string,
+    account: PromoAccount = 1,
+  ): Promise<{ title: string }> {
+    const client = await this.getClient(account);
     const resolved = await withTimeout(
       client.invoke(new Api.contacts.ResolveUsername({ username })),
       CALL_TIMEOUT_MS,
@@ -202,8 +234,11 @@ export class PromoTelegramService implements OnModuleDestroy {
   }
 
   /** 그룹 소개글(규칙 읽기용) */
-  async getAbout(peer: PromoPeer): Promise<string | null> {
-    const client = await this.getClient();
+  async getAbout(
+    peer: PromoPeer,
+    account: PromoAccount = 1,
+  ): Promise<string | null> {
+    const client = await this.getClient(account);
     if (peer.peerType === 'chat') {
       const full = await withTimeout(
         client.invoke(
@@ -236,13 +271,14 @@ export class PromoTelegramService implements OnModuleDestroy {
     peer: PromoPeer,
     text: string,
     image: { data: Buffer; mime: string } | null,
+    account: PromoAccount = 1,
   ): Promise<void> {
-    const client = await this.getClient();
+    const client = await this.getClient(account);
     const entity = this.inputPeer(peer);
     if (image) {
       const ext = image.mime.includes('png') ? 'png' : 'jpg';
       const file = new CustomFile(
-        `telllink.${ext}`,
+        `telelink.${ext}`,
         image.data.length,
         '',
         image.data,

@@ -40,7 +40,11 @@ import {
 import { PromoCreative } from './promo-creative.entity';
 import { PromoPostLog } from './promo-post-log.entity';
 import { PromoTarget } from './promo-target.entity';
-import { PromoTelegramService } from './promo-telegram.service';
+import {
+  PromoAccount,
+  PromoTelegramService,
+  PROMO_ACCOUNTS,
+} from './promo-telegram.service';
 
 const KEY = {
   enabled: 'promo.enabled',
@@ -52,6 +56,27 @@ const KEY = {
   pauseReason: 'promo.pauseReason',
   link: 'promo.link',
 } as const;
+
+/** 멈춤은 계정마다 따로(1번은 예전 키 그대로) */
+function pauseKeys(account: PromoAccount) {
+  const suffix = account === 1 ? '' : `.${account}`;
+  return {
+    until: `${KEY.pausedUntil}${suffix}`,
+    reason: `${KEY.pauseReason}${suffix}`,
+  };
+}
+const ALL_PAUSE_KEYS = PROMO_ACCOUNTS.flatMap((a) => {
+  const k = pauseKeys(a);
+  return [k.until, k.reason];
+});
+
+function activePause(m: Map<string, string>, account: PromoAccount) {
+  const k = pauseKeys(account);
+  const until = m.get(k.until) || null;
+  if (!until || new Date(until).getTime() <= Date.now())
+    return { pausedUntil: null, pauseReason: null };
+  return { pausedUntil: until, pauseReason: m.get(k.reason) ?? null };
+}
 
 /** 하루 전체 최대 글 수 상한(어드민에서 이 이상은 못 올림) */
 export const PROMO_DAILY_MAX_LIMIT = 40;
@@ -83,7 +108,7 @@ export class PromoService {
   private readonly logger = new Logger(PromoService.name);
   /** 보내기는 한 번에 하나만 */
   private sending = false;
-  private syncing = false;
+  private readonly syncing = new Set<PromoAccount>();
 
   constructor(
     @InjectRepository(PromoTarget)
@@ -107,14 +132,14 @@ export class PromoService {
 
   private async readSettingMap(): Promise<Map<string, string>> {
     const rows = await this.settingRepo.find({
-      where: { key: In(Object.values(KEY)) },
+      where: { key: In([...Object.values(KEY), ...ALL_PAUSE_KEYS]) },
     });
     return new Map(rows.map((r) => [r.key, r.value]));
   }
 
   async getSettings(): Promise<PromoSettings> {
     const m = await this.readSettingMap();
-    const paused = m.get(KEY.pausedUntil) ?? null;
+    const pause1 = activePause(m, 1);
     return {
       enabled: m.get(KEY.enabled) === '1',
       dailyMax: clampInt(
@@ -136,12 +161,8 @@ export class PromoService {
         600,
         PROMO_GLOBAL_GAP_MIN_DEFAULT,
       ),
-      pausedUntil:
-        paused && new Date(paused).getTime() > Date.now() ? paused : null,
-      pauseReason:
-        paused && new Date(paused).getTime() > Date.now()
-          ? (m.get(KEY.pauseReason) ?? null)
-          : null,
+      pausedUntil: pause1.pausedUntil,
+      pauseReason: pause1.pauseReason,
       link: m.get(KEY.link) || PROMO_DEFAULT_LINK,
     };
   }
@@ -150,7 +171,14 @@ export class PromoService {
     await this.settingRepo.save({ key, value: value.slice(0, 500) });
   }
 
-  async updateSettings(patch: Partial<PromoSettings>): Promise<PromoSettings> {
+  /** 계정별 멈춤 */
+  async getAccountPause(account: PromoAccount) {
+    return activePause(await this.readSettingMap(), account);
+  }
+
+  async updateSettings(
+    patch: Partial<PromoSettings> & { account?: number },
+  ): Promise<PromoSettings> {
     if (patch.enabled !== undefined) {
       if (patch.enabled && !this.telegram.isConfigured()) {
         throw new BadRequestException('홍보 계정이 아직 연결되지 않았어요.');
@@ -198,18 +226,27 @@ export class PromoService {
       await this.setSetting(KEY.link, link);
     }
     if (patch.pausedUntil === null) {
-      // 멈춤 풀기
-      await this.setSetting(KEY.pausedUntil, '');
-      await this.setSetting(KEY.pauseReason, '');
+      // 멈춤 풀기(계정 번호가 없으면 모든 계정)
+      const which = PROMO_ACCOUNTS.filter(
+        (a) => patch.account == null || a === Number(patch.account),
+      );
+      for (const a of which) {
+        await this.setSetting(pauseKeys(a).until, '');
+        await this.setSetting(pauseKeys(a).reason, '');
+      }
     }
     return this.getSettings();
   }
 
-  private async pauseFor(ms: number, reason: string): Promise<void> {
+  private async pauseFor(
+    ms: number,
+    reason: string,
+    account: PromoAccount = 1,
+  ): Promise<void> {
     const until = new Date(Date.now() + ms).toISOString();
-    await this.setSetting(KEY.pausedUntil, until);
-    await this.setSetting(KEY.pauseReason, reason);
-    this.logger.warn(`홍보 자동 멈춤 (${reason}) ~ ${until}`);
+    await this.setSetting(pauseKeys(account).until, until);
+    await this.setSetting(pauseKeys(account).reason, reason);
+    this.logger.warn(`홍보 ${account}번 자동 멈춤 (${reason}) ~ ${until}`);
   }
 
   // ───────────── 상태 ─────────────
@@ -217,34 +254,68 @@ export class PromoService {
   private async todayCounts(): Promise<{
     total: number;
     byTarget: Map<string, number>;
+    byAccount: Map<number, number>;
   }> {
     const rows = await this.logs.find({
-      select: ['targetId'],
+      select: ['targetId', 'account'],
       where: { ok: true, postedAt: MoreThanOrEqual(kstDayStart(Date.now())) },
     });
     const byTarget = new Map<string, number>();
-    for (const r of rows)
+    const byAccount = new Map<number, number>();
+    for (const r of rows) {
       byTarget.set(r.targetId, (byTarget.get(r.targetId) ?? 0) + 1);
-    return { total: rows.length, byTarget };
+      const a = r.account ?? 1;
+      byAccount.set(a, (byAccount.get(a) ?? 0) + 1);
+    }
+    return { total: rows.length, byTarget, byAccount };
+  }
+
+  private async accountInfo(account: PromoAccount) {
+    let info: {
+      name: string;
+      username: string | null;
+      premium: boolean;
+    } | null = null;
+    let error: string | null = null;
+    try {
+      info = await this.telegram.me(account);
+    } catch (e) {
+      error = classifyPromoError(e).code;
+    }
+    return { info, error };
   }
 
   async getStatus() {
     const settings = await this.getSettings();
     const configured = this.telegram.isConfigured();
-    let account: {
-      name: string;
-      username: string | null;
-      premium: boolean;
-    } | null = null;
-    let accountError: string | null = null;
-    if (configured) {
-      try {
-        account = await this.telegram.me();
-      } catch (error) {
-        accountError = classifyPromoError(error).code;
-      }
-    }
+    const connected = this.telegram.configuredAccounts();
     const today = await this.todayCounts();
+    const m = await this.readSettingMap();
+    const accounts = await Promise.all(
+      PROMO_ACCOUNTS.map(async (slot) => {
+        const on = connected.includes(slot);
+        const a = on ? await this.accountInfo(slot) : null;
+        const [targetTotal, targetOn] = await Promise.all([
+          this.targets.count({ where: { account: slot } }),
+          this.targets.count({
+            where: { account: slot, enabled: true, status: 'ok' },
+          }),
+        ]);
+        return {
+          slot,
+          configured: on,
+          account: a?.info ?? null,
+          accountError: a?.error ?? null,
+          todaySent: today.byAccount.get(slot) ?? 0,
+          targetTotal,
+          targetOn,
+          ...activePause(m, slot),
+        };
+      }),
+    );
+    const first = accounts.find((a) => a.configured) ?? accounts[0];
+    const account = first.account;
+    const accountError = first.accountError;
     const [targetTotal, targetOn, creativeOn] = await Promise.all([
       this.targets.count(),
       this.targets.count({ where: { enabled: true, status: 'ok' } }),
@@ -262,6 +333,7 @@ export class PromoService {
       configured,
       account,
       accountError,
+      accounts,
       settings,
       activeHourNow: isPromoActiveHour(
         Date.now(),
@@ -347,16 +419,31 @@ export class PromoService {
     return { changed };
   }
 
-  /** 홍보 계정이 들어가 있는 그룹 목록을 가져와 방 목록을 맞춘다 */
-  async syncTargets() {
-    if (!this.telegram.isConfigured()) {
+  /**
+   * 홍보 계정이 들어가 있는 그룹 목록을 가져와 방 목록을 맞춘다.
+   * 계정 번호가 없으면 연결된 모든 계정. 한 방은 한 계정만 맡는다(먼저 맡은 계정).
+   */
+  async syncTargets(account?: PromoAccount) {
+    const list = account ? [account] : this.telegram.configuredAccounts();
+    if (list.length === 0 || list.some((a) => !this.telegram.isConfigured(a))) {
       throw new BadRequestException('홍보 계정이 아직 연결되지 않았어요.');
     }
-    if (this.syncing)
+    const total = { groups: 0, added: 0, gone: 0 };
+    for (const a of list) {
+      const r = await this.syncAccountTargets(a);
+      total.groups += r.groups;
+      total.added += r.added;
+      total.gone += r.gone;
+    }
+    return total;
+  }
+
+  private async syncAccountTargets(account: PromoAccount) {
+    if (this.syncing.has(account))
       throw new BadRequestException('이미 방 목록을 가져오는 중이에요.');
-    this.syncing = true;
+    this.syncing.add(account);
     try {
-      const groups = await this.telegram.listGroups();
+      const groups = await this.telegram.listGroups(account);
       const existing = await this.targets.find();
       const byPeer = new Map(
         existing.map((t) => [`${t.peerType}:${t.peerId}`, t]),
@@ -366,13 +453,21 @@ export class PromoService {
       let aboutRead = 0;
       for (const g of groups) {
         const key = `${g.peerType}:${g.peerId}`;
-        seen.add(key);
         const old = byPeer.get(key);
+        const mine = (old?.account ?? 1) === account;
+        if (old && !mine && old.status !== 'gone') continue; // 다른 계정이 맡은 방
+        seen.add(key);
         if (old) {
+          if (!mine) {
+            // 다른 계정이 나간 방을 이 계정이 이어 맡음(꺼진 상태로)
+            old.account = account;
+            old.enabled = false;
+          }
           old.title = g.title;
           old.username = g.username;
           old.memberCount = g.memberCount;
-          old.accessHash = g.accessHash ?? old.accessHash;
+          // accessHash 는 계정마다 달라서 이 계정 값으로
+          old.accessHash = g.accessHash ?? (mine ? old.accessHash : null);
           if (old.status === 'gone') old.status = 'ok';
           await this.targets.save(old);
           continue;
@@ -380,7 +475,7 @@ export class PromoService {
         let about: string | null = null;
         if (aboutRead < SYNC_ABOUT_MAX) {
           try {
-            about = await this.telegram.getAbout(g);
+            about = await this.telegram.getAbout(g, account);
           } catch (error) {
             const e = classifyPromoError(error);
             if (
@@ -391,6 +486,7 @@ export class PromoService {
               await this.pauseFor(
                 (e.seconds ?? 3600) * 1000 * 1.5,
                 `방 목록 읽다 ${e.code}`,
+                account,
               );
               break;
             }
@@ -402,6 +498,7 @@ export class PromoService {
         const defaults = defaultTargetSettings(rule);
         await this.targets.insert({
           id: randomUUID(),
+          account,
           peerType: g.peerType,
           peerId: g.peerId,
           accessHash: g.accessHash,
@@ -425,6 +522,7 @@ export class PromoService {
       }
       let gone = 0;
       for (const t of existing) {
+        if ((t.account ?? 1) !== account) continue;
         if (!seen.has(`${t.peerType}:${t.peerId}`) && t.status !== 'gone') {
           t.status = 'gone';
           t.enabled = false;
@@ -434,7 +532,7 @@ export class PromoService {
       }
       return { groups: groups.length, added, gone };
     } finally {
-      this.syncing = false;
+      this.syncing.delete(account);
     }
   }
 
@@ -531,41 +629,73 @@ export class PromoService {
     });
   }
 
-  /** 10분마다: 조건이 맞으면 한 곳에 한 건 */
+  /** 10분마다: 조건이 맞으면 계정마다 한 곳에 한 건 */
   @Cron('*/10 * * * *')
   async scheduledTick(): Promise<void> {
     if (!this.telegram.isConfigured()) return;
     const settings = await this.getSettings().catch(() => null);
     if (!settings?.enabled) return;
-    // 매번 같은 시각에 올리지 않게 0~4분 흔들기
-    await sleep(Math.floor(Math.random() * 240_000));
-    const result = await this.sendNext('auto').catch((error: unknown) => {
-      this.logger.warn(
-        `홍보 자동 보내기 실패: ${error instanceof Error ? error.message : String(error)}`,
+    for (const account of this.telegram.configuredAccounts()) {
+      // 매번 같은 시각에 올리지 않게 0~4분 흔들기(계정끼리도 시각이 겹치지 않게)
+      await sleep(Math.floor(Math.random() * 240_000));
+      const result = await this.sendNext('auto', account).catch(
+        (error: unknown) => {
+          this.logger.warn(
+            `홍보 ${account}번 자동 보내기 실패: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          return null;
+        },
       );
-      return null;
-    });
-    if (result?.sent) this.logger.log(`홍보 보냄: ${result.target}`);
+      if (result?.sent)
+        this.logger.log(`홍보 ${account}번 보냄: ${result.target}`);
+    }
   }
 
   /**
-   * 다음 한 건 보내기. 방별 하루 횟수·간격, 전체 하루 최대, 글 사이 최소 간격, 멈춤을 모두 지킨다.
+   * 다음 한 건 보내기. 계정 번호가 없으면 연결된 계정을 차례로 보고 먼저 보낼 수 있는 계정이 보낸다.
+   * 방별 하루 횟수·간격, 계정별 하루 최대·글 사이 최소 간격·멈춤을 모두 지킨다.
    * manual(어드민 [지금 1건]) 은 '자동 켜기'·활동 시간만 건너뛴다(나머지 한도는 그대로).
    */
   async sendNext(
     kind: 'auto' | 'manual',
-  ): Promise<{ sent: boolean; reason?: string; target?: string }> {
-    if (!this.telegram.isConfigured())
+    account?: PromoAccount,
+  ): Promise<{
+    sent: boolean;
+    reason?: string;
+    target?: string;
+    account?: number;
+  }> {
+    const list = account ? [account] : this.telegram.configuredAccounts();
+    if (list.length === 0 || list.some((a) => !this.telegram.isConfigured(a)))
       return { sent: false, reason: '홍보 계정이 연결되지 않았어요.' };
     if (this.sending) return { sent: false, reason: '이미 보내는 중이에요.' };
     this.sending = true;
     try {
+      const reasons: string[] = [];
+      for (const a of list) {
+        const r = await this.sendNextFor(kind, a);
+        if (r.sent) return { ...r, account: a };
+        if (r.reason)
+          reasons.push(list.length > 1 ? `${a}번: ${r.reason}` : r.reason);
+      }
+      return { sent: false, reason: reasons.join(' / ') };
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  private async sendNextFor(
+    kind: 'auto' | 'manual',
+    account: PromoAccount,
+  ): Promise<{ sent: boolean; reason?: string; target?: string }> {
+    {
       const settings = await this.getSettings();
+      const pause = await this.getAccountPause(account);
       const now = Date.now();
-      if (settings.pausedUntil) {
+      if (pause.pausedUntil) {
         return {
           sent: false,
-          reason: `멈춤 중이에요(${settings.pauseReason ?? ''}).`,
+          reason: `멈춤 중이에요(${pause.pauseReason ?? ''}).`,
         };
       }
       if (kind === 'auto') {
@@ -576,14 +706,15 @@ export class PromoService {
         }
       }
       const today = await this.todayCounts();
-      if (today.total >= settings.dailyMax) {
+      const sentToday = today.byAccount.get(account) ?? 0;
+      if (sentToday >= settings.dailyMax) {
         return {
           sent: false,
           reason: `오늘 최대(${settings.dailyMax}건)를 다 보냈어요.`,
         };
       }
       const last = await this.logs.findOne({
-        where: { ok: true },
+        where: { ok: true, account },
         order: { postedAt: 'DESC' },
       });
       if (
@@ -600,7 +731,7 @@ export class PromoService {
         };
       }
       const target = pickNextTarget(
-        await this.targets.find(),
+        await this.targets.find({ where: { account } }),
         today.byTarget,
         now,
       );
@@ -640,6 +771,7 @@ export class PromoService {
         ok: false,
         error: null,
         kind,
+        account,
       });
       try {
         await this.telegram.sendPost(
@@ -650,6 +782,7 @@ export class PromoService {
           },
           creative.text,
           image,
+          account,
         );
         log.ok = true;
         target.lastPostedAt = log.postedAt;
@@ -671,14 +804,19 @@ export class PromoService {
             await this.pauseFor(
               Math.max(e.seconds ?? 0, 600) * 1500,
               `텔레그램 쉬어라 신호 ${e.code}`,
+              account,
             );
             break;
           case 'account_limited':
-            await this.pauseFor(24 * 3_600_000, `계정 제한 ${e.code}`);
+            await this.pauseFor(24 * 3_600_000, `계정 제한 ${e.code}`, account);
             break;
           case 'auth':
-            await this.setSetting(KEY.enabled, '0');
-            await this.pauseFor(24 * 3_600_000, `계정 로그인 문제 ${e.code}`);
+            // 이 계정만 멈춘다(다른 홍보 계정은 계속)
+            await this.pauseFor(
+              24 * 3_600_000,
+              `계정 로그인 문제 ${e.code}`,
+              account,
+            );
             break;
           case 'slowmode':
             target.nextAllowedAt = new Date(
@@ -702,8 +840,6 @@ export class PromoService {
           target: target.title,
         };
       }
-    } finally {
-      this.sending = false;
     }
   }
 }
