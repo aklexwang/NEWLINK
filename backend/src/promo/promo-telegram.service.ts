@@ -266,6 +266,26 @@ export class PromoTelegramService implements OnModuleDestroy {
     return (full.fullChat as { about?: string }).about ?? null;
   }
 
+  /** 이 계정이 그 방에 올린 최근 글(읽기만). 방 쪽에서 지워졌는지 확인용 */
+  async myRecentPosts(
+    peer: PromoPeer,
+    account: PromoAccount = 1,
+    limit = 5,
+  ): Promise<{ id: number; date: string; text: string; hasPhoto: boolean }[]> {
+    const client = await this.getClient(account);
+    const msgs = await withTimeout(
+      client.getMessages(this.inputPeer(peer), { limit, fromUser: 'me' }),
+      CALL_TIMEOUT_MS,
+      'timeout:history',
+    );
+    return msgs.map((m) => ({
+      id: m.id,
+      date: new Date((m.date ?? 0) * 1000).toISOString(),
+      text: (m.message ?? '').slice(0, 80),
+      hasPhoto: m.media instanceof Api.MessageMediaPhoto,
+    }));
+  }
+
   /** 글 올리기(이미지가 있으면 사진 + 설명글). 서식 해석은 끈다(링크 속 _ 가 기울임으로 바뀌지 않게) */
   async sendPost(
     peer: PromoPeer,

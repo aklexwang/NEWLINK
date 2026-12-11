@@ -536,6 +536,32 @@ export class PromoService {
     }
   }
 
+  /** 그 방에 이 계정이 올린 최근 글이 아직 남아 있는지(읽기만) */
+  async checkMyPosts(id: string) {
+    const t = await this.targets.findOneBy({ id });
+    if (!t) throw new NotFoundException('방을 찾을 수 없어요.');
+    const account: PromoAccount = t.account === 2 ? 2 : 1;
+    const posts = await this.telegram.myRecentPosts(
+      {
+        peerType: t.peerType === 'chat' ? 'chat' : 'channel',
+        peerId: t.peerId,
+        accessHash: t.accessHash,
+      },
+      account,
+    );
+    const sent = await this.logs.find({
+      where: { targetId: t.id, ok: true },
+      order: { postedAt: 'DESC' },
+      take: 5,
+    });
+    return {
+      title: t.title,
+      account,
+      sentByUs: sent.map((l) => l.postedAt.toISOString()),
+      stillInRoom: posts,
+    };
+  }
+
   // ───────────── 홍보 글 ─────────────
 
   listCreatives() {

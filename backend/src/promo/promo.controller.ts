@@ -86,6 +86,12 @@ export class PromoController {
     return this.promo.syncTargets(toAccount(body?.account));
   }
 
+  /** 그 방에 우리가 올린 글이 남아 있는지 (읽기만) */
+  @Get('targets/:id/my-posts')
+  myPosts(@Param('id') id: string) {
+    return this.promo.checkMyPosts(id);
+  }
+
   @Patch('targets/:id')
   updateTarget(
     @Param('id') id: string,

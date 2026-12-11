@@ -190,9 +190,12 @@ describe('홍보 계정 2개 (방을 나눠 맡음)', () => {
   });
 
   it('2번 계정이 경고(FLOOD)를 받으면 2번만 멈추고 1번은 계속', async () => {
-    const { svc, settings } = setup(async (...args: any[]) => {
-      if (args[3] === 2) throw new Error('FLOOD_WAIT_3600');
-    }, [1, 2]);
+    const { svc, settings } = setup(
+      async (...args: any[]) => {
+        if (args[3] === 2) throw new Error('FLOOD_WAIT_3600');
+      },
+      [1, 2],
+    );
     expect((await svc.sendNext('manual', 2)).sent).toBe(false);
     expect(
       settings.rows.find((x: any) => x.key === 'promo.pausedUntil.2'),
