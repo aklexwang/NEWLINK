@@ -17,11 +17,18 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
+import { PROMO_MEDIA_MAX_BYTES } from '../stored-images/stored-images.service';
 import { PromoJoinService } from './promo-join.service';
 import { PromoService, PromoSettings } from './promo.service';
 import { PromoAccount, PROMO_ACCOUNTS } from './promo-telegram.service';
 
-const IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const IMAGE_MIME = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  // 움직이는 홍보 이미지(텔레그램에 GIF처럼 반복 재생)
+  'video/mp4',
+]);
 
 /** 어드민 · 홍보 자동화 */
 /** 화면에서 온 계정 번호(1·2)만 받는다. 그 밖은 "계정 지정 없음" */
@@ -166,11 +173,13 @@ export class PromoController {
   @UseInterceptors(
     FileInterceptor('image', {
       storage: memoryStorage(),
-      limits: { fileSize: 512 * 1024 },
+      limits: { fileSize: PROMO_MEDIA_MAX_BYTES },
       fileFilter: (_req, file, cb) => {
         if (!IMAGE_MIME.has(file.mimetype)) {
           cb(
-            new BadRequestException('PNG, JPG, WEBP 이미지만 올릴 수 있어요.'),
+            new BadRequestException(
+              'PNG, JPG, WEBP 이미지나 MP4 움직이는 이미지만 올릴 수 있어요.',
+            ),
             false,
           );
           return;

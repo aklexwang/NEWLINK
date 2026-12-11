@@ -295,6 +295,35 @@ export class PromoTelegramService implements OnModuleDestroy {
   ): Promise<void> {
     const client = await this.getClient(account);
     const entity = this.inputPeer(peer);
+    if (image && image.mime === 'video/mp4') {
+      // 움직이는 이미지: 소리 없는 MP4 를 GIF 처럼(자동 반복 재생) 보낸다
+      const file = new CustomFile(
+        'telelink.mp4',
+        image.data.length,
+        '',
+        image.data,
+      );
+      await withTimeout(
+        client.sendFile(entity, {
+          file,
+          caption: text,
+          parseMode: false,
+          forceDocument: false,
+          attributes: [
+            new Api.DocumentAttributeVideo({
+              duration: 4,
+              w: 1200,
+              h: 630,
+              supportsStreaming: true,
+            }),
+            new Api.DocumentAttributeAnimated(),
+          ],
+        }),
+        CALL_TIMEOUT_MS,
+        'timeout:send',
+      );
+      return;
+    }
     if (image) {
       const ext = image.mime.includes('png') ? 'png' : 'jpg';
       const file = new CustomFile(

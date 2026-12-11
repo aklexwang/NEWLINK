@@ -53,6 +53,14 @@ const STATUS_LABEL: Record<string, string> = {
   gone: '나간 방',
 };
 
+/** 홍보 이미지: 그림이면 img, 움직이는 이미지(MP4)면 video 로 자동 반복 재생 */
+function PromoMedia({ src }: { src: string }) {
+  const [video, setVideo] = useState(false);
+  const cls = 'aspect-[1200/630] w-full object-cover';
+  if (video) return <video src={src} className={cls} autoPlay loop muted playsInline />;
+  return <img src={src} alt="" className={cls} loading="lazy" onError={() => setVideo(true)} />;
+}
+
 /** 홍보 자동화: 홍보 전용 계정이 들어가 있는 홍보방에 방별 규칙을 지키며 천천히 올린다 */
 /** 홍보 자동화는 주 관리자만 */
 export function AdminPromoPage() {
@@ -453,7 +461,7 @@ function AdminPromoPageInner() {
           {creatives.map((c) => (
             <div key={c.id} className={`overflow-hidden rounded-2xl ring-1 ring-border ${c.enabled ? '' : 'opacity-50'}`}>
               {c.imageUrl && (
-                <img src={resolveMediaUrl(c.imageUrl)} alt="" className="aspect-[1200/630] w-full object-cover" loading="lazy" />
+                <PromoMedia src={resolveMediaUrl(c.imageUrl)} />
               )}
               <div className="space-y-2 p-3">
                 <p className="line-clamp-6 whitespace-pre-line text-[13px]">{c.text}</p>

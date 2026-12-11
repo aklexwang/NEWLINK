@@ -10,6 +10,8 @@ import { StoredImage } from './stored-image.entity';
 
 export const STORED_IMAGE_PREFIX = '/api/images/';
 export const STORED_IMAGE_MAX_BYTES = 512 * 1024;
+/** 홍보 움직이는 이미지(MP4)는 조금 더 크게 */
+export const PROMO_MEDIA_MAX_BYTES = 3 * 1024 * 1024;
 
 @Injectable()
 export class StoredImagesService {
@@ -26,8 +28,12 @@ export class StoredImagesService {
     if (!file?.buffer || !file.size) {
       throw new BadRequestException('이미지 파일을 선택해 주세요.');
     }
-    if (file.size > STORED_IMAGE_MAX_BYTES) {
-      throw new BadRequestException('이미지는 512KB 이하만 올릴 수 있습니다.');
+    const max =
+      kind === 'promo-image' ? PROMO_MEDIA_MAX_BYTES : STORED_IMAGE_MAX_BYTES;
+    if (file.size > max) {
+      throw new BadRequestException(
+        `이미지는 ${Math.round(max / 1024)}KB 이하만 올릴 수 있습니다.`,
+      );
     }
     const id = randomUUID();
     await this.repo.insert({
