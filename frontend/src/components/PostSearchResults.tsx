@@ -153,9 +153,13 @@ export function PostSearchResults({ keyword }: { keyword: string }) {
               <button
                 type="button"
                 onClick={() => openRoomLink(webApp, isLocalBrowser, item.url)}
-                className="rounded-full bg-[#2AABEE] px-4 py-1.5 text-[13px] font-semibold text-white active:scale-95"
+                aria-label={`${item.channel.title} 텔레그램으로 이동`}
+                className="inline-flex items-center gap-1 rounded-full bg-[#2AABEE] px-3 py-1 text-[12px] font-semibold text-white active:scale-95"
               >
-                텔레그램에서 보기
+                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
+                  <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
+                </svg>
+                이동
               </button>
             </div>
           </article>
