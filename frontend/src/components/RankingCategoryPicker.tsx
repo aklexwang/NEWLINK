@@ -1,3 +1,4 @@
+import { dayRainbow } from '../utils/dayRainbow';
 import { useMemo, useState } from 'react';
 import type { RankingCategoryItem } from '../types/ranking';
 import { CategoryIcon } from './CategoryIcon';
@@ -16,6 +17,7 @@ export function RankingCategoryPicker({
 }: RankingCategoryPickerProps) {
   const [open, setOpen] = useState(false);
   const xmas = isChristmasSeason();
+  const day = dayRainbow();
   const [query, setQuery] = useState('');
 
   const selectedCategory =
@@ -51,13 +53,17 @@ export function RankingCategoryPicker({
   return (
     <div className="relative z-30 bg-tg-bg px-4 py-3">
       {/* 지금 보는 카테고리 한 줄 + 오른쪽 [카테고리 바꾸기]로 목록 열기 */}
-      <div className={xmas ? 'xmas-ring-soft rounded-2xl p-[2px]' : ''}>
+      {/* 테두리는 요일마다 무지개 색 (월 빨강 … 일 보라) */}
+      <div
+        className="day-ring rounded-2xl p-[2px]"
+        style={{ '--day-a': day.main, '--day-b': day.light } as React.CSSProperties}
+      >
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         className={`flex w-full items-center gap-3 px-3.5 py-3 text-left active:scale-[0.99] ${
-          xmas ? 'relative overflow-hidden rounded-[14px] bg-nl-elev' : 'nl-glow rounded-2xl'
+          'relative overflow-hidden rounded-[14px] bg-nl-elev'
         }`}
       >
         {xmas && <ChristmasSnow />}
