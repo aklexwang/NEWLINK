@@ -1,4 +1,3 @@
-import { dayRainbow } from '../utils/dayRainbow';
 import { useMemo, useState } from 'react';
 import type { RankingCategoryItem } from '../types/ranking';
 import { CategoryIcon } from './CategoryIcon';
@@ -17,7 +16,8 @@ export function RankingCategoryPicker({
 }: RankingCategoryPickerProps) {
   const [open, setOpen] = useState(false);
   const xmas = isChristmasSeason();
-  const day = dayRainbow();
+  // 카테고리 색: 보라색 #8774E0 고정 (요일 따라 바뀌지 않음)
+  const day = { main: '#8774e0', light: '#a99cec', text: '#ffffff' };
   const [query, setQuery] = useState('');
 
   const selectedCategory =
@@ -95,9 +95,9 @@ export function RankingCategoryPicker({
             className="fixed inset-0 z-40 bg-black/25"
             onClick={close}
           />
-          <div className="absolute inset-x-4 top-[calc(100%+4px)] z-50 flex max-h-[min(70dvh,520px)] flex-col overflow-hidden rounded-2xl bg-tg-bg shadow-2xl animate-[dropdown-down_0.2s_ease-out]">
+          <div className="absolute inset-x-4 top-[calc(100%+4px)] z-50 flex max-h-[min(70dvh,520px)] flex-col overflow-hidden rounded-2xl bg-nl-bg shadow-2xl animate-[dropdown-down_0.2s_ease-out]">
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 py-3">
               {filtered.length === 0 ? (
                 <p className="py-8 text-center text-sm text-tg-hint">검색 결과가 없습니다.</p>
               ) : (
