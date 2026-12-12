@@ -96,8 +96,8 @@ export function ChannelCard({
   const accent = categoryGroupColor(channel.category);
 
   return (
-    <article className="relative overflow-hidden rounded-[20px] bg-nl-elev ring-1 ring-nl-line shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_10px_rgba(0,0,0,0.25)]">
-      <div className="flex items-center gap-3 px-4 pt-4 pb-3">
+    <article className="relative border-b border-nl-line py-1">
+      <div className="flex items-center gap-3 pt-3 pb-2.5">
         <div
           role="link"
           tabIndex={0}
@@ -199,7 +199,7 @@ export function ChannelCard({
       </div>
 
       {/* 숫자 줄: 모든 방이 같은 자리에 같은 항목 (회원 · 개설일 · 최근 7일 게시글) */}
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 pb-3 text-[12.5px]">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-2 text-[12.5px]">
         <span>
           <span className="text-nl-muted">{isGroup ? '멤버' : '회원'}</span>{' '}
           <b className="text-tg-text">{members ? `${members}명` : '-'}</b>
@@ -219,7 +219,7 @@ export function ChannelCard({
       </div>
 
       {/* 공식아이디 (소개글의 연락처) · 텔레그램 보기 */}
-      <div className="flex items-center gap-2 border-t border-nl-line/60 px-4 py-3">
+      <div className="flex items-center gap-2 pb-2.5">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
           {contacts.length > 0 && <span className="text-nl-muted">공식아이디</span>}
           {contacts.map((contact) => (
@@ -240,15 +240,15 @@ export function ChannelCard({
             openRoomLink(webApp, isLocalBrowser, channel.link);
             trackTelegramOpen(channel.id);
           }}
-          aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램에서 보기`}
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] ring-1 active:scale-95 ${
+          aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램으로 이동`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] ring-1 active:scale-95 ${
             linkDead ? 'bg-nl-card text-nl-muted ring-nl-line' : 'bg-[#2AABEE] text-white ring-[#2AABEE]'
           }`}
         >
           <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
             <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
           </svg>
-          <span className="font-semibold">{linkDead ? '링크 만료' : '텔레그램 보기'}</span>
+          <span className="font-semibold">{linkDead ? '링크 만료' : '이동'}</span>
         </button>
       </div>
     </article>

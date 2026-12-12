@@ -165,7 +165,8 @@ export function ChannelList({
             })}
           </div>
         ) : (
-        <div className="space-y-3 px-4">
+        // 카드 상자 없이 검정 바탕 + 아래 줄로 구분 (게시글 검색 결과와 같은 모양)
+        <div className="px-4">
           {channels.map((channel) => {
             const meta = getCategoryMeta(categoryEmojis, channel.category);
             return (
