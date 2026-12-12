@@ -110,12 +110,13 @@ export function RankingCategoryPicker({
                         type="button"
                         onClick={() => handleSelect(category.id)}
                         className={`rounded-[22px] text-center transition active:scale-[0.97] ${
-                          active && xmas
-                            ? 'xmas-ring-soft p-[2px]'
-                            : active
-                              ? 'bg-gradient-to-b from-[#38c6f4] to-[#229af0] p-[1.5px] shadow-[0_4px_16px_rgba(42,171,238,0.3)]'
-                              : 'bg-gradient-to-b from-[var(--nl-line)] via-[var(--nl-line)] to-transparent p-px'
+                          active
+                            ? 'day-ring p-[2px]'
+                            : 'bg-gradient-to-b from-[var(--nl-line)] via-[var(--nl-line)] to-transparent p-px'
                         }`}
+                        style={
+                          active ? ({ '--day-a': day.main, '--day-b': day.light } as React.CSSProperties) : undefined
+                        }
                       >
                         <span
                           className={`relative flex h-full flex-col items-center gap-2 overflow-hidden px-2 py-3 ${
@@ -130,9 +131,8 @@ export function RankingCategoryPicker({
                           </span>
                           <span className="relative block w-full min-w-0">
                             <span
-                              className={`block truncate text-xs font-semibold ${
-                                active ? (xmas ? 'text-[#f7c948]' : 'text-nl-accent') : 'text-tg-text'
-                              }`}
+                              className={`block truncate text-xs font-semibold ${active ? '' : 'text-tg-text'}`}
+                              style={active ? { color: day.main } : undefined}
                             >
                               {category.name}
                             </span>
