@@ -133,9 +133,15 @@ export function SearchBar({
           }`}
         >
           {xmas && <ChristmasBokeh />}
-          <span className="relative flex shrink-0 items-center pl-3.5" aria-hidden>
-            <SearchIcon className="h-[21px] w-[21px] fill-[var(--nl-day)]" />
-          </span>
+          {/* 돋보기를 눌러도 검색 ([검색] 버튼은 없앰: 키보드 검색/엔터 또는 돋보기) */}
+          <button
+            type="button"
+            aria-label="검색"
+            onClick={onSearch}
+            className="relative flex shrink-0 items-center pl-3.5 pr-0.5"
+          >
+            <SearchIcon className="h-[25px] w-[25px] fill-[var(--nl-day)]" />
+          </button>
           <input
             id="search-input"
             type="text"
@@ -147,20 +153,11 @@ export function SearchBar({
             }}
             autoComplete="off"
             spellCheck={false}
+            enterKeyHint="search"
             placeholder={placeholder}
             className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-semibold placeholder:text-nl-muted"
           />
-          {isLoading ? (
-            <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>
-          ) : (
-            <button
-              type="button"
-              onClick={onSearch}
-              className="relative m-1.5 shrink-0 rounded-xl bg-gradient-to-r from-[var(--nl-day)] to-[var(--nl-day-light)] px-4 text-[14px] font-bold text-[var(--nl-day-text)] dark:text-[var(--nl-day-text)]"
-            >
-              검색
-            </button>
-          )}
+          {isLoading && <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>}
         </div>
         </div>
         {open ? (
