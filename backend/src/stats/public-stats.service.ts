@@ -698,172 +698,77 @@ export class PublicStatsService implements OnApplicationBootstrap {
     const filterCats = parseFeedCategories(query.categories);
     const filterSince = feedSince(Number(query.days) || 0);
 
-    // 고른 방이 있으면 그 방들만 DB 에서 읽는다 (예전엔 방 7천 개를 전부 읽어서 첫 열기가 10초 걸렸다)
+    // 관리자가 홈 피드 방을 골라 두었으면 고른 방이 먼저(방마다 최신 글 1개, 새 글 순),
+    // 고른 방을 다 보면 그 아래로 자동 피드(전체 방 최신 글 순)가 이어진다.
+    // 고른 방이 있으면 첫 화면은 그 방들만 DB 에서 읽는다 (방 7천 개를 다 읽으면 첫 열기가 느림)
     const pickedRows = await this.channelRepository.find({
       where: { status: ChannelStatus.ACTIVE, feedPicked: true },
     });
-    const allRows = pickedRows.length
-      ? pickedRows
-      : await this.channelRepository.find({
-          where: { status: ChannelStatus.ACTIVE },
-        });
-    // 관리자가 홈 피드 방을 골라 두었으면 고른 방만 (tele.wiki 처럼 방마다 최신 글 1개, 새 글 순).
-    // 관리자가 직접 고른 방은 성인·그룹도 나온다
-    const picked = selectMemberVisibleRows(allRows, ADULT_CATEGORY).filter(
+    // 관리자가 직접 고른 방은 성인도 나온다
+    const picked = selectMemberVisibleRows(pickedRows, ADULT_CATEGORY).filter(
       (c) => c.feedPicked && c.linkType === LinkType.CHANNEL,
     );
     const pickMode = picked.length > 0;
-    // 고른 방이 전부 안 보이는 상태면 예전처럼 전체 방에서 고른다
-    const baseRows =
-      !pickMode && pickedRows.length
-        ? await this.channelRepository.find({
-            where: { status: ChannelStatus.ACTIVE },
-          })
-        : allRows;
-    // 회원 노출 규칙은 한 곳(describeMemberPageVisibility), 같은 링크는 가장 좋은 행 1개
-    let channels = pickMode ? picked : selectMemberVisibleRows(baseRows);
-    if (!pickMode && type === 'channel') {
-      channels = channels.filter((c) => c.linkType === LinkType.CHANNEL);
-    } else if (!pickMode && type === 'group') {
-      channels = channels.filter((c) => c.linkType === LinkType.GROUP);
-    }
+    const autoPhase =
+      pickMode && (query.cursor ?? '').startsWith(FEED_AUTO_CURSOR);
+    const innerCursor = autoPhase
+      ? query.cursor!.slice(FEED_AUTO_CURSOR.length)
+      : query.cursor;
+    const memberFilter = (row: FeedRow) =>
+      (!filterCats || filterCats.has(row.channel.category)) &&
+      (!filterSince || (row.lastPostAt as Date) >= filterSince);
 
-    const lastQuery = this.postRepository
-      .createQueryBuilder('post')
-      .select('post.channel_id', 'channelId')
-      .addSelect('MAX(post.posted_at)', 'lastPostAt');
-    // 순서는 피드에 보이는 글 기준: 지워진 글·알림(service) 글은 빼고 최신 글 시각
-    lastQuery
-      .andWhere('post.deleted_at IS NULL')
-      .andWhere("post.media_type <> 'service'");
-    if (pickMode) {
-      // 고른 방은 글이 오래됐어도 최신 글로 나온다
-      lastQuery.andWhere('post.channel_id IN (:...ids)', {
-        ids: picked.map((c) => c.id),
-      });
-    } else {
-      // 피드는 최근 활동만 보면 되므로 최근 며칠 글만 훑는다 (게시글이 쌓여도 느려지지 않게)
-      lastQuery.andWhere('post.posted_at >= :since', {
-        since: new Date(Date.now() - FEED_LOOKBACK_DAYS * 86_400_000),
-      });
-    }
-    const lastPosts = await lastQuery
-      .groupBy('post.channel_id')
-      .getRawMany<Record<string, unknown>>();
-    const pickedGroupIds = pickMode
-      ? picked.filter((c) => c.linkType === LinkType.GROUP).map((c) => c.id)
-      : [];
-    const groupLatest = await this.latestGroupMessagesFor(pickedGroupIds);
-    const lastMap = new Map<string, Date>();
-    for (const row of lastPosts) {
-      const id = asText(row.channelId ?? row.channel_id);
-      const rawAt = row.lastPostAt ?? row.last_post_at;
-      const last = lastPostAtFromCollectedPosts([
-        { postedAt: rawAt instanceof Date ? rawAt : asText(rawAt) },
-      ]);
-      if (id && last) lastMap.set(id, last);
-    }
-
-    const rows = channels
-      .map((channel) => {
-        if (
-          channel.linkType === LinkType.GROUP &&
-          groupLatest.has(channel.id)
-        ) {
-          // 고른 그룹: 저장된 대화(개인정보 가림)의 최신 글을 피드 글로
-          const g = groupLatest.get(channel.id)!;
-          return {
-            channel,
-            lastPostAt: new Date(g.postedAt) as Date | null,
-            activityKind: 'post' as const,
-          };
-        }
-        if (channel.linkType === LinkType.GROUP) {
-          if (channel.collectStatus !== 'ok' || !channel.lastCollectedAt) {
-            return {
-              channel,
-              lastPostAt: null as Date | null,
-              activityKind: 'members' as const,
-            };
-          }
-          return {
-            channel,
-            lastPostAt: channel.lastCollectedAt,
-            activityKind: 'members' as const,
-          };
-        }
-        const lastPostAt = lastMap.get(channel.id) ?? null;
-        return { channel, lastPostAt, activityKind: 'post' as const };
-      })
-      .filter((row) => row.lastPostAt != null)
-      .filter(
-        (row) =>
-          (!filterCats || filterCats.has(row.channel.category)) &&
-          (!filterSince || (row.lastPostAt as Date) >= filterSince),
-      )
-      .sort((a, b) => {
-        const dt =
-          (b.lastPostAt as Date).getTime() - (a.lastPostAt as Date).getTime();
-        if (dt !== 0) return dt;
-        return b.channel.id.localeCompare(a.channel.id);
-      });
-
-    // 이름이 같은 방은 최근 활동이 더 최근인 하나만
-    const seenTitles = new Set<string>();
-    const uniqueRows = rows.filter((row) => {
-      const key = normalizeTitleKey(row.channel.title);
-      if (!key) return true;
-      if (seenTitles.has(key)) return false;
-      seenTitles.add(key);
-      return true;
-    });
-    rows.length = 0;
-    rows.push(...uniqueRows);
-    const cursor = parseFeedCursor(query.cursor);
-    let start = 0;
-    if (cursor) {
-      start = rows.findIndex((row) => {
-        const at = (row.lastPostAt as Date).getTime();
-        if (at < cursor.at) return true;
-        if (at === cursor.at && row.channel.id < cursor.id) return true;
-        return false;
-      });
-      if (start < 0) start = rows.length;
-    }
-
-    // 광고 거르기: 제외 카테고리는 빼고, 최근 글에 광고 단어가 여러 개면 뺀다 (모자라면 다음 줄에서 채움)
-    // 고른 방 모드는 관리자가 직접 고른 것이므로 광고 거르기를 하지 않는다
-    const filter = pickMode ? undefined : await this.feedFilter?.get();
-    const excluded = new Set(filter?.excludeCategories ?? []);
-    const slice: typeof rows = [];
+    const slice: FeedRow[] = [];
     const latestPosts = new Map<string, LatestFeedPost>();
-    let lastScanned: (typeof rows)[number] | undefined;
-    let i = start;
-    while (slice.length < limit && i < rows.length) {
-      const chunk = rows.slice(i, i + Math.max(limit * 2, 30));
-      i += chunk.length;
-      const posts = await this.latestPostsFor(
-        chunk
-          .filter((r) => r.channel.linkType === LinkType.CHANNEL)
-          .map((r) => r.channel.id),
-      );
-      for (const row of chunk) {
-        lastScanned = row;
-        if (excluded.has(row.channel.category)) continue;
-        const post = posts.get(row.channel.id);
-        if (filter && post && isAdPost(post.text, filter)) continue;
-        if (post) latestPosts.set(row.channel.id, post);
-        const g = groupLatest.get(row.channel.id);
-        if (g) latestPosts.set(row.channel.id, g);
-        slice.push(row);
-        if (slice.length >= limit) break;
-      }
+    let nextCursor: string | null = null;
+
+    if (pickMode && !autoPhase) {
+      const rows = (await this.feedRowsFor(picked, true)).filter(memberFilter);
+      const r = await this.scanFeedRows(rows, innerCursor, limit, null);
+      slice.push(...r.items);
+      r.posts.forEach((v, k) => latestPosts.set(k, v));
+      nextCursor = r.nextCursor;
     }
-    const last = slice.length >= limit ? slice[slice.length - 1] : lastScanned;
-    const nextCursor =
-      slice.length >= limit && last?.lastPostAt
-        ? `${last.lastPostAt.toISOString()}::${last.channel.id}`
+
+    if (!pickMode || autoPhase || (slice.length < limit && !nextCursor)) {
+      // 자동 피드: 회원에게 보이는 방 전체(고른 방과 같은 방·같은 이름은 빼고)
+      const pickedIds = new Set(picked.map((c) => c.id));
+      const pickedTitles = new Set(
+        picked.map((c) => normalizeTitleKey(c.title)).filter(Boolean),
+      );
+      let channels = selectMemberVisibleRows(
+        await this.channelRepository.find({
+          where: { status: ChannelStatus.ACTIVE },
+        }),
+      ).filter(
+        (c) =>
+          !pickedIds.has(c.id) && !pickedTitles.has(normalizeTitleKey(c.title)),
+      );
+      // 고른 방 아래 이어지는 자동 피드는 글이 있는 채널만
+      const autoType = pickMode ? 'channel' : type;
+      if (autoType === 'channel')
+        channels = channels.filter((c) => c.linkType === LinkType.CHANNEL);
+      else if (autoType === 'group')
+        channels = channels.filter((c) => c.linkType === LinkType.GROUP);
+      const rows = (await this.feedRowsFor(channels, false)).filter(
+        memberFilter,
+      );
+      // 광고 거르기: 제외 카테고리는 빼고, 최근 글에 광고 단어가 여러 개면 뺀다
+      const filter = (await this.feedFilter?.get()) ?? null;
+      const r = await this.scanFeedRows(
+        rows,
+        pickMode && !autoPhase ? undefined : innerCursor,
+        limit - slice.length,
+        filter,
+      );
+      slice.push(...r.items);
+      r.posts.forEach((v, k) => latestPosts.set(k, v));
+      nextCursor = r.nextCursor
+        ? pickMode
+          ? `${FEED_AUTO_CURSOR}${r.nextCursor}`
+          : r.nextCursor
         : null;
+    }
 
     const data = {
       items: slice.map(({ channel, lastPostAt, activityKind }) => ({
@@ -892,6 +797,128 @@ export class PublicStatsService implements OnApplicationBootstrap {
       data,
     });
     return data;
+  }
+
+  /** 방들의 피드 줄(최근 글 시각 순, 같은 이름은 최근 것 하나) */
+  private async feedRowsFor(
+    channels: Channel[],
+    pickMode: boolean,
+  ): Promise<FeedRow[]> {
+    if (channels.length === 0) return [];
+    const lastQuery = this.postRepository
+      .createQueryBuilder('post')
+      .select('post.channel_id', 'channelId')
+      .addSelect('MAX(post.posted_at)', 'lastPostAt')
+      // 순서는 피드에 보이는 글 기준: 지워진 글·알림(service) 글은 빼고 최신 글 시각
+      .andWhere('post.deleted_at IS NULL')
+      .andWhere("post.media_type <> 'service'");
+    if (pickMode) {
+      // 고른 방은 글이 오래됐어도 최신 글로 나온다
+      lastQuery.andWhere('post.channel_id IN (:...ids)', {
+        ids: channels.map((c) => c.id),
+      });
+    } else {
+      // 자동 피드는 최근 활동만 보면 되므로 최근 며칠 글만 훑는다 (게시글이 쌓여도 느려지지 않게)
+      lastQuery.andWhere('post.posted_at >= :since', {
+        since: new Date(Date.now() - FEED_LOOKBACK_DAYS * 86_400_000),
+      });
+    }
+    const lastPosts = await lastQuery
+      .groupBy('post.channel_id')
+      .getRawMany<Record<string, unknown>>();
+    const lastMap = new Map<string, Date>();
+    for (const row of lastPosts) {
+      const id = asText(row.channelId ?? row.channel_id);
+      const rawAt = row.lastPostAt ?? row.last_post_at;
+      const last = lastPostAtFromCollectedPosts([
+        { postedAt: rawAt instanceof Date ? rawAt : asText(rawAt) },
+      ]);
+      if (id && last) lastMap.set(id, last);
+    }
+    const rows: FeedRow[] = channels
+      .map((channel): FeedRow => {
+        if (channel.linkType === LinkType.GROUP) {
+          const ok = channel.collectStatus === 'ok' && channel.lastCollectedAt;
+          return {
+            channel,
+            lastPostAt: ok ? channel.lastCollectedAt : null,
+            activityKind: 'members',
+          };
+        }
+        return {
+          channel,
+          lastPostAt: lastMap.get(channel.id) ?? null,
+          activityKind: 'post',
+        };
+      })
+      .filter((row) => row.lastPostAt != null)
+      .sort((a, b) => {
+        const dt =
+          (b.lastPostAt as Date).getTime() - (a.lastPostAt as Date).getTime();
+        if (dt !== 0) return dt;
+        return b.channel.id.localeCompare(a.channel.id);
+      });
+    // 이름이 같은 방은 최근 활동이 더 최근인 하나만
+    const seenTitles = new Set<string>();
+    return rows.filter((row) => {
+      const key = normalizeTitleKey(row.channel.title);
+      if (!key) return true;
+      if (seenTitles.has(key)) return false;
+      seenTitles.add(key);
+      return true;
+    });
+  }
+
+  /** 커서 다음부터 limit 개. filter 가 있으면 제외 카테고리·광고 글은 건너뛴다 */
+  private async scanFeedRows(
+    rows: FeedRow[],
+    rawCursor: string | undefined,
+    limit: number,
+    filter: Awaited<ReturnType<FeedFilterService['get']>> | null,
+  ): Promise<{
+    items: FeedRow[];
+    posts: Map<string, LatestFeedPost>;
+    nextCursor: string | null;
+  }> {
+    const posts = new Map<string, LatestFeedPost>();
+    const items: FeedRow[] = [];
+    if (limit <= 0) return { items, posts, nextCursor: null };
+    const cursor = parseFeedCursor(rawCursor);
+    let start = 0;
+    if (cursor) {
+      start = rows.findIndex((row) => {
+        const at = (row.lastPostAt as Date).getTime();
+        if (at < cursor.at) return true;
+        if (at === cursor.at && row.channel.id < cursor.id) return true;
+        return false;
+      });
+      if (start < 0) start = rows.length;
+    }
+    const excluded = new Set(filter?.excludeCategories ?? []);
+    let i = start;
+    while (items.length < limit && i < rows.length) {
+      const chunk = rows.slice(i, i + Math.max(limit * 2, 30));
+      i += chunk.length;
+      const latest = await this.latestPostsFor(
+        chunk
+          .filter((r) => r.channel.linkType === LinkType.CHANNEL)
+          .map((r) => r.channel.id),
+      );
+      for (const row of chunk) {
+        if (excluded.has(row.channel.category)) continue;
+        const post = latest.get(row.channel.id);
+        if (filter && post && isAdPost(post.text, filter)) continue;
+        if (post) posts.set(row.channel.id, post);
+        items.push(row);
+        if (items.length >= limit) break;
+      }
+    }
+    const last = items[items.length - 1];
+    const nextCursor =
+      items.length >= limit && last?.lastPostAt
+        ? `${last.lastPostAt.toISOString()}::${last.channel.id}`
+        : null;
+    return { items, posts, nextCursor };
   }
 
   /** 어드민 홈 피드 방 고르기: 회원에게 보이는 채널을 검색·카테고리로 찾는다 */
@@ -1773,6 +1800,15 @@ export class PublicStatsService implements OnApplicationBootstrap {
     return channel;
   }
 }
+
+/** 고른 방 아래 자동 피드 쪽 커서 표시 */
+const FEED_AUTO_CURSOR = 'auto~';
+
+type FeedRow = {
+  channel: Channel;
+  lastPostAt: Date | null;
+  activityKind: 'post' | 'members';
+};
 
 function parseFeedCursor(
   raw: string | undefined,
