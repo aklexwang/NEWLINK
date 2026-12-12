@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { trackTelegramOpen } from '../api/opens';
 import { openRoomLink, useTelegram } from '../hooks/useTelegram';
@@ -7,7 +7,6 @@ import type { ChannelSummary } from '../api/stats';
 import type { Channel } from '../types/channel';
 import { extractTelegramUsername, getChannelAvatarSources } from '../utils/channelAvatar';
 import { channelDetailPath, isInviteLink } from '../utils/channelDetailPath';
-import { extractContacts } from '../utils/channelSummary';
 import { categoryGroupColor } from '../utils/feedGroups';
 import { formatMemberNumber, formatNumber } from '../utils/memberDisplay';
 import { InitialAvatar } from './InitialAvatar';
@@ -72,10 +71,6 @@ export function ChannelCard({
 
   const handle = (channel.username ?? '').replace(/^@/, '');
   const linkDead = useIsDeadLink(channel.link);
-  const contacts = useMemo(
-    () => extractContacts(channel.description, handle),
-    [channel.description, handle],
-  );
   const members = formatMemberNumber(channel.memberCount);
   const isGroup = channel.linkType === 'group';
   // @아이디가 없는 초대 링크 방: 텔레그램이 바깥에 글을 보여 주지 않는다
@@ -86,11 +81,6 @@ export function ChannelCard({
 
   const openDetail = () => {
     if (path) navigate(path);
-  };
-  const stop = (event: MouseEvent | KeyboardEvent) => event.stopPropagation();
-  const openHandle = (event: MouseEvent, target: string) => {
-    event.stopPropagation();
-    openRoomLink(webApp, isLocalBrowser, `https://t.me/${target}`);
   };
 
   const accent = categoryGroupColor(channel.category);
@@ -195,14 +185,31 @@ export function ChannelCard({
               </svg>
             </button>
           )}
+          {/* 텔레그램으로 이동: 이름 줄 오른쪽 */}
+          <button
+            type="button"
+            onClick={() => {
+              openRoomLink(webApp, isLocalBrowser, channel.link);
+              trackTelegramOpen(channel.id);
+            }}
+            aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램으로 이동`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] ring-1 active:scale-95 ${
+              linkDead ? 'bg-nl-card text-nl-muted ring-nl-line' : 'bg-[#2AABEE] text-white ring-[#2AABEE]'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
+              <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
+            </svg>
+            <span className="font-semibold">{linkDead ? '링크 만료' : '이동'}</span>
+          </button>
         </div>
       </div>
 
       {/* 숫자 줄: 모든 방이 같은 자리에 같은 항목 (회원 · 개설일 · 최근 7일 게시글) */}
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-2 text-[12.5px]">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-3 text-[12.5px]">
         <span>
           <span className="text-nl-muted">{isGroup ? '멤버' : '회원'}</span>{' '}
-          <b className="text-tg-text">{members ? `${members}명` : '-'}</b>
+          <b className="text-tg-text">{members ?? '-'}</b>
         </span>
         <span>
           <span className="text-nl-muted">개설일</span>{' '}
@@ -218,39 +225,6 @@ export function ChannelCard({
         </span>
       </div>
 
-      {/* 공식아이디 (소개글의 연락처) · 텔레그램 보기 */}
-      <div className="flex items-center gap-2 pb-2.5">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
-          {contacts.length > 0 && <span className="text-nl-muted">공식아이디</span>}
-          {contacts.map((contact) => (
-            <button
-              key={contact.handle}
-              type="button"
-              onClick={(event) => openHandle(event, contact.handle)}
-              onKeyDown={stop}
-              className="truncate font-semibold text-tg-link"
-            >
-              @{contact.handle}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            openRoomLink(webApp, isLocalBrowser, channel.link);
-            trackTelegramOpen(channel.id);
-          }}
-          aria-label={linkDead ? `${channel.title} 초대링크가 바뀌었어요` : `${channel.title} 텔레그램으로 이동`}
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] ring-1 active:scale-95 ${
-            linkDead ? 'bg-nl-card text-nl-muted ring-nl-line' : 'bg-[#2AABEE] text-white ring-[#2AABEE]'
-          }`}
-        >
-          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
-            <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
-          </svg>
-          <span className="font-semibold">{linkDead ? '링크 만료' : '이동'}</span>
-        </button>
-      </div>
     </article>
   );
 }
