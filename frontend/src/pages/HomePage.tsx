@@ -500,18 +500,16 @@ export function HomePage() {
   }, [topChannels.length]);
 
   const handleQueryChange = (value: string) => {
+    // 검색어를 지워도 검색 화면은 그대로 (새 검색어로 바로 다시 검색). 홈 피드로는 아래 홈 버튼으로
     setQuery(value);
-    if (!value.trim() && view === "search") {
-      resetToHome();
-      return;
-    }
     if (value.trim()) setShowSuggestions(true);
   };
 
   const handleSearch = () => {
     const keyword = query.trim();
     if (!keyword) {
-      resetToHome();
+      // 빈 칸으로 [검색]: 검색 화면에서는 그대로 두고, 홈에서는 아무 일 없음
+      if (view !== "search") resetToHome();
       return;
     }
     void loadSearch(keyword);
