@@ -22,6 +22,7 @@ import { emptyUserPayoutTotals } from '../payments/payout-format.logic';
 import { RewardPayoutService } from '../payments/reward-payout.service';
 import { telegramIdKey } from '../common/telegram-id';
 import { UsersService } from '../users/users.service';
+import { UserPhotoService } from '../users/user-photo.service';
 import { AdStatsService } from '../ads/ad-stats.service';
 import { MemberActivityService } from '../member-activity/member-activity.service';
 import { VisitorService } from '../member-activity/visitor.service';
@@ -48,7 +49,16 @@ export class AdminUsersController {
     @Optional() private readonly memberActivity?: MemberActivityService,
     @Optional() private readonly visitors?: VisitorService,
     @Optional() private readonly geo?: GeoIpService,
+    @Optional() private readonly photos?: UserPhotoService,
   ) {}
+
+  /** 회원 프로필 사진을 봇이 읽을 수 있는지 확인 (MY 버튼 사진) */
+  @Get(':telegramId/photo-check')
+  photoCheck(@Param('telegramId', ParseIntPipe) telegramId: number) {
+    return (
+      this.photos?.diagnose(telegramId) ?? { ok: false, reason: 'no_service' }
+    );
+  }
 
   /** 미니앱 방문자(비회원 포함) 최근 순 — 텔레그램 ID·이름·@아이디·방문 날 수 */
   /** 한 사람의 접속 IP 기록 (바뀐 IP 전부, 90일 보관) */

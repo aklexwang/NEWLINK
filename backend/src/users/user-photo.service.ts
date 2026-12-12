@@ -48,6 +48,28 @@ export class UserPhotoService {
     return photo;
   }
 
+  /** 어드민 확인용: 텔레그램이 이 회원 사진을 봇에게 주는지 (사진 바이트는 안 돌려줌) */
+  async diagnose(telegramId: number) {
+    const token = this.token();
+    if (!token) return { ok: false, reason: 'no_token' };
+    const res = await fetch(
+      `https://api.telegram.org/bot${token}/getUserProfilePhotos?user_id=${telegramId}&limit=1`,
+      { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) },
+    );
+    const body = (await res.json()) as {
+      ok: boolean;
+      description?: string;
+      result?: { total_count: number };
+    };
+    const cached = this.cache.get(String(telegramId));
+    return {
+      ok: body.ok,
+      description: body.description ?? null,
+      totalCount: body.result?.total_count ?? null,
+      cached: cached ? Boolean(cached.photo) : null,
+    };
+  }
+
   private token(): string {
     const t = (this.config.get<string>('TELEGRAM_BOT_TOKEN') ?? '').trim();
     return t && !t.includes('placeholder') ? t : '';

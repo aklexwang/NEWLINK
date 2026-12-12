@@ -32,15 +32,17 @@ export function MyAvatarButton({ className = '' }: { className?: string }) {
   const tgPhoto = tgUser?.photo_url ?? null;
   const [botPhoto, setBotPhoto] = useState<string | null>(myPhotoUrl ?? null);
   // 텔레그램이 사진 주소를 안 주면 우리 서버(봇이 읽어 온 사진)에서 받는다
+  const [tgFailed, setTgFailed] = useState(false);
   useEffect(() => {
-    if (!isLoggedIn || tgPhoto) return;
+    if (!isLoggedIn || (tgPhoto && !tgFailed)) return;
     let alive = true;
     void loadMyPhoto().then((url) => alive && setBotPhoto(url));
     return () => {
       alive = false;
     };
-  }, [isLoggedIn, tgPhoto]);
-  const photo = isLoggedIn ? (tgPhoto ?? botPhoto) : null;
+  }, [isLoggedIn, tgPhoto, tgFailed]);
+  const usingTg = Boolean(tgPhoto && !tgFailed);
+  const photo = isLoggedIn ? (usingTg ? tgPhoto : botPhoto) : null;
   const [failed, setFailed] = useState(false);
   const initial = (user?.firstName || user?.username || '').trim().slice(0, 1);
 
@@ -54,7 +56,7 @@ export function MyAvatarButton({ className = '' }: { className?: string }) {
       } ${className}`}
     >
       {photo && !failed ? (
-        <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+        <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => (usingTg ? setTgFailed(true) : setFailed(true))} className="h-full w-full object-cover" />
       ) : isLoggedIn && initial ? (
         <span className="text-[13px] font-bold text-white">{initial}</span>
       ) : (

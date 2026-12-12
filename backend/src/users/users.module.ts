@@ -9,6 +9,6 @@ import { UserPhotoService } from './user-photo.service';
   imports: [TypeOrmModule.forFeature([User])],
   controllers: [UsersController],
   providers: [UsersService, UserPhotoService],
-  exports: [UsersService],
+  exports: [UsersService, UserPhotoService],
 })
 export class UsersModule {}
