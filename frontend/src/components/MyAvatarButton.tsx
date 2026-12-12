@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { apiClient } from '../api/client';
 import { useNavigate } from 'react-router-dom';
 import { useTelegram } from '../hooks/useTelegram';
 import { useAuth } from '../providers/AuthProvider';
@@ -7,12 +8,39 @@ import { useAuth } from '../providers/AuthProvider';
  * 위쪽 MY 버튼: 로그인하면 내 텔레그램 프로필 사진(없으면 이름 첫 글자),
  * 로그인 전에는 회색 사람 모양. 테두리는 보라색. 누르면 MY 화면(로그인 전이면 시작 안내)
  */
+/** 봇이 읽어 온 내 프로필 사진 (한 번 받으면 앱을 닫을 때까지 재사용) */
+let myPhotoUrl: string | null | undefined;
+let myPhotoLoading: Promise<string | null> | null = null;
+function loadMyPhoto(): Promise<string | null> {
+  if (myPhotoUrl !== undefined) return Promise.resolve(myPhotoUrl);
+  myPhotoLoading ??= apiClient
+    .get<Blob>('/users/me/photo', { responseType: 'blob' })
+    .then((r) => (r.status === 200 && r.data.size > 0 ? URL.createObjectURL(r.data) : null))
+    .catch(() => null)
+    .then((url) => {
+      myPhotoUrl = url;
+      return url;
+    });
+  return myPhotoLoading;
+}
+
 export function MyAvatarButton({ className = '' }: { className?: string }) {
   const navigate = useNavigate();
   const { status, user } = useAuth();
   const { user: tgUser } = useTelegram();
   const isLoggedIn = status === 'authenticated' && Boolean(user);
-  const photo = isLoggedIn ? (tgUser?.photo_url ?? null) : null;
+  const tgPhoto = tgUser?.photo_url ?? null;
+  const [botPhoto, setBotPhoto] = useState<string | null>(myPhotoUrl ?? null);
+  // 텔레그램이 사진 주소를 안 주면 우리 서버(봇이 읽어 온 사진)에서 받는다
+  useEffect(() => {
+    if (!isLoggedIn || tgPhoto) return;
+    let alive = true;
+    void loadMyPhoto().then((url) => alive && setBotPhoto(url));
+    return () => {
+      alive = false;
+    };
+  }, [isLoggedIn, tgPhoto]);
+  const photo = isLoggedIn ? (tgPhoto ?? botPhoto) : null;
   const [failed, setFailed] = useState(false);
   const initial = (user?.firstName || user?.username || '').trim().slice(0, 1);
 

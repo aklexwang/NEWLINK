@@ -1,14 +1,40 @@
-import { Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { TelegramUserParam } from '../auth/telegram-user.decorator';
 import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
 import { RegisterUserDto } from './dto/user.dto';
 import { UsersService } from './users.service';
+import { UserPhotoService } from './user-photo.service';
 
 @Controller('users')
 @UseGuards(TelegramAuthGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly photos: UserPhotoService,
+  ) {}
+
+  /** MY 버튼: 내 텔레그램 프로필 사진 (없거나 비공개면 204) */
+  @Get('me/photo')
+  async myPhoto(@TelegramUserParam() user: TelegramUser, @Res() res: Response) {
+    const photo = await this.photos.get(user.id);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    if (!photo) {
+      res.status(204).end();
+      return;
+    }
+    res.setHeader('Content-Type', photo.mime);
+    res.send(photo.data);
+  }
 
   @Get('me')
   getMe(@TelegramUserParam() user: TelegramUser) {
