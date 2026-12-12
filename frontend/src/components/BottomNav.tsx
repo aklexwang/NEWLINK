@@ -8,7 +8,6 @@ import { openLoginPrompt } from '../utils/loginPrompt';
 /** 아래 메뉴 한 칸: 스레드처럼 아이콘만. 고른 칸은 보라색 + 채운 아이콘 */
 const itemClass = (active: boolean) =>
   `flex flex-1 items-center justify-center ${active ? 'text-[var(--nl-day)]' : 'text-nl-muted'}`;
-const navClass = ({ isActive }: { isActive: boolean }) => itemClass(isActive);
 
 type NavIconName = 'home' | 'categories' | 'favorites' | 'submit';
 
@@ -70,6 +69,11 @@ export function BottomNav() {
       .then((policy) => setRequireWallet(policy.requireWallet))
       .catch(() => setRequireWallet(true));
   }, []);
+  // 홈 위 탭(랭킹·급상승·그룹·주간 변화)도 홈에 속한 화면으로 본다
+  const isHomeActive =
+    location.pathname === '/' ||
+    location.pathname.startsWith('/ranking') ||
+    location.pathname.startsWith('/weekly');
   const isSubmitActive = location.pathname === '/submit';
   const isFavoritesActive = location.pathname === '/favorites';
   const isCategoriesActive = location.pathname.startsWith('/categories');
@@ -117,7 +121,7 @@ export function BottomNav() {
           to="/"
           end
           aria-label="홈"
-          className={navClass}
+          className={() => itemClass(isHomeActive)}
           onClick={(e) => {
             if (location.pathname === '/') {
               e.preventDefault();
@@ -125,7 +129,7 @@ export function BottomNav() {
             }
           }}
         >
-          <NavIcon name="home" active={location.pathname === '/'} />
+          <NavIcon name="home" active={isHomeActive} />
         </NavLink>
         <NavLink
           to="/categories"
