@@ -98,3 +98,39 @@ export function ChannelQuickActions({
     </div>
   );
 }
+
+/** 카드 아래 줄 오른쪽 [✈ 이동] 버튼: 텔레그램의 그 방으로 바로 연다 */
+export function TelegramMoveButton({
+  channelId,
+  link,
+  title,
+}: {
+  channelId: string;
+  link: string | null | undefined;
+  title?: string;
+}) {
+  const { webApp, isLocalBrowser } = useTelegram();
+  const linkDead = useIsDeadLink(link);
+  if (!link) return null;
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        if (!openRoomLink(webApp, isLocalBrowser, link)) return;
+        trackTelegramOpen(channelId);
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+      aria-label={linkDead ? `${title ?? ''} 초대링크가 바뀌었어요` : `${title ?? ''} 텔레그램으로 이동`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
+        linkDead ? 'bg-nl-card text-nl-muted ring-1 ring-nl-line' : 'bg-[#2AABEE] text-white'
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
+        <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
+      </svg>
+      {linkDead ? '링크 만료' : '이동'}
+    </button>
+  );
+}

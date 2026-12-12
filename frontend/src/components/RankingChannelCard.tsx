@@ -11,7 +11,7 @@ import {
   formatNumber,
   resolveMemberDelta,
 } from '../utils/memberDisplay';
-import { ChannelQuickActions } from './ChannelQuickActions';
+import { ChannelQuickActions, TelegramMoveButton } from './ChannelQuickActions';
 import { GradeBadge } from './GradeBadge';
 import { InitialAvatar } from './InitialAvatar';
 import { isBlankAvatarImage } from '../utils/avatarFallback';
@@ -188,7 +188,8 @@ export function RankingChannelCard({
             해제
           </button>
         )}
-        <ChannelQuickActions channelId={channel.id} link={channel.link} title={channel.title} />
+        {/* 즐겨찾기 별만 오른쪽 위 (텔레그램 이동은 아래 줄 오른쪽 [✈ 이동]) */}
+        <ChannelQuickActions channelId={channel.id} link={channel.link} title={channel.title} hideTelegram />
       </div>
 
       <div className="mt-2.5 ml-[50px] flex items-center gap-2">
@@ -243,6 +244,9 @@ export function RankingChannelCard({
               데이터 모으는 중
             </span>
           )}
+        <span className="ml-auto">
+          <TelegramMoveButton channelId={channel.id} link={channel.link} title={channel.title} />
+        </span>
       </div>
     </article>
   );
