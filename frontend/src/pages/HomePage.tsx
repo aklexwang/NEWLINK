@@ -27,6 +27,7 @@ import {
 import { ChannelList } from "../components/ChannelList";
 import { PublicPrivateBadge } from "../components/PublicPrivateBadge";
 import { NewLinkLogo } from "../components/NewLinkLogo";
+import { MyAvatarButton } from "../components/MyAvatarButton";
 import { NoticeButton } from "../components/NoticePanel";
 import {
   OwnPostPreview,
@@ -594,13 +595,7 @@ export function HomePage() {
   const header = (
     <header className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg/95 backdrop-blur-md">
       <div className="nl-hide-fs relative flex h-[52px] items-center justify-center px-2">
-        <button
-          type="button"
-          onClick={() => navigate("/my")}
-          className="absolute left-3 h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-bold leading-none text-[var(--nl-day-text)] bg-[var(--nl-day)] shadow-[0_2px_8px_var(--nl-day-glow)]"
-        >
-          {isLoggedIn ? "MY" : "시작"}
-        </button>
+        <MyAvatarButton className="absolute left-3" />
         <button
           type="button"
           onClick={resetToHome}

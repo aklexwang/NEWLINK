@@ -1,11 +1,11 @@
 import { NoticeButton, NoticePanel } from './NoticePanel';
+import { MyAvatarButton } from './MyAvatarButton';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import WebApp from '@twa-dev/sdk';
 import { useTelegramFullscreen } from '../hooks/useTelegramFullscreen';
 import { RESUME_KEY } from '../hooks/useTelegram';
 import { NewLinkLogo } from './NewLinkLogo';
-import { useAuth } from '../providers/AuthProvider';
 import { HOME_RESET_EVENT } from '../utils/homeReset';
 import { BottomNav } from './BottomNav';
 import { ScrollTopButton } from './ScrollTopButton';
@@ -131,8 +131,6 @@ function resumeAfterRoom(navigate: ReturnType<typeof useNavigate>) {
 function TelegramBarContent() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { status, user } = useAuth();
-  const isLoggedIn = status === 'authenticated' && Boolean(user);
   return (
     <div
       className="nl-fs-only absolute inset-x-0 items-center justify-between"
@@ -154,13 +152,7 @@ function TelegramBarContent() {
       {/* 폰마다 텔레그램 버튼 폭이 달라서: 버튼은 줄바꿈·찌그러짐 없이 작게, 모자라면 로고가 먼저 줄어든다 */}
       <div className="ml-2 flex shrink-0 items-center gap-1.5">
         <NoticeButton />
-        <button
-          type="button"
-          onClick={() => navigate('/my')}
-          className="h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-bold leading-none text-[var(--nl-day-text)] bg-[var(--nl-day)] shadow-[0_2px_8px_var(--nl-day-glow)]"
-        >
-          {isLoggedIn ? 'MY' : '시작'}
-        </button>
+        <MyAvatarButton />
       </div>
     </div>
   );

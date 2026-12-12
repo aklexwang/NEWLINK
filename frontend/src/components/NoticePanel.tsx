@@ -29,7 +29,7 @@ function formatDate(iso: string): string {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** [공지] 버튼: 비회원은 로그인 안내, 회원은 위에서 내려오는 공지 창. 새 공지가 있으면 빨간 점 */
+/** [공지] 종 버튼: 비회원은 로그인 안내, 회원은 위에서 내려오는 공지 창. 새 공지가 있으면 빨간 점 */
 export function NoticeButton({ className = "" }: { className?: string }) {
   const { status, user } = useAuth();
   const isLoggedIn = status === "authenticated" && Boolean(user);
@@ -76,12 +76,16 @@ export function NoticeButton({ className = "" }: { className?: string }) {
           }
           window.dispatchEvent(new Event(OPEN_EVENT));
         }}
-        className="relative h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-bold leading-none text-[var(--nl-day-text)] bg-[var(--nl-day)] shadow-[0_2px_8px_var(--nl-day-glow)]"
+        aria-label="공지"
+        className="relative flex h-8 w-8 shrink-0 items-center justify-center text-[#e8e8ef] active:scale-95"
       >
-        공지
+        <svg viewBox="0 0 24 24" className="h-[24px] w-[24px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
+          <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+        </svg>
         {hasNew && (
           <span
-            className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-nl-bg"
+            className="absolute top-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-nl-bg"
             aria-label="새 공지"
           />
         )}
