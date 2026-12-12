@@ -75,7 +75,10 @@ export function RankingCategoryPicker({
             {selectedCategory.name}
           </span>
         </span>
-        <span className="relative flex shrink-0 items-center gap-1 rounded-full bg-[#229af0] px-3.5 py-2 text-[13px] font-bold text-white">
+        <span
+          className="relative flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-[13px] font-bold"
+          style={{ background: day.main, color: day.text, boxShadow: `0 0 12px ${day.main}66` }}
+        >
           카테고리
           <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
             <path d="m6 9 6 6 6-6" />
