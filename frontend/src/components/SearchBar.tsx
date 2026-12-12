@@ -134,7 +134,7 @@ export function SearchBar({
         >
           {xmas && <ChristmasBokeh />}
           <span className="relative flex shrink-0 items-center pl-3.5" aria-hidden>
-            <SearchIcon className="h-[21px] w-[21px] fill-[#2aabee]" />
+            <SearchIcon className="h-[21px] w-[21px] fill-[var(--nl-day)]" />
           </span>
           <input
             id="search-input"
@@ -156,7 +156,7 @@ export function SearchBar({
             <button
               type="button"
               onClick={onSearch}
-              className="relative m-1.5 shrink-0 rounded-xl bg-gradient-to-r from-[#2aabee] to-[#229af0] px-4 text-[14px] font-bold text-white dark:text-white"
+              className="relative m-1.5 shrink-0 rounded-xl bg-gradient-to-r from-[var(--nl-day)] to-[var(--nl-day-light)] px-4 text-[14px] font-bold text-[var(--nl-day-text)] dark:text-[var(--nl-day-text)]"
             >
               검색
             </button>
