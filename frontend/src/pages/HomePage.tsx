@@ -597,7 +597,7 @@ export function HomePage() {
         <button
           type="button"
           onClick={() => navigate("/my")}
-          className="absolute left-3 h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-bold leading-none text-white bg-[#2aabee] shadow-[0_2px_8px_rgba(42,171,238,0.3)]"
+          className="absolute left-3 h-7 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-bold leading-none text-[var(--nl-day-text)] bg-[var(--nl-day)] shadow-[0_2px_8px_var(--nl-day-glow)]"
         >
           {isLoggedIn ? "MY" : "시작"}
         </button>
