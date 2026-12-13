@@ -128,6 +128,7 @@ const RANKING_POOL_COLUMNS: (keyof Channel)[] = [
   'observedDays',
   'isVerified',
   'illegalCleared',
+  'createdOn',
   'createdAt',
   'updatedAt',
 ];
