@@ -1034,17 +1034,15 @@ function ThreadItem({
             <button
               type="button"
               onClick={openRoom}
-              aria-label={`${item.title} 텔레그램에서 열기`}
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${linkDead ? 'bg-nl-line opacity-60' : 'bg-[#2AABEE]'}`}
+              aria-label={`${item.title} 텔레그램으로 이동`}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
+                linkDead ? 'bg-nl-card text-nl-muted ring-1 ring-nl-line' : 'bg-[#2AABEE] text-white'
+              }`}
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="-ml-px h-[15px] w-[15px]"
-                fill="currentColor"
-                aria-hidden
-              >
+              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
                 <path d={TG_PATH} />
               </svg>
+              {linkDead ? "링크 만료" : "이동"}
             </button>
           )}
         </div>
