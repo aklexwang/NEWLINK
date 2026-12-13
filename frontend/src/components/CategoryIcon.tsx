@@ -4,7 +4,7 @@ import { resolveMediaUrl } from '../utils/mediaUrl';
 interface CategoryIconProps {
   emoji: string;
   iconUrl?: string | null;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }
 
@@ -12,6 +12,8 @@ const sizeClass = {
   sm: 'h-5 w-5 text-base rounded-md',
   md: 'h-10 w-10 text-2xl rounded-[14px]',
   lg: 'h-12 w-12 text-2xl rounded-[14px]',
+  // 카테고리 고르기 칸: 크게 시원하게
+  xl: 'h-[60px] w-[60px] text-[40px] rounded-[18px]',
 };
 
 export function CategoryIcon({ emoji, iconUrl, size = 'md', className = '' }: CategoryIconProps) {

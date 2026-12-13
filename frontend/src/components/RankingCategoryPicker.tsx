@@ -119,7 +119,7 @@ export function RankingCategoryPicker({
                         }
                       >
                         <span
-                          className={`relative flex h-full flex-col items-center gap-2 overflow-hidden px-2 py-3 ${
+                          className={`relative flex h-full flex-col items-center gap-2 overflow-hidden px-2 pt-3.5 pb-3 ${
                             active
                               ? 'rounded-[20px] bg-nl-elev'
                               : 'rounded-[21px] bg-tg-secondary'
@@ -127,7 +127,7 @@ export function RankingCategoryPicker({
                         >
                           {active && xmas && <ChristmasSnow variant="tile" />}
                           <span className="relative">
-                            <CategoryIcon emoji={category.emoji} iconUrl={category.iconUrl} size="md" />
+                            <CategoryIcon emoji={category.emoji} iconUrl={category.iconUrl} size="xl" />
                           </span>
                           <span className="relative block w-full min-w-0">
                             <span
