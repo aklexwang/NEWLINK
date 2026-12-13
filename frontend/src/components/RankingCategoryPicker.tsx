@@ -163,6 +163,20 @@ export function RankingCategoryPicker({
                   })}
                 </div>
               )}
+              {/* 맨 아래 가운데 [닫기] */}
+              <div className="flex justify-center pt-4 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-[14px] font-bold active:scale-95"
+                  style={{ background: day.main, color: day.text, boxShadow: `0 0 12px ${day.main}66` }}
+                >
+                  닫기
+                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                    <path d="m6 15 6-6 6 6" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
         </>
