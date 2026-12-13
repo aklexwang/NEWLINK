@@ -54,7 +54,7 @@ import { GroupMessage } from './group-message.entity';
 import { ChannelPost } from './channel-post.entity';
 import { dedupeByTitle, normalizeTitleKey } from './title-dedupe.logic';
 import { FeedFilterService } from './feed-filter.service';
-import { isAdPost } from './feed-filter.logic';
+import { hasBlockWord, isAdPost } from './feed-filter.logic';
 import { ChannelScore } from './channel-score.entity';
 import { ChannelSnapshot } from './channel-snapshot.entity';
 import type {
@@ -724,7 +724,14 @@ export class PublicStatsService implements OnApplicationBootstrap {
 
     if (pickMode && !autoPhase) {
       const rows = (await this.feedRowsFor(picked, true)).filter(memberFilter);
-      const r = await this.scanFeedRows(rows, innerCursor, limit, null);
+      // 고른 방은 광고 거르기 없이, 숨길 키워드만 적용
+      const r = await this.scanFeedRows(
+        rows,
+        innerCursor,
+        limit,
+        (await this.feedFilter?.get()) ?? null,
+        true,
+      );
       slice.push(...r.items);
       r.posts.forEach((v, k) => latestPosts.set(k, v));
       nextCursor = r.nextCursor;
@@ -875,6 +882,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
     rawCursor: string | undefined,
     limit: number,
     filter: Awaited<ReturnType<FeedFilterService['get']>> | null,
+    blockOnly = false,
   ): Promise<{
     items: FeedRow[];
     posts: Map<string, LatestFeedPost>;
@@ -894,7 +902,10 @@ export class PublicStatsService implements OnApplicationBootstrap {
       });
       if (start < 0) start = rows.length;
     }
-    const excluded = new Set(filter?.excludeCategories ?? []);
+    const excluded = new Set(
+      blockOnly ? [] : (filter?.excludeCategories ?? []),
+    );
+    const blockWords = filter?.blockWords ?? [];
     let i = start;
     while (items.length < limit && i < rows.length) {
       const chunk = rows.slice(i, i + Math.max(limit * 2, 30));
@@ -907,7 +918,15 @@ export class PublicStatsService implements OnApplicationBootstrap {
       for (const row of chunk) {
         if (excluded.has(row.channel.category)) continue;
         const post = latest.get(row.channel.id);
-        if (filter && post && isAdPost(post.text, filter)) continue;
+        if (
+          hasBlockWord(
+            [post?.text, row.channel.title, row.channel.username],
+            blockWords,
+          )
+        )
+          continue;
+        if (!blockOnly && filter && post && isAdPost(post.text, filter))
+          continue;
         if (post) posts.set(row.channel.id, post);
         items.push(row);
         if (items.length >= limit) break;

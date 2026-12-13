@@ -38,6 +38,8 @@ export type FeedFilterSettings = {
   adWords: string[];
   /** 광고 단어가 이만큼 이상 들어가면 광고로 본다 */
   minHits: number;
+  /** 숨길 키워드: 최신 글(또는 방 이름)에 하나라도 있으면 홈 피드에서 뺀다 (고른 방 포함) */
+  blockWords: string[];
 };
 
 export function defaultFeedFilter(): FeedFilterSettings {
@@ -45,6 +47,7 @@ export function defaultFeedFilter(): FeedFilterSettings {
     excludeCategories: [...DEFAULT_FEED_EXCLUDE_CATEGORIES],
     adWords: [...DEFAULT_FEED_AD_WORDS],
     minHits: DEFAULT_FEED_AD_MIN_HITS,
+    blockWords: [],
   };
 }
 
@@ -78,6 +81,9 @@ export function normalizeFeedFilter(
       Number.isFinite(hits) && hits >= 1 && hits <= 5
         ? Math.floor(hits)
         : base.minHits,
+    blockWords: input.blockWords
+      ? cleanWords(input.blockWords)
+      : base.blockWords,
   };
 }
 
@@ -100,4 +106,22 @@ export function isAdPost(
   settings: FeedFilterSettings,
 ): boolean {
   return countAdHits(text, settings.adWords) >= settings.minHits;
+}
+
+/** 숨길 키워드가 글이나 방 이름에 하나라도 있으면 true (대소문자·띄어쓰기 무시) */
+export function hasBlockWord(
+  texts: (string | null | undefined)[],
+  blockWords: string[],
+): boolean {
+  if (!blockWords.length) return false;
+  const hay = texts
+    .filter(Boolean)
+    .join('\n')
+    .toLowerCase()
+    .replace(/\s+/g, '');
+  if (!hay) return false;
+  return blockWords.some((w) => {
+    const needle = w.toLowerCase().replace(/\s+/g, '');
+    return needle.length > 0 && hay.includes(needle);
+  });
 }

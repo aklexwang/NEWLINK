@@ -36,6 +36,7 @@ export class AdminFeedFilterController {
         : undefined,
       adWords: Array.isArray(body?.adWords) ? body.adWords : undefined,
       minHits: typeof body?.minHits === 'number' ? body.minHits : undefined,
+      blockWords: Array.isArray(body?.blockWords) ? body.blockWords : undefined,
     });
     // 홈 피드에 바로 반영
     this.publicStats.clearPublicCaches();

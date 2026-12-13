@@ -14,6 +14,8 @@ export function AdminFeedFilterPage() {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [settings, setSettings] = useState<FeedFilterSettings | null>(null);
   const [wordsText, setWordsText] = useState('');
+  const [blockText, setBlockText] = useState('');
+  const [blockMsg, setBlockMsg] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -24,6 +26,7 @@ export function AdminFeedFilterPage() {
         if (!alive) return;
         setSettings(f);
         setWordsText(f.adWords.join('\n'));
+        setBlockText((f.blockWords ?? []).join('\n'));
         setCategories(cats);
       })
       .catch((error: unknown) => {
@@ -40,6 +43,27 @@ export function AdminFeedFilterPage() {
     [wordsText],
   );
   const wordsLength = JSON.stringify(words).length;
+  const blockWords = useMemo(
+    () => [...new Set(blockText.split(/[\n,]/).map((w) => w.trim()).filter(Boolean))],
+    [blockText],
+  );
+  const blockLength = JSON.stringify(blockWords).length;
+
+  const saveBlock = async () => {
+    if (!settings) return;
+    setSaving(true);
+    setBlockMsg('');
+    try {
+      const saved = await saveFeedFilter({ ...settings, blockWords });
+      setSettings(saved);
+      setBlockText(saved.blockWords.join('\n'));
+      setBlockMsg(`저장했어요. 키워드 ${saved.blockWords.length}개 · 홈 피드에 바로 반영돼요.`);
+    } catch (error) {
+      setBlockMsg(adminApiErrorMessage(error, '저장하지 못했습니다.'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const toggle = (name: string) => {
     if (!settings) return;
@@ -67,7 +91,38 @@ export function AdminFeedFilterPage() {
   return (
     <div className="flex-1 overflow-y-auto px-4 pb-10 md:px-7">
       <FeedPickSection categories={categories} />
-      <p className="mt-8 text-[15px] font-bold text-foreground">광고 거르기 (고른 방이 하나도 없을 때만 쓰여요)</p>
+      {settings && (
+        <section className="mt-6 rounded-[20px] bg-card p-5 shadow-[var(--hz-shadow)]">
+          <p className="text-[15px] font-bold">🚫 홈 피드에서 숨길 키워드</p>
+          <p className="mt-1 text-sm text-subtle">
+            방의 <b>최신 글이나 방 이름</b>에 이 키워드가 하나라도 있으면 홈 피드에 안 나와요. 고른 방에도 적용돼요.
+            (띄어쓰기·대소문자 무시 · 한 줄에 하나씩)
+          </p>
+          <textarea
+            value={blockText}
+            onChange={(e) => setBlockText(e.target.value)}
+            rows={5}
+            placeholder={'예)\n토토\n먹튀'}
+            className="mt-3 w-full rounded-xl bg-muted px-3 py-2 text-sm outline-none ring-1 ring-border focus:ring-primary/50"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void saveBlock()}
+              disabled={saving}
+              className="h-10 rounded-xl bg-primary px-5 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {saving ? '저장 중…' : '키워드 저장'}
+            </button>
+            <span className={`text-xs ${blockLength > 500 ? 'text-red-600' : 'text-muted-foreground'}`}>
+              {blockWords.length}개 · 저장 공간 {blockLength}/500
+              {blockLength > 500 ? ' (넘치는 키워드는 뒤에서부터 빠져요)' : ''}
+            </span>
+            {blockMsg && <span className="text-sm font-medium text-primary">{blockMsg}</span>}
+          </div>
+        </section>
+      )}
+      <p className="mt-8 text-[15px] font-bold text-foreground">광고 거르기 (고른 방 아래 이어지는 자동 피드에 쓰여요)</p>
       <p className="mt-1 text-sm text-muted-foreground">
         회원 홈 피드에만 적용돼요. 카테고리·랭킹·검색에는 그대로 나와요.
       </p>

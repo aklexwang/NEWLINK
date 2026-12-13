@@ -1,6 +1,7 @@
 import {
   countAdHits,
   defaultFeedFilter,
+  hasBlockWord,
   isAdPost,
   normalizeFeedFilter,
 } from './feed-filter.logic';
@@ -33,5 +34,22 @@ describe('feed-filter.logic', () => {
     expect(n.adWords).toEqual(['바인']);
     expect(n.minHits).toBe(2);
     expect(n.excludeCategories).toContain('홍보');
+  });
+});
+
+describe('hasBlockWord (홈 피드 숨길 키워드)', () => {
+  it('글이나 방 이름에 키워드가 있으면 숨긴다 (대소문자·띄어쓰기 무시)', () => {
+    expect(hasBlockWord(['오늘 토 토 사이트 오픈'], ['토토'])).toBe(true);
+    expect(hasBlockWord([null, 'Casino Room'], ['casino'])).toBe(true);
+    expect(hasBlockWord(['평범한 뉴스'], ['토토'])).toBe(false);
+  });
+  it('키워드가 없으면 아무것도 숨기지 않는다', () => {
+    expect(hasBlockWord(['토토'], [])).toBe(false);
+  });
+  it('저장할 때 빈 값·중복은 빠진다', () => {
+    expect(
+      normalizeFeedFilter({ blockWords: ['토토', ' ', '토토'] }).blockWords,
+    ).toEqual(['토토']);
+    expect(normalizeFeedFilter({}).blockWords).toEqual([]);
   });
 });

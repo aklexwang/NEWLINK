@@ -1353,6 +1353,8 @@ export interface FeedFilterSettings {
   excludeCategories: string[];
   adWords: string[];
   minHits: number;
+  /** 홈 피드에서 숨길 키워드 (고른 방 포함) */
+  blockWords: string[];
 }
 
 export async function getFeedFilter(): Promise<FeedFilterSettings> {
