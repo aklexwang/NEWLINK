@@ -141,9 +141,9 @@ export function ChannelCard({
                 </span>
               )}
             </p>
-            {/* @아이디 · 채널/그룹 · 카테고리 (비공개 방은 🔒 비공개) */}
+            {/* 채널/그룹 · 카테고리 (공/비는 제목 앞 표시로, @아이디는 빼기로 12/13) */}
             <p className="mt-0.5 truncate text-[12.5px] text-nl-muted">
-              {handle ? `@${handle}` : '🔒 비공개'} · {isGroup ? '그룹' : '채널'}
+              {isGroup ? '그룹' : '채널'}
               {channel.category && (
                 <>
                   {' · '}
