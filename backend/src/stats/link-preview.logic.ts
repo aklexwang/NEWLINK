@@ -5,7 +5,9 @@ import { isIP } from 'net';
 export type LinkPreview = {
   url: string;
   image: string;
+  /** 대표 사진 없으면 '' */
   title: string | null;
+  description?: string | null;
   site: string;
 };
 
@@ -80,20 +82,27 @@ export function parseLinkPreviewHtml(
     'twitter:image',
     'twitter:image:src',
   );
-  if (!rawImage) return null;
-  let image: string;
-  try {
-    const u = new URL(rawImage, pageUrl);
-    if (u.protocol === 'http:') u.protocol = 'https:';
-    if (u.protocol !== 'https:') return null;
-    image = u.toString();
-  } catch {
-    return null;
+  // 대표 사진이 없는 글(클리앙 등)은 제목·요약만 있는 카드 (텔레그램 앱과 같게)
+  let image = '';
+  if (rawImage) {
+    try {
+      const u = new URL(rawImage, pageUrl);
+      if (u.protocol === 'http:') u.protocol = 'https:';
+      if (u.protocol === 'https:') image = u.toString();
+    } catch {
+      image = '';
+    }
   }
   const title =
     (meta('og:title', 'twitter:title') ?? $('title').first().text() ?? '')
       .trim()
       .slice(0, 200) || null;
+  const description =
+    (meta('og:description', 'twitter:description', 'description') ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 300) || null;
+  if (!image && !title) return null;
   let site: string;
   try {
     site =
@@ -101,5 +110,11 @@ export function parseLinkPreviewHtml(
   } catch {
     site = '';
   }
-  return { url: pageUrl, image, title, site: site.slice(0, 60) };
+  return {
+    url: pageUrl,
+    image,
+    title,
+    description,
+    site: site.slice(0, 60),
+  };
 }

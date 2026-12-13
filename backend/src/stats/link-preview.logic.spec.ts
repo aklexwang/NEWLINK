@@ -33,8 +33,21 @@ describe('글 속 기사 링크 카드', () => {
       url: 'http://www.mk.co.kr/news/1',
       image: 'https://www.mk.co.kr/img/a.jpg',
       title: '정부, 2045 국가전략 발표',
+      description: null,
       site: '매일경제',
     });
     expect(parseLinkPreviewHtml('<html></html>', 'https://x.com')).toBeNull();
+  });
+  it('대표 사진이 없으면 제목·요약만 있는 카드', () => {
+    const html = `<html><head><title>3권분립은 : 클리앙</title><meta name="description" content="중학교 때  배운거"></head></html>`;
+    expect(
+      parseLinkPreviewHtml(html, 'https://www.clien.net/service/board/park/1'),
+    ).toEqual({
+      url: 'https://www.clien.net/service/board/park/1',
+      image: '',
+      title: '3권분립은 : 클리앙',
+      description: '중학교 때 배운거',
+      site: 'clien.net',
+    });
   });
 });
