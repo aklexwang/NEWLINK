@@ -1,0 +1,91 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { Channel, ChannelStatus } from '../channels/channel.entity';
+import { MtprotoCollectorService } from './mtproto-collector.service';
+
+const BATCH = 25;
+const GAP_MS = 2500;
+/** 조회(Resolve) 한도 중 이만큼은 정식 수집용으로 남긴다 */
+const RESOLVE_RESERVE = 80;
+const RETRY_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * 개설일 채우기 (12/14 사장님 요청: 개설일이 안 나오는 방이 많음).
+ * 공개 웹으로 수집한 방은 개설일을 모른다 → 수집 계정으로 방 정보만 한 번씩 읽어 채운다.
+ * 홈 피드에 고른 방 → 회원 많은 방 순서로, 20분마다 조금씩.
+ */
+@Injectable()
+export class CreatedOnBackfillService {
+  private readonly logger = new Logger(CreatedOnBackfillService.name);
+  private running = false;
+  private readonly tried = new Map<string, number>();
+
+  constructor(
+    @InjectRepository(Channel)
+    private readonly channels: Repository<Channel>,
+    private readonly mtproto: MtprotoCollectorService,
+  ) {}
+
+  @Cron('3,23,43 * * * *')
+  async run(): Promise<{
+    ok: number;
+    none: number;
+    skipped: number;
+    failed: number;
+  }> {
+    const out = { ok: 0, none: 0, skipped: 0, failed: 0 };
+    if (this.running || process.env.NODE_ENV === 'test') return out;
+    this.running = true;
+    try {
+      const rows = await this.channels.find({
+        where: { status: ChannelStatus.ACTIVE, createdOn: IsNull() },
+        select: [
+          'id',
+          'username',
+          'link',
+          'linkType',
+          'feedPicked',
+          'memberCount',
+        ],
+        order: {
+          feedPicked: 'DESC',
+          memberCount: { direction: 'DESC', nulls: 'LAST' },
+        },
+        take: 300,
+      });
+      let done = 0;
+      for (const c of rows) {
+        if (done >= BATCH) break;
+        const last = this.tried.get(c.id);
+        if (last && Date.now() - last < RETRY_AFTER_MS) continue;
+        const r = await this.mtproto.fillCreatedOn(c, RESOLVE_RESERVE);
+        out[r] += 1;
+        if (r === 'skipped') continue;
+        this.tried.set(c.id, Date.now());
+        done += 1;
+        await new Promise((res) => setTimeout(res, GAP_MS));
+      }
+      if (done > 0)
+        this.logger.log(
+          `개설일 채우기: 채움 ${out.ok} · 없음 ${out.none} · 실패 ${out.failed} · 건너뜀 ${out.skipped}`,
+        );
+    } catch (error) {
+      this.logger.warn(`개설일 채우기 실패: ${String(error)}`);
+    } finally {
+      this.running = false;
+    }
+    return out;
+  }
+
+  async counts() {
+    const missing = await this.channels.count({
+      where: { status: ChannelStatus.ACTIVE, createdOn: IsNull() },
+    });
+    const total = await this.channels.count({
+      where: { status: ChannelStatus.ACTIVE },
+    });
+    return { total, missing, filled: total - missing };
+  }
+}

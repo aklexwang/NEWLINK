@@ -788,12 +788,12 @@ const SHOW_HOME_TOP_ROWS = true;
  * 스레드형 피드 한 줄: 왼쪽 동그란 사진 + 세로선, 오른쪽 이름·글·사진·아래 줄.
  * 이름·사진을 누르면 채널 상세, 아래 줄 파란 텔레그램 버튼만 방으로 이동한다.
  */
-/** 개설일: 2026.10 처럼 연·월만 */
+/** 개설일: 26.10 처럼 연(두 자리)·월만 */
 function formatYearMonth(value: string | null | undefined): string {
   if (!value) return "-";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "-";
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
 function ThreadItem({
@@ -930,8 +930,8 @@ function ThreadItem({
           </button>
           {/* 조회수 대신 방 개설일, 7일 인원 변화는 빼기로 (12/14) */}
           <span className="min-w-0 truncate">
+            {`개설일 ${formatYearMonth(item.createdOn)} · `}
             {formatMembers(item.memberCount)}
-            {` · 개설일 ${formatYearMonth(item.createdOn)}`}
           </span>
           <span className="flex-1" />
           {/* 텔레그램 게시글 상자에는 오른쪽 위 로고가 이미 있어서, 아래 버튼은 상자가 없을 때만 */}

@@ -29,12 +29,12 @@ interface ChannelCardProps {
   removeMode?: boolean;
 }
 
-/** 개설일: 2026.10 처럼 연·월만 */
+/** 개설일: 26.10 처럼 연(두 자리)·월만 */
 function formatYearMonth(value: string | null | undefined): string {
   if (!value) return '-';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '-';
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
 /**

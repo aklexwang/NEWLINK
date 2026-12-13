@@ -16,6 +16,7 @@ import { PublicStatsService } from './public-stats.service';
 import { LinkPreviewService } from './link-preview.service';
 import { PostPreviewService } from './post-preview.service';
 import { ProtectedPostService } from './protected-post.service';
+import { CreatedOnBackfillService } from './created-on-backfill.service';
 
 /** 홈 "최근 활발한 채널" 광고 거르기 설정 */
 @Controller('admin/feed-filter')
@@ -27,7 +28,15 @@ export class AdminFeedFilterController {
     private readonly links: LinkPreviewService,
     private readonly posts: PostPreviewService,
     private readonly protectedPosts: ProtectedPostService,
+    private readonly createdOn: CreatedOnBackfillService,
   ) {}
+
+  /** 개설일 채우기 현황 (run=1 이면 한 번 바로 실행) */
+  @Get('created-on')
+  async createdOnStatus(@Query('run') run?: string) {
+    const result = run === '1' ? await this.createdOn.run() : null;
+    return { ...(await this.createdOn.counts()), result };
+  }
 
   /** 콘텐츠 보호 방 중 피드 사진을 회원 계정으로 읽어도 되는 방 (운영자 허락 받은 방만) */
   @Get('protected-rooms')

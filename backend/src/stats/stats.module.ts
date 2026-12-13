@@ -14,6 +14,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CategoryAiService } from '../auto-manage/category-ai.service';
 import { PostPreviewService } from './post-preview.service';
 import { PostPreviewCache } from './post-preview-cache.entity';
+import { CreatedOnBackfillService } from './created-on-backfill.service';
 import { ProtectedPostService } from './protected-post.service';
 import { FeedMediaController } from './feed-media.controller';
 import { LinkPreviewService } from './link-preview.service';
@@ -93,6 +94,7 @@ import { StatsService } from './stats.service';
   providers: [
     PostPreviewService,
     ProtectedPostService,
+    CreatedOnBackfillService,
     LinkPreviewService,
     ChannelQuickPreviewService,
     StatsService,

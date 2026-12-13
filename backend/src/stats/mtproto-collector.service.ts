@@ -779,6 +779,51 @@ export class MtprotoCollectorService implements OnModuleInit {
     });
   }
 
+  /**
+   * 개설일만 채우기 (12/14): 글은 읽지 않고 방 정보 한 번(GetFullChannel)만.
+   * 저장된 접근 정보가 있으면 조회(Resolve) 없이, 없으면 남은 조회 한도 안에서만.
+   */
+  fillCreatedOn(
+    channel: Channel,
+    resolveReserve: number,
+  ): Promise<'ok' | 'none' | 'skipped' | 'failed'> {
+    return this.exclusive(() =>
+      this.fillCreatedOnInner(channel, resolveReserve),
+    ) as Promise<'ok' | 'none' | 'skipped' | 'failed'>;
+  }
+
+  private async fillCreatedOnInner(
+    channel: Channel,
+    resolveReserve: number,
+  ): Promise<'ok' | 'none' | 'skipped' | 'failed'> {
+    if (!this.canUseMtproto() || !this.canSpendCollect(false)) return 'skipped';
+    const stored = await this.loadStoredAccess(channel.id);
+    const hasStored = Boolean(stored && canReuseStoredAccess(stored));
+    const username = this.resolveUsername(channel);
+    if (!hasStored) {
+      if (!username) return 'skipped';
+      if (this.remainingResolves() <= resolveReserve) return 'skipped';
+    }
+    try {
+      const account = hasStored ? (stored?.telegramAccessAccount ?? null) : null;
+      const resolved = await this.withAccount(account, () =>
+        this.resolvePublicChannel(
+          username ?? '',
+          hasStored ? stored : null,
+          channel.id,
+        ),
+      );
+      if (!resolved.createdOn) return 'none';
+      await this.channelRepository.update(channel.id, {
+        createdOn: resolved.createdOn,
+      });
+      return 'ok';
+    } catch (error) {
+      if (isMtprotoAuthFatal(error)) await this.stopForAuth(error);
+      return 'failed';
+    }
+  }
+
   /** 줄(한 번에 하나)을 거쳐 실행 — 동시에 들어와도 계정 고정·한도가 섞이지 않게 */
   collectInviteAndSave(
     ...args: Parameters<MtprotoCollectorService['collectInviteAndSaveInner']>
