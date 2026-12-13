@@ -127,6 +127,19 @@ export class AdminAdBannersController {
     return this.ads.remove(id);
   }
 
+  /** 자리(홈 배너·카테고리 배너)별 총 노출시간·1초당 한 달 단가 */
+  @Put('settings/slot')
+  slot(
+    @Body()
+    body: {
+      slot?: unknown;
+      totalSeconds?: unknown;
+      pricePerSecond?: unknown;
+    },
+  ) {
+    return this.ads.setSlotSettings(body ?? {});
+  }
+
   @Put('settings/rotate')
   async rotate(@Body() body: { seconds?: unknown }) {
     return { rotateSeconds: await this.ads.setRotateSeconds(body?.seconds) };

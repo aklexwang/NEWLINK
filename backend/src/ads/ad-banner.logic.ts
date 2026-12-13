@@ -115,3 +115,83 @@ export function pickCategoryBanners<T extends { placement: string }>(
   // 홈 광고(3:1)는 얇은 카테고리 자리에 맞지 않아 쓰지 않는다
   return live.filter((b) => b.placement === BANNER_PLACEMENT_CATEGORY_MAIN);
 }
+
+/**
+ * 초 단위 판매: 자리(홈 배너 / 카테고리 배너)마다 한 바퀴 총 노출시간을 정하고,
+ * 광고마다 몇 초씩 보여 줄지 판다. 팔린 초의 합이 한 바퀴 길이가 된다(남은 초는 버림).
+ */
+export type BannerSlot = 'home' | 'category';
+export const BANNER_SLOTS: BannerSlot[] = ['home', 'category'];
+export const BANNER_SLOT_TOTAL_DEFAULT = 60;
+export const BANNER_SLOT_TOTAL_MAX = 3600;
+export const BANNER_SECONDS_DEFAULT = 5;
+export const BANNER_SECONDS_MAX = 600;
+
+export function bannerSlotOf(placement: string | null | undefined): BannerSlot {
+  return (placement || BANNER_PLACEMENT_HOME) === BANNER_PLACEMENT_HOME
+    ? 'home'
+    : 'category';
+}
+
+export function slotTotalKey(slot: BannerSlot) {
+  return `banner_slot:${slot}:total`;
+}
+export function slotPriceKey(slot: BannerSlot) {
+  return `banner_slot:${slot}:price`;
+}
+
+/** 광고 하나의 노출 초 (1~600 정수) */
+export function parseBannerSeconds(raw: unknown): number | null {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  const s = Math.round(n);
+  return s >= 1 && s <= BANNER_SECONDS_MAX ? s : null;
+}
+
+/** 자리 한 바퀴 총 노출시간 (초) */
+export function parseSlotTotal(raw: unknown): number {
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) && n >= 1 && n <= BANNER_SLOT_TOTAL_MAX
+    ? n
+    : BANNER_SLOT_TOTAL_DEFAULT;
+}
+
+/** 1초당 한 달 단가 (USDT, 0 이상) */
+export function parseSlotPrice(raw: unknown): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+}
+
+/** 시간을 차지하는 광고: 켜져 있고 아직 끝나지 않은 것 (예약된 광고 포함) */
+export function holdsSeconds(
+  banner: { isActive: boolean; endsAt: Date | null },
+  now = new Date(),
+): boolean {
+  return (
+    banner.isActive &&
+    (!banner.endsAt || banner.endsAt.getTime() > now.getTime())
+  );
+}
+
+/** 자리에서 이미 팔린 초 합계 (excludeId 는 빼고) */
+export function usedSlotSeconds(
+  rows: {
+    id: string;
+    placement: string;
+    isActive: boolean;
+    endsAt: Date | null;
+    displaySeconds: number;
+  }[],
+  slot: BannerSlot,
+  now = new Date(),
+  excludeId?: string,
+): number {
+  return rows
+    .filter(
+      (r) =>
+        r.id !== excludeId &&
+        bannerSlotOf(r.placement) === slot &&
+        holdsSeconds(r, now),
+    )
+    .reduce((sum, r) => sum + (r.displaySeconds || 0), 0);
+}

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  BANNER_ROTATE_CHOICES,
   BANNER_SIZE,
   createAdminBanner,
   deleteAdminBanner,
   getAdminBanners,
-  setBannerRotateSeconds,
+  setBannerSlot,
+  bannerCost,
+  type BannerSlotInfo,
   updateAdminBanner,
   type AdminBanner,
   type BannerForm,
@@ -34,6 +35,7 @@ function BannerEditor({
   mode,
   defaultPlacement,
   categoryNames,
+  slotInfo,
   onDone,
   onCancel,
 }: {
@@ -41,6 +43,7 @@ function BannerEditor({
   mode: BannerMode;
   defaultPlacement: string;
   categoryNames: string[];
+  slotInfo?: BannerSlotInfo;
   onDone: () => void;
   onCancel?: () => void;
 }) {
@@ -50,6 +53,7 @@ function BannerEditor({
   const [endsOn, setEndsOn] = useState(kstDateInput(banner?.endsAt ?? null, true));
   const [sortOrder, setSortOrder] = useState(String(banner?.sortOrder ?? 0));
   const [isActive, setIsActive] = useState(banner?.isActive ?? true);
+  const [seconds, setSeconds] = useState(String(banner?.displaySeconds ?? 5));
   const [placement, setPlacement] = useState(banner?.placement ?? defaultPlacement);
   // 카테고리 자리는 얇은 배너(카테고리 선택 상자와 같은 높이)
   const slim = placement.startsWith('category:');
@@ -104,6 +108,7 @@ function BannerEditor({
         paidUsdt,
         paidOn,
         advertiserTelegramId: advertiser,
+        displaySeconds: Number(seconds) || 5,
         image,
       };
       if (banner) await updateAdminBanner(banner.id, form);
@@ -185,6 +190,28 @@ function BannerEditor({
         <div />
         <AdPaymentFields usdt={paidUsdt} onUsdt={setPaidUsdt} paidOn={paidOn} onPaidOn={setPaidOn} />
         <label className="block text-sm font-medium text-subtle">
+          ⏱ 노출 초 (한 바퀴에서 이 광고를 보여 줄 시간)
+          <input type="number" min={1} max={600} value={seconds} onChange={(e) => setSeconds(e.target.value)} className={inputClass} />
+          {slotInfo && (() => {
+            const mine = banner?.holdsSeconds ? banner.displaySeconds : 0;
+            const left = slotInfo.totalSeconds - (slotInfo.usedSeconds - mine);
+            const sec = Number(seconds) || 0;
+            const cost = bannerCost(
+              sec,
+              slotInfo.pricePerSecond,
+              startsOn ? `${startsOn}T00:00:00+09:00` : null,
+              endsOn ? `${endsOn}T23:59:59+09:00` : null,
+            );
+            return (
+              <span className={`mt-1 block text-xs ${sec > left ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                넣을 수 있는 시간 {Math.max(0, left)}초{sec > left ? ' · 초과! 저장이 안 돼요' : ''}
+                {slotInfo.pricePerSecond > 0 &&
+                  ` · 광고비 ${sec}초 × $${slotInfo.pricePerSecond} × ${cost.months}개월 = $${cost.amount}`}
+              </span>
+            );
+          })()}
+        </label>
+        <label className="block text-sm font-medium text-subtle">
           순서 (작을수록 먼저)
           <input type="number" min={0} max={999} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={inputClass} />
         </label>
@@ -214,8 +241,8 @@ const isCategoryPlacement = (p: string | undefined) => (p ?? 'home').startsWith(
 
 /** 어드민 > 광고 관리: 홈 배너 광고(mode=home) / 카테고리 배너 광고(mode=category) */
 export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
-  // 카테고리 배너: 전체(category:all) 또는 각 카테고리(category:이름)
-  const [scope, setScope] = useState('category:all');
+
+
   const [categoryNames, setCategoryNames] = useState<string[]>([]);
   useEffect(() => {
     if (mode !== 'category') return;
@@ -224,7 +251,9 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
       .catch(() => undefined);
   }, [mode]);
   const [banners, setBanners] = useState<AdminBanner[]>([]);
-  const [rotate, setRotate] = useState(3);
+  const [slots, setSlots] = useState<Record<BannerMode, BannerSlotInfo> | null>(null);
+  const [totalInput, setTotalInput] = useState('');
+  const [priceInput, setPriceInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [adding, setAdding] = useState(false);
@@ -235,26 +264,37 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
     try {
       const data = await getAdminBanners();
       setBanners(data.banners);
-      setRotate(data.rotateSeconds);
+      setSlots(data.slots);
+      setTotalInput(String(data.slots[mode].totalSeconds));
+      setPriceInput(String(data.slots[mode].pricePerSecond));
     } catch (error) {
       setMessage(adminApiErrorMessage(error, '배너를 불러오지 못했습니다.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const changeRotate = async (seconds: number) => {
+  const saveSlot = async () => {
     try {
-      setRotate(await setBannerRotateSeconds(seconds));
-      setMessage(`넘김 간격을 ${seconds}초로 바꿨어요.`);
+      await setBannerSlot(mode, {
+        totalSeconds: Number(totalInput),
+        pricePerSecond: Number(priceInput) || 0,
+      });
+      setMessage('광고 시간·단가를 저장했어요.');
+      await load();
     } catch (error) {
-      setMessage(adminApiErrorMessage(error, '간격을 바꾸지 못했습니다.'));
+      setMessage(adminApiErrorMessage(error, '저장하지 못했습니다.'));
     }
   };
+  const slot = slots?.[mode];
+  // 한 바퀴에 들어가는 광고(지금 시간을 차지하는 것) 순서대로
+  const ring = banners
+    .filter((b) => b.slot === mode && b.holdsSeconds)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 
   const remove = async (banner: AdminBanner) => {
     if (!window.confirm(`"${banner.title}" 배너를 삭제할까요?`)) return;
@@ -263,16 +303,16 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
   };
 
   const modeBanners = banners.filter((b) => (mode === 'category') === isCategoryPlacement(b.placement));
-  const shown = mode === 'category' ? modeBanners.filter((b) => b.placement === scope) : modeBanners;
+  const shown = modeBanners;
   const liveCount = shown.filter((b) => b.live).length;
-  const countFor = (p: string) => modeBanners.filter((b) => b.placement === p).length;
-  const defaultPlacement = mode === 'category' ? scope : 'home';
+  // 카테고리 배너는 한 바퀴를 같이 쓰므로 새 배너는 '카테고리 메인' 자리로
+  const defaultPlacement = mode === 'category' ? 'category:all' : 'home';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {mode === 'category' ? `${bannerPlacementLabel(scope)} · ` : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
+          {mode === 'category' ? '카테고리 화면 위 · ' : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
         </p>
         <button type="button" onClick={() => setAdding((v) => !v)} className="h-11 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white">
           {adding ? '닫기' : '+ 배너 추가'}
@@ -280,54 +320,58 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
       </div>
       {message && <p className="text-sm text-foreground">{message}</p>}
 
-      {mode === 'category' && (
-        <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
-          <p className="text-base font-bold text-foreground">카테고리 고르기</p>
-          <p className="mt-1 text-sm text-subtle">
-            전체 = 카테고리 메인 광고(전용 광고가 없는 카테고리에도 나와요). 각 카테고리 광고가 있으면 그 카테고리에선 그 광고가 먼저 나와요.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {['category:all', ...categoryNames.map((n) => `category:${n}`)].map((p) => {
-              const n = countFor(p);
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => {
-                    setScope(p);
-                    setAdding(false);
-                    setEditingId(null);
-                  }}
-                  className={`h-9 rounded-xl px-3.5 text-sm font-semibold ${
-                    scope === p ? 'bg-primary text-white' : n > 0 ? 'bg-sky-100 text-sky-800' : 'bg-muted text-subtle hover:bg-muted/70'
+      <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
+        <p className="text-base font-bold text-foreground">
+          ⏱ {mode === 'category' ? '카테고리 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
+        </p>
+        <p className="mt-1 text-sm text-subtle">
+          광고마다 산 초만큼 보여 주고 다음으로 넘어가요. 팔린 초를 합친 만큼이 한 바퀴이고, 남은 초는 그냥 건너뛰어요.
+          {mode === 'category' && ' 카테고리 배너는 어느 카테고리 화면에서든 같은 한 바퀴가 돌아요.'}
+        </p>
+        {slot && (
+          <>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <label className="text-sm font-medium text-subtle">
+                총 노출시간 (초)
+                <input type="number" min={1} max={3600} value={totalInput} onChange={(e) => setTotalInput(e.target.value)} className={`${inputClass} w-32`} />
+              </label>
+              <label className="text-sm font-medium text-subtle">
+                1초당 한 달 단가 (USDT)
+                <input type="number" min={0} step="0.01" value={priceInput} onChange={(e) => setPriceInput(e.target.value)} className={`${inputClass} w-40`} />
+              </label>
+              <button type="button" onClick={() => void saveSlot()} className="h-11 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white">
+                저장
+              </button>
+            </div>
+            <p className="mt-4 text-sm font-semibold text-foreground">
+              사용 {slot.usedSeconds}초 / 총 {slot.totalSeconds}초 · 남은 {Math.max(0, slot.totalSeconds - slot.usedSeconds)}초
+              {slot.pricePerSecond > 0 && (
+                <span className="ml-2 font-normal text-subtle">
+                  (꽉 차면 한 달 ${Math.round(slot.totalSeconds * slot.pricePerSecond * 100) / 100})
+                </span>
+              )}
+            </p>
+            <div className="mt-2 flex h-7 w-full overflow-hidden rounded-lg bg-muted ring-1 ring-border">
+              {ring.map((b, i) => (
+                <div
+                  key={b.id}
+                  title={`${b.title} · ${b.displaySeconds}초`}
+                  style={{ width: `${(b.displaySeconds / Math.max(1, slot.totalSeconds)) * 100}%` }}
+                  className={`flex items-center justify-center overflow-hidden whitespace-nowrap border-r border-white/60 text-[11px] font-bold text-white ${
+                    ['bg-indigo-500', 'bg-sky-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-violet-500'][i % 6]
                   }`}
                 >
-                  {p === 'category:all' ? '전체' : p.slice(9)}
-                  {n > 0 && <span className="ml-1 opacity-80">{n}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
-        <p className="text-base font-bold text-foreground">넘김 간격</p>
-        <p className="mt-1 text-sm text-subtle">배너가 2개 이상이면 이 간격마다 옆으로 넘어가요.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {BANNER_ROTATE_CHOICES.map((seconds) => (
-            <button
-              key={seconds}
-              type="button"
-              onClick={() => void changeRotate(seconds)}
-              className={`h-10 min-w-[64px] rounded-xl px-4 text-[15px] font-semibold ${
-                rotate === seconds ? 'bg-primary text-white' : 'bg-muted text-subtle hover:bg-muted/70'
-              }`}
-            >
-              {seconds}초
-            </button>
-          ))}
-        </div>
+                  {b.displaySeconds}초
+                </div>
+              ))}
+            </div>
+            {ring.length > 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                도는 순서: {ring.map((b) => `${b.title} ${b.displaySeconds}초`).join(' → ')}
+              </p>
+            )}
+          </>
+        )}
       </div>
 
       {adding && (
@@ -335,6 +379,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
           mode={mode}
           defaultPlacement={defaultPlacement}
           categoryNames={categoryNames}
+          slotInfo={slot}
           onDone={() => {
             setAdding(false);
             void load();
@@ -347,9 +392,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
         <p className="text-sm text-muted-foreground">불러오는 중…</p>
       ) : shown.length === 0 ? (
         <p className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground shadow-[var(--hz-shadow)]">
-          {mode === 'category' && scope !== 'category:all'
-            ? '이 카테고리 전용 광고가 없어요. 지금은 "전체" 광고가 나와요. [+ 배너 추가]로 넣어 주세요.'
-            : '아직 배너가 없어요. [+ 배너 추가]로 넣어 주세요.'}
+          아직 배너가 없어요. [+ 배너 추가]로 넣어 주세요.
         </p>
       ) : (
         <div className="space-y-4">
@@ -361,6 +404,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                 mode={mode}
                 defaultPlacement={defaultPlacement}
                 categoryNames={categoryNames}
+                slotInfo={slot}
                 onDone={() => {
                   setEditingId(null);
                   void load();
@@ -406,6 +450,11 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                     <p className="mt-1 text-sm text-subtle">
                       <span className="mr-1.5 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">
                         📍 {bannerPlacementLabel(banner.placement)}
+                      </span>
+                      <span className="mr-1.5 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800">
+                        ⏱ {banner.displaySeconds}초
+                        {slot && slot.pricePerSecond > 0 &&
+                          ` · $${bannerCost(banner.displaySeconds, slot.pricePerSecond, banner.startsAt, banner.endsAt).amount}`}
                       </span>
                       순서 {banner.sortOrder} ·{' '}
                       {kstDateInput(banner.startsAt, false) || '처음부터'} ~ {kstDateInput(banner.endsAt, true) || '계속'}

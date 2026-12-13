@@ -1,7 +1,14 @@
 import { API_BASE, apiClient, gateHeaders } from './client';
 import { getAdminAuthHeaders } from '../utils/adminAccess';
 
-export type PublicBanner = { id: string; title: string; link: string; imageUrl: string };
+export type PublicBanner = {
+  id: string;
+  title: string;
+  link: string;
+  imageUrl: string;
+  /** 한 바퀴에서 이 광고를 보여 주는 초 */
+  seconds?: number;
+};
 
 export type AdminBanner = PublicBanner & {
   startsAt: string | null;
@@ -23,7 +30,14 @@ export type AdminBanner = PublicBanner & {
   daysLeft: number | null;
   live: boolean;
   createdAt: string;
+  /** 노출 초 · 자리(home|category) · 시간을 차지하는지(켜져 있고 안 끝남) */
+  displaySeconds: number;
+  slot: BannerSlot;
+  holdsSeconds: boolean;
 };
+
+export type BannerSlot = 'home' | 'category';
+export type BannerSlotInfo = { totalSeconds: number; pricePerSecond: number; usedSeconds: number };
 
 /** 권장 배너 크기(픽셀). 서버 ad-banner.logic 과 같음 */
 export const BANNER_SIZE = { width: 1200, height: 400, maxMb: 1 };
@@ -61,7 +75,11 @@ export function trackBannerClick(id: string): void {
   }
 }
 
-export async function getAdminBanners(): Promise<{ rotateSeconds: number; banners: AdminBanner[] }> {
+export async function getAdminBanners(): Promise<{
+  rotateSeconds: number;
+  slots: Record<BannerSlot, BannerSlotInfo>;
+  banners: AdminBanner[];
+}> {
   const { data } = await apiClient.get('/admin/ad-banners', { headers: getAdminAuthHeaders() });
   return data;
 }
@@ -78,6 +96,8 @@ export type BannerForm = {
   paidOn?: string;
   /** 광고회원 텔레그램 ID, 빈 문자열이면 연결 해제 */
   advertiserTelegramId?: string;
+  /** 노출 초 (1~600) */
+  displaySeconds?: number;
   image?: File | null;
 };
 
@@ -94,6 +114,7 @@ function toFormData(form: BannerForm): FormData {
   if (form.paidOn !== undefined) data.append('paidOn', form.paidOn);
   if (form.advertiserTelegramId !== undefined)
     data.append('advertiserTelegramId', form.advertiserTelegramId);
+  if (form.displaySeconds !== undefined) data.append('displaySeconds', String(form.displaySeconds));
   if (form.image) data.append('image', form.image);
   return data;
 }
@@ -115,6 +136,29 @@ export async function updateAdminBanner(id: string, form: BannerForm): Promise<v
 
 export async function deleteAdminBanner(id: string): Promise<void> {
   await apiClient.delete(`/admin/ad-banners/${id}`, { headers: getAdminAuthHeaders() });
+}
+
+/** 자리별 총 노출시간·1초당 한 달 단가 저장 */
+export async function setBannerSlot(
+  slot: BannerSlot,
+  input: { totalSeconds?: number; pricePerSecond?: number },
+): Promise<void> {
+  await apiClient.put('/admin/ad-banners/settings/slot', { slot, ...input }, { headers: getAdminAuthHeaders() });
+}
+
+/** 광고비 계산: 초 × 1초당 한 달 단가 × 개월 (기간이 없으면 1개월) */
+export function bannerCost(
+  seconds: number,
+  pricePerSecond: number,
+  startsAt: string | null,
+  endsAt: string | null,
+): { months: number; amount: number } {
+  let months = 1;
+  if (startsAt && endsAt) {
+    const days = (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 86_400_000;
+    if (days > 0) months = Math.round((days / 30) * 10) / 10;
+  }
+  return { months, amount: Math.round(seconds * pricePerSecond * months * 100) / 100 };
 }
 
 export async function setBannerRotateSeconds(seconds: number): Promise<number> {

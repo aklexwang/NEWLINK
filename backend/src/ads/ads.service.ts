@@ -13,13 +13,22 @@ import {
   BANNER_MAX_BYTES,
   BANNER_PLACEMENT_HOME,
   normalizeBannerPlacement,
-  pickCategoryBanners,
   BANNER_ROTATE_KEY,
   isBannerLive,
   kstDateBoundary,
   normalizeBannerLink,
   parseRotateSeconds,
   sniffImageMime,
+  BANNER_SLOTS,
+  bannerSlotOf,
+  holdsSeconds,
+  parseBannerSeconds,
+  parseSlotPrice,
+  parseSlotTotal,
+  slotPriceKey,
+  slotTotalKey,
+  usedSlotSeconds,
+  type BannerSlot,
 } from './ad-banner.logic';
 import { applyPayment, daysLeft } from './ad-payment.logic';
 
@@ -34,6 +43,7 @@ export type BannerInput = {
   paidOn?: unknown;
   advertiserTelegramId?: unknown;
   placement?: unknown;
+  displaySeconds?: unknown;
 };
 
 function toBool(value: unknown, fallback: boolean): boolean {
@@ -87,7 +97,91 @@ export class AdsService {
       title: banner.title,
       link: banner.link,
       imageUrl: `/api/ads/banners/${banner.id}/image?v=${banner.imageVersion}`,
+      /** 한 바퀴에서 이 광고를 보여 주는 초 */
+      seconds: banner.displaySeconds || 5,
     };
+  }
+
+  /** 자리별 총 노출시간·1초당 한 달 단가 */
+  async slotSettings(): Promise<
+    Record<BannerSlot, { totalSeconds: number; pricePerSecond: number }>
+  > {
+    const keys = BANNER_SLOTS.flatMap((s) => [
+      slotTotalKey(s),
+      slotPriceKey(s),
+    ]);
+    const rows = await this.settingRepository.find();
+    const m = new Map(
+      rows.filter((r) => keys.includes(r.key)).map((r) => [r.key, r.value]),
+    );
+    const out = {} as Record<
+      BannerSlot,
+      { totalSeconds: number; pricePerSecond: number }
+    >;
+    for (const slot of BANNER_SLOTS) {
+      out[slot] = {
+        totalSeconds: parseSlotTotal(m.get(slotTotalKey(slot))),
+        pricePerSecond: parseSlotPrice(m.get(slotPriceKey(slot))),
+      };
+    }
+    return out;
+  }
+
+  /** 어드민: 자리 총 노출시간·단가 바꾸기 (이미 팔린 초보다 줄일 수 없음) */
+  async setSlotSettings(input: {
+    slot?: unknown;
+    totalSeconds?: unknown;
+    pricePerSecond?: unknown;
+  }) {
+    const slot = BANNER_SLOTS.find((s) => s === input.slot);
+    if (!slot) throw new BadRequestException('광고 자리를 다시 골라 주세요.');
+    if (input.totalSeconds !== undefined) {
+      const total = Math.round(Number(input.totalSeconds));
+      if (!Number.isFinite(total) || total < 1 || total > 3600)
+        throw new BadRequestException('총 노출시간은 1~3600초로 넣어 주세요.');
+      const rows = await this.bannerRepository.find();
+      const used = usedSlotSeconds(rows, slot);
+      if (total < used)
+        throw new BadRequestException(
+          `이미 ${used}초가 팔려 있어서 ${total}초로 줄일 수 없어요. 광고 초를 먼저 줄여 주세요.`,
+        );
+      await this.settingRepository.save({
+        key: slotTotalKey(slot),
+        value: String(total),
+      });
+    }
+    if (input.pricePerSecond !== undefined) {
+      await this.settingRepository.save({
+        key: slotPriceKey(slot),
+        value: String(parseSlotPrice(input.pricePerSecond)),
+      });
+    }
+    this.publicCache = null;
+    return this.slotSettings();
+  }
+
+  /** 저장 전에: 같은 자리 팔린 초 합계가 총 노출시간을 넘지 않는지 */
+  private async checkSlotRoom(
+    next: Pick<
+      AdBanner,
+      'placement' | 'isActive' | 'endsAt' | 'displaySeconds'
+    >,
+    excludeId?: string,
+  ) {
+    if (!holdsSeconds(next)) return;
+    const slot = bannerSlotOf(next.placement);
+    const [rows, settings] = await Promise.all([
+      this.bannerRepository.find(),
+      this.slotSettings(),
+    ]);
+    const used = usedSlotSeconds(rows, slot, new Date(), excludeId);
+    const total = settings[slot].totalSeconds;
+    if (used + next.displaySeconds > total) {
+      const left = Math.max(0, total - used);
+      throw new BadRequestException(
+        `${slot === 'home' ? '홈 배너' : '카테고리 배너'} 남은 시간이 ${left}초예요 (사용 ${used}초 / 총 ${total}초). 초를 줄이거나 총 노출시간을 늘려 주세요.`,
+      );
+    }
   }
 
   /**
@@ -109,9 +203,11 @@ export class AdsService {
       };
     }
     const { rotateSeconds, live } = this.publicCache.value;
+    // 초 단위 판매: 카테고리 배너는 어느 카테고리 화면에서든 같은 한 바퀴 (카테고리 배너 전부)
+    void category;
     const picked =
       place === 'category'
-        ? pickCategoryBanners(live, category)
+        ? live.filter((b) => bannerSlotOf(b.placement) === 'category')
         : live.filter(
             (b) =>
               (b.placement || BANNER_PLACEMENT_HOME) === BANNER_PLACEMENT_HOME,
@@ -146,9 +242,19 @@ export class AdsService {
     const names = await this.stats.advertiserNames(
       rows.map((r) => r.advertiserTelegramId as number),
     );
+    const slots = await this.slotSettings();
     return {
       rotateSeconds: await this.rotateSeconds(),
+      slots: Object.fromEntries(
+        BANNER_SLOTS.map((slot) => [
+          slot,
+          { ...slots[slot], usedSeconds: usedSlotSeconds(rows, slot, now) },
+        ]),
+      ),
       banners: rows.map((row) => ({
+        displaySeconds: row.displaySeconds || 5,
+        slot: bannerSlotOf(row.placement),
+        holdsSeconds: holdsSeconds(row, now),
         impressions: totals.get(row.id)?.impressions ?? 0,
         advertiserTelegramId: row.advertiserTelegramId,
         advertiserName:
@@ -217,6 +323,15 @@ export class AdsService {
         throw new BadRequestException('광고 자리를 다시 골라 주세요.');
       row.placement = placement;
     }
+    if (input.displaySeconds !== undefined || creating) {
+      const sec =
+        input.displaySeconds === undefined || input.displaySeconds === ''
+          ? 5
+          : parseBannerSeconds(input.displaySeconds);
+      if (sec == null)
+        throw new BadRequestException('노출 초는 1~600초로 넣어 주세요.');
+      row.displaySeconds = sec;
+    }
     applyPayment(row, input);
   }
 
@@ -237,6 +352,7 @@ export class AdsService {
     };
     this.applyInput(row, input, true);
     await this.applyAdvertiser(row, input);
+    await this.checkSlotRoom(row as AdBanner);
     await this.bannerRepository.insert(row);
     this.publicCache = null;
     return { id: row.id };
@@ -252,6 +368,7 @@ export class AdsService {
     const patch: Partial<AdBanner> = {};
     this.applyInput(patch, input, false);
     await this.applyAdvertiser(patch, input);
+    await this.checkSlotRoom({ ...existing, ...patch }, id);
     if (file?.buffer?.length) {
       const image = this.checkImage(file);
       patch.imageMime = image.mime;

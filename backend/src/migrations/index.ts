@@ -66,6 +66,7 @@ import { AddDeletedRooms1763500000000 } from './1763500000000-AddDeletedRooms';
 import { AddPostSearch1763600000000 } from './1763600000000-AddPostSearch';
 import { AddUserFeedPrefs1763700000000 } from './1763700000000-AddUserFeedPrefs';
 import { AddPromoAccount1763800000000 } from './1763800000000-AddPromoAccount';
+import { AddBannerSeconds1763900000000 } from './1763900000000-AddBannerSeconds';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -128,4 +129,5 @@ export const ALL_MIGRATIONS = [
   AddPostSearch1763600000000,
   AddUserFeedPrefs1763700000000,
   AddPromoAccount1763800000000,
+  AddBannerSeconds1763900000000,
 ];

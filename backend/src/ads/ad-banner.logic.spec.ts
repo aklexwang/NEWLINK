@@ -1,6 +1,11 @@
 import {
   normalizeBannerPlacement,
   pickCategoryBanners,
+  bannerSlotOf,
+  parseBannerSeconds,
+  parseSlotPrice,
+  parseSlotTotal,
+  usedSlotSeconds,
 } from './ad-banner.logic';
 import {
   isBannerLive,
@@ -107,5 +112,44 @@ describe('배너 자리(홈·카테고리 메인·카테고리별)', () => {
         '뉴스',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('배너 초 단위 판매', () => {
+  const now = new Date('2026-12-13T00:00:00Z');
+  const row = (id: string, placement: string, sec: number, extra = {}) => ({
+    id,
+    placement,
+    isActive: true,
+    endsAt: null as Date | null,
+    displaySeconds: sec,
+    ...extra,
+  });
+  it('홈·카테고리 자리를 나눈다', () => {
+    expect(bannerSlotOf('home')).toBe('home');
+    expect(bannerSlotOf(null)).toBe('home');
+    expect(bannerSlotOf('category:all')).toBe('category');
+    expect(bannerSlotOf('category:코인')).toBe('category');
+  });
+  it('팔린 초: 켜져 있고 안 끝난 광고만, 자리별로', () => {
+    const rows = [
+      row('a', 'home', 10),
+      row('b', 'home', 8),
+      row('c', 'home', 7, { isActive: false }),
+      row('d', 'home', 5, { endsAt: new Date('2026-12-01T00:00:00Z') }),
+      row('e', 'category:all', 20),
+    ];
+    expect(usedSlotSeconds(rows, 'home', now)).toBe(18);
+    expect(usedSlotSeconds(rows, 'home', now, 'a')).toBe(8);
+    expect(usedSlotSeconds(rows, 'category', now)).toBe(20);
+  });
+  it('노출 초·총 시간·단가 값 검사', () => {
+    expect(parseBannerSeconds('10')).toBe(10);
+    expect(parseBannerSeconds(0)).toBeNull();
+    expect(parseBannerSeconds(601)).toBeNull();
+    expect(parseSlotTotal(undefined)).toBe(60);
+    expect(parseSlotTotal('90')).toBe(90);
+    expect(parseSlotPrice('1.234')).toBe(1.23);
+    expect(parseSlotPrice(-3)).toBe(0);
   });
 });

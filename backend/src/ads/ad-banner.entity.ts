@@ -46,6 +46,10 @@ export class AdBanner {
   @Column({ type: 'varchar', length: 60, default: 'home' })
   placement: string;
 
+  /** 한 바퀴에서 이 광고를 보여 주는 초 (초 단위 판매) */
+  @Column({ name: 'display_seconds', type: 'integer', default: 5 })
+  displaySeconds: number;
+
   @Column({ name: 'sort_order', type: 'integer', default: 0 })
   sortOrder: number;
 
