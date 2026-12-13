@@ -195,6 +195,8 @@ export type PostPreview = {
   hasVideo: boolean;
   /** 영상 파일 주소 (있으면 피드에서 소리 없이 자동 재생) */
   videoUrl?: string | null;
+  /** 사진 없는 글: 글 속 기사 링크의 대표 사진·제목 */
+  linkPreview?: { url: string; image: string; title: string | null; site: string } | null;
   views: number | null;
   postedAt: string | null;
 };

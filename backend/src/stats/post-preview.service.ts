@@ -5,6 +5,8 @@ import { Channel, ChannelStatus } from '../channels/channel.entity';
 import { extractTelegramUsernameFromLink } from '../channels/telegram-username';
 import { parsePostEmbedHtml, type PostEmbedPreview } from './post-embed.logic';
 import { createPreviewTelegramFetcher } from './public-telegram-fetch.logic';
+import { firstExternalUrl } from './link-preview.logic';
+import { LinkPreviewService } from './link-preview.service';
 
 const CACHE_MS = 30 * 60 * 1000;
 const EMPTY_CACHE_MS = 10 * 60 * 1000;
@@ -30,6 +32,7 @@ export class PostPreviewService {
   constructor(
     @InjectRepository(Channel)
     private readonly channelRepository: Repository<Channel>,
+    private readonly links: LinkPreviewService,
   ) {}
 
   async get(
@@ -81,7 +84,13 @@ export class PostPreviewService {
     if (res.status >= 400) {
       return { data: null, cacheable: res.status < 429 };
     }
-    return { data: parsePostEmbedHtml(res.html), cacheable: true };
+    const data = parsePostEmbedHtml(res.html);
+    // 사진·영상이 없는 글: 글 속 기사 링크의 대표 사진을 카드로 (텔레그램 앱처럼)
+    if (data && data.images.length === 0 && !data.videoUrl) {
+      const url = firstExternalUrl(data.text);
+      if (url) data.linkPreview = await this.links.get(url);
+    }
+    return { data, cacheable: true };
   }
 
   private remember(key: string, data: PostEmbedPreview | null) {

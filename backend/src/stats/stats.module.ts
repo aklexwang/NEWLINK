@@ -13,6 +13,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CategoryAiService } from '../auto-manage/category-ai.service';
 import { PostPreviewService } from './post-preview.service';
+import { LinkPreviewService } from './link-preview.service';
 import { CategoryEntity } from '../categories/category.entity';
 import { ChannelImportCandidate } from '../auto-manage/channel-import-candidate.entity';
 import { Channel } from '../channels/channel.entity';
@@ -86,6 +87,7 @@ import { StatsService } from './stats.service';
   ],
   providers: [
     PostPreviewService,
+    LinkPreviewService,
     ChannelQuickPreviewService,
     StatsService,
     ChannelCollectorService,

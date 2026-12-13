@@ -7,6 +7,8 @@ export type PostEmbedPreview = {
   hasVideo: boolean;
   /** 영상 파일 주소 (텔레그램이 공개 글에 넣어 준 작은 영상만. 없으면 null) */
   videoUrl: string | null;
+  /** 글 속 기사 링크 카드 (사진이 없는 글만, 서버가 기사에서 읽음) */
+  linkPreview?: import('./link-preview.logic').LinkPreview | null;
   views: number | null;
   postedAt: string | null;
 };

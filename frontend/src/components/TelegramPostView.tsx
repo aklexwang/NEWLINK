@@ -104,6 +104,27 @@ export function OwnPostPreview({
         <div className="mt-2.5 h-48 w-full animate-pulse rounded-xl bg-nl-elev" />
       ) : preview?.videoUrl ? (
         <AutoPlayVideo src={preview.videoUrl} poster={images[0]} />
+      ) : images.length === 0 && preview?.linkPreview && !brokenImages.has(preview.linkPreview.image) ? (
+        // 기사 링크만 있는 글: 텔레그램 앱처럼 기사 대표 사진·제목 카드
+        <div className="mt-2.5 overflow-hidden rounded-xl bg-nl-elev ring-1 ring-nl-line">
+          <img
+            src={preview.linkPreview.image}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            onError={() => setBrokenImages((prev) => new Set(prev).add(preview.linkPreview!.image))}
+            className="pointer-events-none block max-h-[260px] w-full object-cover"
+          />
+          <div className="px-3 py-2">
+            <p className="text-[12px] font-semibold text-[var(--nl-day)]">{preview.linkPreview.site}</p>
+            {preview.linkPreview.title && (
+              <p className="mt-0.5 line-clamp-2 text-[13.5px] font-semibold leading-snug text-nl-text">
+                {preview.linkPreview.title}
+              </p>
+            )}
+          </div>
+        </div>
       ) : images.length > 0 ? (
         <div
           className={`mt-2.5 grid gap-0.5 overflow-hidden rounded-xl ring-1 ring-nl-line ${
