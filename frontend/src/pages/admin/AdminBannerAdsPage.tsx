@@ -72,25 +72,60 @@ function BannerEditor({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
-  const pick = (file: File | null) => {
-    setImage(file);
-    setSizeNote('');
-    if (!file) return;
-    if (file.size > BANNER_SIZE.maxMb * 1024 * 1024) {
-      setMessage('이미지는 1MB 이하로 올려 주세요.');
-      return;
+  // 크거나 무거운 그림은 브라우저에서 권장 크기(가로 1200)로 줄이고 1MB 아래로 맞춘다
+  const shrink = async (file: File, img: HTMLImageElement): Promise<File> => {
+    const tooBig = file.size > BANNER_SIZE.maxMb * 1024 * 1024;
+    const tooWide = img.width > size.w * 1.05;
+    if (!tooBig && !tooWide) return file;
+    const w = Math.min(img.width, size.w);
+    const h = Math.round((img.height * w) / img.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+    for (const q of [0.92, 0.85, 0.75, 0.6]) {
+      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', q));
+      const out = blob && blob.type === 'image/webp' ? blob : await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', q));
+      if (out && out.size <= BANNER_SIZE.maxMb * 1024 * 1024) {
+        const ext = out.type === 'image/webp' ? 'webp' : 'jpg';
+        return new File([out], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: out.type });
+      }
     }
+    return file;
+  };
+
+  const pick = (file: File | null) => {
+    setImage(null);
+    setSizeNote('');
+    setMessage('');
+    if (!file) return;
     const url = URL.createObjectURL(file);
     setPreview(url);
     const img = new Image();
     img.onload = () => {
-      const ratio = img.width / img.height;
-      setSizeNote(
-        Math.abs(ratio - size.ratio) > size.ratio * 0.06
-          ? `지금 ${img.width}×${img.height} — 권장 ${size.w}×${size.h} 비율이 아니라 위아래가 잘릴 수 있어요`
-          : `${img.width}×${img.height} ✓`,
-      );
+      void (async () => {
+        const ratio = img.width / img.height;
+        const fitted = await shrink(file, img);
+        if (fitted.size > BANNER_SIZE.maxMb * 1024 * 1024) {
+          setSizeNote(`이미지가 너무 커요 (${(fitted.size / 1024 / 1024).toFixed(1)}MB). 1MB 이하로 올려 주세요.`);
+          return;
+        }
+        setImage(fitted);
+        const shrunk = fitted !== file;
+        const base = shrunk
+          ? `${img.width}×${img.height} → 자동으로 줄였어요 (${Math.round(fitted.size / 1024)}KB)`
+          : `${img.width}×${img.height}`;
+        setSizeNote(
+          Math.abs(ratio - size.ratio) > size.ratio * 0.06
+            ? `${base} — 권장 ${size.w}×${size.h} 비율이 아니라 위아래가 잘릴 수 있어요`
+            : `${base} ✓ [저장]을 누르면 바뀌어요`,
+        );
+      })();
     };
+    img.onerror = () => setSizeNote('그림을 읽지 못했어요. JPG·PNG·WebP 파일인지 확인해 주세요.');
     img.src = url;
   };
 
