@@ -148,10 +148,7 @@ export function FavoritesPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
-      <header className="bg-tg-bg px-4 pb-1 pt-5">
-        <h1 className="text-[22px] font-bold tracking-tight text-tg-text">즐겨찾기</h1>
-        <p className="mt-1 text-[13px] text-tg-hint">저장한 채널·그룹을 카테고리별로 모아보세요</p>
-      </header>
+      <div className="pt-1" />
 
       <RankingCategoryPicker
         categories={pickerCategories}
