@@ -40,9 +40,13 @@ export class AdInquiry {
   @Column({ type: 'text' })
   message: string;
 
-  /** new | done */
+  /** new | contacted | negotiating | contracted | hold | closed */
   @Column({ type: 'varchar', length: 16, default: 'new' })
   status: string;
+
+  /** 관리자 메모 */
+  @Column({ name: 'admin_memo', type: 'text', nullable: true })
+  adminMemo: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: dateTimeColumnType() })
   createdAt: Date;

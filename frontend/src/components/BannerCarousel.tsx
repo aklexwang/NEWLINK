@@ -101,12 +101,12 @@ export function BannerCarousel({
 
   const open = (banner: PublicBanner) => {
     trackBannerClick(banner.id);
-    // 우리 광고문의 배너: 로그인 회원은 앱 안 광고문의 화면, 아니면 로그인 안내
+    // 우리 제휴문의 배너: 로그인 회원은 앱 안 제휴문의 화면, 아니면 로그인 안내
     if (isHouseAdBanner(banner.link)) {
       if (authStatus === 'loading') return;
       if (authStatus !== 'authenticated') {
         openLoginPrompt({
-          reason: '광고문의는 로그인 후 할 수 있어요. 로그인해 주세요.',
+          reason: '제휴문의는 로그인 후 할 수 있어요. 로그인해 주세요.',
           onSuccess: () => navigate('/ad-inquiry'),
         });
         return;

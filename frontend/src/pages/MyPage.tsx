@@ -8,7 +8,7 @@ import { TelegramOfficialLoginButton } from '../components/TelegramOfficialLogin
 import { useCategories } from '../hooks/useCategories';
 import { useAuth } from '../providers/AuthProvider';
 import { useToast } from '../providers/ToastProvider';
-import { notifyUser, openTelegramChannel, useTelegram } from '../hooks/useTelegram';
+import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import type { Channel } from '../types/channel';
 import { getApiErrorMessage } from '../utils/apiError';
 import { linkTypeBadgeClass, linkTypeLabel, submissionStatusLabel } from '../utils/linkType';
@@ -18,7 +18,6 @@ const TELEGRAM_BOT_USERNAME =
   (import.meta.env.VITE_TELEGRAM_BOT_USERNAME as string | undefined)?.trim() ||
   'telllink_bot';
 
-const AD_INQUIRY_URL = 'https://t.me/kplay33';
 
 function hasPayout(item: Channel) {
   return (
@@ -198,7 +197,8 @@ export function MyPage() {
 
   const toggleSection = (key: 'rewards' | 'submissions') =>
     setOpenSection((prev) => (prev === key ? null : key));
-  const openAdInquiry = () => openTelegramChannel(webApp, isLocalBrowser, AD_INQUIRY_URL);
+  // 제휴문의: 앱 안 제휴문의 화면으로 (12/13)
+  const openAdInquiry = () => navigate('/ad-inquiry');
   const walletShort = profile?.tonWalletAddress
     ? `${profile.tonWalletAddress.slice(0, 6)}…${profile.tonWalletAddress.slice(-4)}`
     : null;
@@ -265,22 +265,22 @@ export function MyPage() {
         </section>
       )}
 
-      {/* 광고문의: 눈에 띄는 파란 테두리 카드 */}
+      {/* 제휴문의: 눈에 띄는 파란 테두리 카드 */}
       <button
         type="button"
         onClick={openAdInquiry}
         className="relative mx-4 mt-3 overflow-hidden rounded-[20px] bg-[#0b2533] px-[18px] pt-[18px] pb-4 text-left ring-1 ring-[#2aabee]"
       >
-        <span className="inline-block rounded-md bg-[#2aabee] px-2 py-0.5 text-[11px] font-black text-white">AD</span>
+        <span className="inline-block rounded-md bg-[#2aabee] px-2 py-0.5 text-[11px] font-black text-white">제휴</span>
         <span className="mt-2.5 block text-[19px] font-black tracking-[-0.3px] text-white">
           내 채널을 홈 맨 위에 노출하세요
         </span>
-        <span className="mt-1 block text-[13px] text-[#9fd6f5]">홈 배너 · 랭킹 상단 광고 상담</span>
+        <span className="mt-1 block text-[13px] text-[#9fd6f5]">홈 배너 · 카테고리 상단 제휴 상담</span>
         <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-[10px] bg-[#2aabee] px-3.5 py-2 text-[14px] font-bold text-white">
           <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="currentColor" aria-hidden>
             <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
           </svg>
-          광고문의
+          제휴문의
         </span>
         <svg
           viewBox="0 0 24 24"

@@ -11,12 +11,23 @@ import { MoreThan, Repository } from 'typeorm';
 import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
 import { AdInquiry } from './ad-inquiry.entity';
 
+/** 제휴 종류 (회원 화면엔 "광고" 대신 "제휴", 12/13) */
 export const AD_INQUIRY_PRODUCTS = [
-  '홈 배너 광고',
-  '카테고리 배너 광고',
-  '카테고리 순위 광고',
-  '한 줄 광고',
-  '기타',
+  '홈 배너',
+  '카테고리 배너',
+  '카테고리 상위 노출',
+  '한 줄 문구',
+  '기타 제휴',
+] as const;
+
+/** 처리 상태: 새 문의 → 연락함 → 협의 중 → 계약 완료 / 보류 / 종료 */
+export const AD_INQUIRY_STATUSES = [
+  'new',
+  'contacted',
+  'negotiating',
+  'contracted',
+  'hold',
+  'closed',
 ] as const;
 const DAILY_MAX = 5;
 
@@ -48,7 +59,7 @@ export class AdInquiriesService {
     const message = clean(body.message, 1000);
     const channelLink = clean(body.channelLink, 512) || null;
     if (products.length === 0)
-      throw new BadRequestException('광고 종류를 하나 이상 골라 주세요.');
+      throw new BadRequestException('제휴 종류를 하나 이상 골라 주세요.');
     if (!contact)
       throw new BadRequestException('연락받을 텔레그램 아이디를 적어 주세요.');
     if (message.length < 2)
@@ -95,12 +106,18 @@ export class AdInquiriesService {
     }));
   }
 
-  async setStatus(id: string, status: unknown) {
+  async update(id: string, body: { status?: unknown; memo?: unknown }) {
     const row = await this.repo.findOne({ where: { id } });
     if (!row) throw new NotFoundException();
-    row.status = status === 'done' ? 'done' : 'new';
+    if (
+      typeof body.status === 'string' &&
+      (AD_INQUIRY_STATUSES as readonly string[]).includes(body.status)
+    )
+      row.status = body.status;
+    if (typeof body.memo === 'string')
+      row.adminMemo = [...body.memo.trim()].slice(0, 1000).join('') || null;
     await this.repo.save(row);
-    return { ok: true, status: row.status };
+    return { ok: true, status: row.status, memo: row.adminMemo };
   }
 
   async remove(id: string) {

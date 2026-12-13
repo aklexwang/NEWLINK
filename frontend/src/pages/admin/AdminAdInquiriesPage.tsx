@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AD_INQUIRY_STATUSES,
   deleteAdminAdInquiry,
   getAdminAdInquiries,
-  setAdminAdInquiryStatus,
+  updateAdminAdInquiry,
+  type AdInquiryStatus,
   type AdminAdInquiry,
 } from '../../api/ads';
 import { adminApiErrorMessage } from '../../utils/adminApiError';
@@ -11,7 +13,7 @@ function when(iso: string) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ''
-    : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    : d.toLocaleString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function tmeOf(contact: string): string | null {
@@ -19,18 +21,24 @@ function tmeOf(contact: string): string | null {
   return m ? `https://t.me/${m[1]}` : null;
 }
 
-/** 어드민 > 광고 관리 > 광고문의: 회원이 앱 안에서 남긴 문의 */
+const statusOf = (id: string) => AD_INQUIRY_STATUSES.find((s) => s.id === id) ?? AD_INQUIRY_STATUSES[0];
+
+/** 어드민 > 제휴문의: 회원이 앱 안에서 남긴 제휴문의 목록과 처리 상태 */
 export function AdminAdInquiriesPage() {
   const [rows, setRows] = useState<AdminAdInquiry[] | null>(null);
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState<'all' | AdInquiryStatus>('all');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [memo, setMemo] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       setRows(await getAdminAdInquiries());
       setError('');
     } catch (e) {
-      setError(adminApiErrorMessage(e, '문의를 불러오지 못했어요.'));
+      setError(adminApiErrorMessage(e, '제휴문의를 불러오지 못했어요.'));
     }
   }, []);
 
@@ -38,12 +46,31 @@ export function AdminAdInquiriesPage() {
     void load();
   }, [load]);
 
-  const toggleDone = async (row: AdminAdInquiry) => {
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const r of rows ?? []) c[r.status] = (c[r.status] ?? 0) + 1;
+    return c;
+  }, [rows]);
+
+  const shown = (rows ?? []).filter((r) => filter === 'all' || r.status === filter);
+
+  const setStatus = async (row: AdminAdInquiry, status: AdInquiryStatus) => {
     try {
-      await setAdminAdInquiryStatus(row.id, row.status === 'done' ? 'new' : 'done');
-      await load();
+      await updateAdminAdInquiry(row.id, { status });
+      setRows((prev) => prev?.map((r) => (r.id === row.id ? { ...r, status } : r)) ?? prev);
     } catch (e) {
-      setError(adminApiErrorMessage(e, '바꾸지 못했어요.'));
+      setError(adminApiErrorMessage(e, '상태를 바꾸지 못했어요.'));
+    }
+  };
+
+  const saveMemo = async (row: AdminAdInquiry) => {
+    try {
+      await updateAdminAdInquiry(row.id, { memo });
+      setRows((prev) => prev?.map((r) => (r.id === row.id ? { ...r, adminMemo: memo.trim() || null } : r)) ?? prev);
+      setSavedId(row.id);
+      setTimeout(() => setSavedId(null), 1500);
+    } catch (e) {
+      setError(adminApiErrorMessage(e, '메모를 저장하지 못했어요.'));
     }
   };
 
@@ -61,85 +88,147 @@ export function AdminAdInquiriesPage() {
     }
   };
 
-  const newCount = rows?.filter((r) => r.status !== 'done').length ?? 0;
-
   return (
-    <div className="space-y-4">
+    <div className="flex-1 space-y-5 overflow-y-auto p-6">
       <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
-        <p className="text-base font-bold text-foreground">
-          광고문의 <span className="ml-1 text-primary">새 문의 {newCount}건</span>
-        </p>
+        <p className="text-lg font-bold text-foreground">🤝 제휴문의</p>
         <p className="mt-1 text-sm text-subtle">
-          회원이 광고문의 배너(@Kplay33 연결)를 눌러 앱 안에서 남긴 문의예요. 연락한 뒤 [처리 완료]로 표시해 두세요.
+          회원이 제휴문의 배너나 내정보의 [제휴문의]로 앱 안에서 남긴 문의예요. 연락하면서 처리 상태를 바꾸고 메모를 남겨 두세요.
         </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setFilter('all')}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === 'all' ? 'bg-primary text-white' : 'bg-muted text-foreground'}`}
+          >
+            전체 {rows?.length ?? 0}
+          </button>
+          {AD_INQUIRY_STATUSES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setFilter(s.id)}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${filter === s.id ? 'bg-primary text-white' : s.tone}`}
+            >
+              {s.label} {counts[s.id] ?? 0}
+            </button>
+          ))}
+        </div>
       </div>
+
       {error && <p className="text-sm text-destructive">{error}</p>}
+
       {rows === null ? (
         <p className="text-sm text-subtle">불러오는 중…</p>
-      ) : rows.length === 0 ? (
-        <p className="rounded-2xl bg-card p-6 text-center text-sm text-subtle shadow-[var(--hz-shadow)]">아직 들어온 광고문의가 없어요.</p>
+      ) : shown.length === 0 ? (
+        <p className="rounded-2xl bg-card p-6 text-center text-sm text-subtle shadow-[var(--hz-shadow)]">
+          {rows.length === 0 ? '아직 들어온 제휴문의가 없어요.' : '이 상태의 문의가 없어요.'}
+        </p>
       ) : (
-        rows.map((r) => {
-          const link = tmeOf(r.contact);
-          return (
-            <div
-              key={r.id}
-              className={`rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)] ${r.status === 'done' ? 'opacity-60' : ''}`}
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                    r.status === 'done' ? 'bg-muted text-subtle' : 'bg-sky-100 text-sky-800'
-                  }`}
-                >
-                  {r.status === 'done' ? '처리 완료' : '새 문의'}
-                </span>
-                <span className="text-sm text-subtle">{when(r.createdAt)}</span>
-                <span className="text-sm text-foreground">
-                  {r.displayName ?? ''} {r.username ? `(@${r.username})` : `(ID ${r.telegramId})`}
-                </span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {r.products.map((p) => (
-                  <span key={p} className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
-                    {p}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-3 whitespace-pre-line break-words text-[15px] text-foreground">{r.message}</p>
-              <div className="mt-3 space-y-1 text-sm">
-                <p>
-                  <span className="text-subtle">연락처 </span>
-                  {link ? (
-                    <a href={link} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">
-                      {r.contact}
-                    </a>
-                  ) : (
-                    <span className="font-semibold">{r.contact}</span>
-                  )}
-                </p>
-                {r.channelLink && (
-                  <p className="break-all">
-                    <span className="text-subtle">광고할 방 </span>
-                    <span className="font-semibold">{r.channelLink}</span>
-                  </p>
-                )}
-              </div>
-              <div className="mt-4 flex gap-2">
-                <button type="button" onClick={() => void toggleDone(r)} className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white">
-                  {r.status === 'done' ? '새 문의로 되돌리기' : '처리 완료'}
-                </button>
+        <div className="overflow-hidden rounded-2xl bg-card shadow-[var(--hz-shadow)]">
+          {shown.map((r) => {
+            const st = statusOf(r.status);
+            const link = tmeOf(r.contact) ?? (r.username ? `https://t.me/${r.username}` : null);
+            const open = openId === r.id;
+            return (
+              <div key={r.id} className="border-b border-border last:border-b-0">
                 <button
                   type="button"
-                  onClick={() => void remove(r.id)}
-                  className="h-10 rounded-xl px-4 text-sm font-semibold text-destructive hover:bg-destructive/10"
+                  onClick={() => {
+                    setOpenId(open ? null : r.id);
+                    setMemo(r.adminMemo ?? '');
+                    setDeleting(null);
+                  }}
+                  className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 text-left hover:bg-muted/50"
                 >
-                  {deleting === r.id ? '한 번 더 누르면 삭제' : '삭제'}
+                  <span className={`w-[72px] shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold ${st.tone}`}>{st.label}</span>
+                  <span className="min-w-[140px] font-semibold text-foreground">
+                    {r.displayName ?? '이름 없음'}
+                    <span className="ml-1.5 text-sm font-normal text-subtle">{r.username ? `@${r.username}` : `ID ${r.telegramId}`}</span>
+                  </span>
+                  <span className="flex flex-1 flex-wrap gap-1">
+                    {r.products.map((p) => (
+                      <span key={p} className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800">
+                        {p}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="text-sm text-subtle">{when(r.createdAt)}</span>
+                  {r.adminMemo && <span className="text-xs text-subtle">📝</span>}
                 </button>
+                {open && (
+                  <div className="space-y-4 bg-muted/30 px-5 pb-5 pt-1">
+                    <p className="whitespace-pre-line break-words rounded-xl bg-card p-4 text-[15px] text-foreground ring-1 ring-border">{r.message}</p>
+                    <div className="grid gap-1 text-sm sm:grid-cols-2">
+                      <p>
+                        <span className="text-subtle">연락처 </span>
+                        {link ? (
+                          <a href={link} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">
+                            {r.contact}
+                          </a>
+                        ) : (
+                          <span className="font-semibold">{r.contact}</span>
+                        )}
+                      </p>
+                      <p>
+                        <span className="text-subtle">텔레그램 ID </span>
+                        <span className="font-semibold">{r.telegramId}</span>
+                      </p>
+                      {r.channelLink && (
+                        <p className="break-all sm:col-span-2">
+                          <span className="text-subtle">제휴할 방 </span>
+                          <span className="font-semibold">{r.channelLink}</span>
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <p className="mb-2 text-sm font-semibold text-foreground">처리 상태</p>
+                      <div className="flex flex-wrap gap-2">
+                        {AD_INQUIRY_STATUSES.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => void setStatus(r, s.id)}
+                            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${
+                              r.status === s.id ? 'bg-primary text-white' : 'bg-card text-foreground ring-1 ring-border'
+                            }`}
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="mb-2 text-sm font-semibold text-foreground">관리자 메모</p>
+                      <textarea
+                        value={memo}
+                        onChange={(e) => setMemo(e.target.value)}
+                        rows={3}
+                        maxLength={1000}
+                        placeholder="예: 12/14 통화, 홈 배너 1개월 견적 보냄"
+                        className="w-full rounded-xl bg-background px-3.5 py-2.5 text-[15px] text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                      <div className="mt-2 flex items-center gap-2">
+                        <button type="button" onClick={() => void saveMemo(r)} className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white">
+                          메모 저장
+                        </button>
+                        {savedId === r.id && <span className="text-sm text-emerald-600">저장했어요</span>}
+                        <span className="flex-1" />
+                        <button
+                          type="button"
+                          onClick={() => void remove(r.id)}
+                          className="h-10 rounded-xl px-4 text-sm font-semibold text-destructive hover:bg-destructive/10"
+                        >
+                          {deleting === r.id ? '한 번 더 누르면 삭제' : '삭제'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          );
-        })
+            );
+          })}
+        </div>
       )}
     </div>
   );

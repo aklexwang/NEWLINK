@@ -10,14 +10,14 @@ const BLUE = '#229af0';
 const DIRECT_LINK = 'https://t.me/Kplay33';
 
 const PRODUCT_DESC: Record<string, string> = {
-  '홈 배너 광고': '홈 화면 맨 위 큰 배너',
-  '카테고리 배너 광고': '카테고리 화면 맨 위 큰 배너',
-  '카테고리 순위 광고': '카테고리 목록 1~5위 자리에 내 방 노출',
-  '한 줄 광고': '홈 검색창 아래 흐르는 한 줄 글',
-  기타: '그 밖의 제휴·광고',
+  '홈 배너': '홈 화면 맨 위 큰 배너',
+  '카테고리 배너': '카테고리 화면 맨 위 큰 배너',
+  '카테고리 상위 노출': '카테고리 목록 1~5위 자리에 내 방 노출',
+  '한 줄 문구': '홈 검색창 아래 흐르는 한 줄 글',
+  '기타 제휴': '그 밖의 제휴 제안',
 };
 
-/** 앱 안 광고문의 (로그인 회원만) */
+/** 앱 안 제휴문의 (로그인 회원만) */
 export function AdInquiryPage() {
   const { status, user } = useAuth();
   const { webApp, isLocalBrowser } = useTelegram();
@@ -43,7 +43,7 @@ export function AdInquiryPage() {
     if (!canSend) {
       setError(
         products.length === 0
-          ? '광고 종류를 하나 이상 골라 주세요.'
+          ? '제휴 종류를 하나 이상 골라 주세요.'
           : !contact.trim()
             ? '연락받을 텔레그램 아이디를 적어 주세요.'
             : '문의 내용을 적어 주세요.',
@@ -68,18 +68,18 @@ export function AdInquiryPage() {
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg px-4 pb-8">
       <header className="pt-4 pb-1">
-        <h1 className="text-[22px] font-black text-nl-text">광고문의</h1>
-        <p className="mt-1 text-[13px] text-nl-muted">원하는 광고를 고르고 남겨 주세요. 확인 후 텔레그램으로 연락드려요.</p>
+        <h1 className="text-[22px] font-black text-nl-text">제휴문의</h1>
+        <p className="mt-1 text-[13px] text-nl-muted">원하는 제휴를 고르고 남겨 주세요. 확인 후 텔레그램으로 연락드려요.</p>
       </header>
 
       {!isLoggedIn ? (
         status === 'loading' ? null : (
           <div className="mt-4 rounded-2xl bg-nl-card p-4 ring-1 ring-nl-line">
             <p className="text-[15px] font-bold text-nl-text">로그인이 필요해요</p>
-            <p className="mt-1 text-[13px] text-nl-muted">광고문의는 텔레그램 로그인 후 할 수 있어요.</p>
+            <p className="mt-1 text-[13px] text-nl-muted">제휴문의는 텔레그램 로그인 후 할 수 있어요.</p>
             <button
               type="button"
-              onClick={() => openLoginPrompt({ reason: '광고문의는 로그인 후 할 수 있어요. 로그인해 주세요.' })}
+              onClick={() => openLoginPrompt({ reason: '제휴문의는 로그인 후 할 수 있어요. 로그인해 주세요.' })}
               className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-white"
               style={{ background: BLUE }}
             >
@@ -100,7 +100,7 @@ export function AdInquiryPage() {
       ) : (
         <div className="mt-4 flex flex-col gap-5">
           <div>
-            <p className="mb-2 text-[15px] font-bold text-nl-text">광고 종류</p>
+            <p className="mb-2 text-[15px] font-bold text-nl-text">제휴 종류</p>
             <div className="flex flex-col gap-2">
               {AD_INQUIRY_PRODUCTS.map((p) => {
                 const on = products.includes(p);
@@ -129,7 +129,7 @@ export function AdInquiryPage() {
           </div>
 
           <label className="block">
-            <span className="mb-2 block text-[15px] font-bold text-nl-text">광고할 채널·그룹 (선택)</span>
+            <span className="mb-2 block text-[15px] font-bold text-nl-text">제휴할 채널·그룹 (선택)</span>
             <input value={channelLink} onChange={(e) => setChannelLink(e.target.value)} placeholder="https://t.me/채널아이디" className={fieldClass} />
           </label>
 
@@ -161,7 +161,7 @@ export function AdInquiryPage() {
             onClick={() => void send()}
             className="nl-glow-btn h-14 rounded-2xl text-[16px] font-bold text-white disabled:opacity-60"
           >
-            {sending ? '보내는 중…' : '광고문의 보내기'}
+            {sending ? '보내는 중…' : '제휴문의 보내기'}
           </button>
           <button
             type="button"

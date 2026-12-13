@@ -3,6 +3,7 @@ import { AdminLayout } from '../components/admin/AdminLayout';
 import { AdminDiscoveryPage } from '../pages/admin/AdminDiscoveryPage';
 import { AdminJoinRequestsPage } from '../pages/admin/AdminJoinRequestsPage';
 import { AdminAdsHubPage } from '../pages/admin/AdminAdsHubPage';
+import { AdminAdInquiriesPage } from '../pages/admin/AdminAdInquiriesPage';
 import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage';
 import { AdminManualRegisterPage } from '../pages/admin/AdminManualRegisterPage';
 import { AdminCollectOpsPage } from '../pages/admin/AdminCollectOpsPage';
@@ -45,6 +46,7 @@ export default function AdminRoutes() {
         <Route path="discovery" element={<AdminDiscoveryPage />} />
         <Route path="join-requests" element={<AdminJoinRequestsPage />} />
         <Route path="ads" element={<AdminAdsHubPage />} />
+        <Route path="partnerships" element={<AdminAdInquiriesPage />} />
         <Route path="search-insights" element={<AdminSearchInsightsPage />} />
         <Route path="opens" element={<AdminOpensPage />} />
         <Route path="search-terms" element={<AdminSearchTermsPage />} />

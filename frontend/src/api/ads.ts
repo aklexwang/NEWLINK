@@ -264,12 +264,23 @@ export async function deleteAdminTextAd(id: string): Promise<void> {
   await apiClient.delete(`/admin/text-ads/${id}`, { headers: getAdminAuthHeaders() });
 }
 
-/** 우리 텔레링크 광고문의 배너(@Kplay33 로 연결된 배너): 앱 안 광고문의 화면으로 */
+/** 우리 텔레링크 제휴문의 배너(@Kplay33 로 연결된 배너): 앱 안 제휴문의 화면으로 */
 export function isHouseAdBanner(link: string | null | undefined): boolean {
   return /t(elegram)?\.me\/kplay33\b/i.test(link ?? '');
 }
 
-export const AD_INQUIRY_PRODUCTS = ['홈 배너 광고', '카테고리 배너 광고', '카테고리 순위 광고', '한 줄 광고', '기타'] as const;
+export const AD_INQUIRY_PRODUCTS = ['홈 배너', '카테고리 배너', '카테고리 상위 노출', '한 줄 문구', '기타 제휴'] as const;
+
+/** 제휴문의 처리 상태 */
+export const AD_INQUIRY_STATUSES = [
+  { id: 'new', label: '새 문의', tone: 'bg-sky-100 text-sky-800' },
+  { id: 'contacted', label: '연락함', tone: 'bg-indigo-100 text-indigo-800' },
+  { id: 'negotiating', label: '협의 중', tone: 'bg-amber-100 text-amber-800' },
+  { id: 'contracted', label: '계약 완료', tone: 'bg-emerald-100 text-emerald-800' },
+  { id: 'hold', label: '보류', tone: 'bg-zinc-200 text-zinc-700' },
+  { id: 'closed', label: '종료', tone: 'bg-rose-100 text-rose-800' },
+] as const;
+export type AdInquiryStatus = (typeof AD_INQUIRY_STATUSES)[number]['id'];
 
 export async function submitAdInquiry(input: {
   products: string[];
@@ -289,7 +300,8 @@ export type AdminAdInquiry = {
   channelLink: string | null;
   contact: string;
   message: string;
-  status: 'new' | 'done';
+  status: AdInquiryStatus;
+  adminMemo: string | null;
   createdAt: string;
 };
 
@@ -298,8 +310,8 @@ export async function getAdminAdInquiries(): Promise<AdminAdInquiry[]> {
   return data;
 }
 
-export async function setAdminAdInquiryStatus(id: string, status: 'new' | 'done'): Promise<void> {
-  await apiClient.patch(`/admin/ad-inquiries/${id}`, { status }, { headers: getAdminAuthHeaders() });
+export async function updateAdminAdInquiry(id: string, body: { status?: AdInquiryStatus; memo?: string }): Promise<void> {
+  await apiClient.patch(`/admin/ad-inquiries/${id}`, body, { headers: getAdminAuthHeaders() });
 }
 
 export async function deleteAdminAdInquiry(id: string): Promise<void> {

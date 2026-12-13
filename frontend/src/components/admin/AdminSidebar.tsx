@@ -21,10 +21,11 @@ import {
   LogOut,
   Megaphone,
   UserCog,
+  Handshake,
 } from 'lucide-react';
 import { isAdminOwner } from '../../utils/adminAccess';
 import { getPendingChannelCount } from '../../api/admin';
-import { getAdminBanners } from '../../api/ads';
+import { getAdminAdInquiries, getAdminBanners } from '../../api/ads';
 import { getAdminRankAds } from '../../api/rankAds';
 import {
   ADMIN_BADGES_REFRESH_EVENT,
@@ -45,7 +46,7 @@ type NavItem = {
   to: string;
   label: string;
   icon: ReactNode;
-  badge?: 'pending' | 'ads';
+  badge?: 'pending' | 'ads' | 'inquiry';
   /** 주 관리자만 보이는 메뉴 */
   ownerOnly?: boolean;
 };
@@ -60,6 +61,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/register-link', label: '링크 등록', icon: <Link2 /> },
       { to: '/admin/links', label: '채널·그룹 관리', icon: <List /> },
       { to: '/admin/ads', label: '광고 관리', icon: <Star />, badge: 'ads' },
+      { to: '/admin/partnerships', label: '제휴문의', icon: <Handshake />, badge: 'inquiry' },
       { to: '/admin/users', label: '회원 관리', icon: <Users /> },
     ],
   },
@@ -122,6 +124,7 @@ export function AdminSidebar({
   const location = useLocation();
   const [pendingCount, setPendingCount] = useState(0);
   const [adsCount, setAdsCount] = useState(0);
+  const [inquiryCount, setInquiryCount] = useState(0);
   const [pulse, setPulse] = useState(false);
   const [moreOpen, setMoreOpen] = useState(() => {
     try {
@@ -192,6 +195,11 @@ export function AdminSidebar({
           );
         })
         .catch(() => setAdsCount(0));
+
+      // 제휴문의 숫자 = 아직 손대지 않은 새 문의
+      getAdminAdInquiries()
+        .then((rows) => setInquiryCount(rows.filter((r) => r.status === 'new').length))
+        .catch(() => setInquiryCount(0));
     },
     [applyPendingCount],
   );
@@ -230,7 +238,14 @@ export function AdminSidebar({
   }, []);
 
   const renderItem = (item: NavItem) => {
-                const count = item.badge === 'pending' ? pendingCount : item.badge === 'ads' ? adsCount : 0;
+                const count =
+                  item.badge === 'pending'
+                    ? pendingCount
+                    : item.badge === 'ads'
+                      ? adsCount
+                      : item.badge === 'inquiry'
+                        ? inquiryCount
+                        : 0;
                 const link = (
                   <NavLink
                     to={item.to}

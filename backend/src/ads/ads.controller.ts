@@ -220,7 +220,7 @@ export class AdminTextAdsController {
   }
 }
 
-/** 회원 광고문의 (로그인 필요) */
+/** 회원 제휴문의 (로그인 필요) */
 @Controller('ad-inquiries')
 @UseGuards(TelegramAuthGuard)
 export class AdInquiriesController {
@@ -240,7 +240,7 @@ export class AdInquiriesController {
   }
 }
 
-/** 어드민 광고문의 목록 */
+/** 어드민 제휴문의 목록 */
 @Controller('admin/ad-inquiries')
 @UseGuards(TelegramAuthGuard, TelegramAdminGuard)
 export class AdminAdInquiriesController {
@@ -252,11 +252,11 @@ export class AdminAdInquiriesController {
   }
 
   @Patch(':id')
-  setStatus(
+  update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { status?: unknown },
+    @Body() body: { status?: unknown; memo?: unknown },
   ) {
-    return this.inquiries.setStatus(id, body?.status);
+    return this.inquiries.update(id, body ?? {});
   }
 
   @Delete(':id')
