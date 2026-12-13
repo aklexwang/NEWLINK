@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { getRankingCategories, getRankingStatus } from '../api/ranking';
+import { useSearchParams } from 'react-router-dom';
+import { getRankingCategories } from '../api/ranking';
 import { useRankingInfiniteList } from '../hooks/useRankingInfiniteList';
 import { useRankAds } from '../hooks/useRankAds';
 import { mergeRankAds } from '../utils/mergeRankAds';
@@ -10,7 +10,6 @@ import { RankingChannelCard } from '../components/RankingChannelCard';
 import type { RankingCategoryItem } from '../types/ranking';
 import type { RankingSort } from '../types/stats';
 import { resolveMediaUrl } from '../utils/mediaUrl';
-import { normalizeMemberWording } from '../utils/memberDisplay';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
 
 const SORT_CHIPS: { id: RankingSort; label: string }[] = [
@@ -52,8 +51,6 @@ export function RankingPage() {
     searchParams.get('includeForeign') === 'true';
 
   const [categories, setCategories] = useState<RankingCategoryItem[]>([]);
-  const [sourceLabel, setSourceLabel] = useState('텔레그램 인기 채널 · 회원 수 순');
-  const [sourceHint, setSourceHint] = useState('');
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [adultOpen, setAdultOpen] = useState(
     () => (searchParams.get('category') || '') === '성인' && !hasConfirmedAdult(),
@@ -105,13 +102,8 @@ export function RankingPage() {
 
   useEffect(() => {
     setCategoriesLoading(true);
-    Promise.all([getRankingStatus(), getRankingCategories()])
-      .then(([status, items]) => {
-        // 서버 문구에 옛 표현("구독자")이 남아 있어도 화면에서는 "회원 수"로 보인다
-        setSourceLabel(normalizeMemberWording(status.label));
-        setSourceHint(normalizeMemberWording(status.hint ?? ''));
-        setCategories(items);
-      })
+    getRankingCategories()
+      .then((items) => setCategories(items))
       .catch(() => setCategories([]))
       .finally(() => setCategoriesLoading(false));
   }, []);
@@ -140,27 +132,7 @@ export function RankingPage() {
       {/* 홈 배너 광고: 홈 위 탭(랭킹·급상승·그룹) 어디서든 맨 위에 */}
       <HomeBanner />
       <header className="bg-tg-bg px-4 pb-2 pt-5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h1 className="text-[22px] font-bold tracking-tight text-tg-text">랭킹</h1>
-            <p className="mt-1 text-[13px] text-tg-hint">{sourceLabel}</p>
-          </div>
-          <div className="flex shrink-0 gap-1.5">
-            <Link
-              to="/weekly"
-              className="rounded-full bg-tg-secondary px-2.5 py-1.5 text-[11px] font-semibold text-tg-text"
-            >
-              주간 변화
-            </Link>
-            <Link
-              to="/compare"
-              className="rounded-full bg-tg-open-bg px-2.5 py-1.5 text-[11px] font-semibold text-tg-open-text"
-            >
-              비교
-            </Link>
-          </div>
-        </div>
-        {sourceHint && <p className="mt-1 text-[11px] leading-snug text-tg-hint/80">{sourceHint}</p>}
+        <h1 className="text-center text-[22px] font-bold tracking-tight text-tg-text">랭킹</h1>
 
         <div className="mt-3 flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
           {(
