@@ -1546,6 +1546,9 @@ export class PublicStatsService implements OnApplicationBootstrap {
         isVerified: Boolean(channel.isVerified),
         badges,
         sparkline14: sparkByChannel.get(channel.id) ?? [],
+        createdOn: channel.createdOn
+          ? new Date(channel.createdOn).toISOString()
+          : null,
       };
     });
   }

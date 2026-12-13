@@ -22,6 +22,8 @@ export interface RankingChannel {
   isVerified?: boolean;
   badges?: ChannelBadge[];
   sparkline14?: (number | null)[];
+  /** 개설일 */
+  createdOn?: string | null;
 }
 
 export interface RankingCategoryItem {

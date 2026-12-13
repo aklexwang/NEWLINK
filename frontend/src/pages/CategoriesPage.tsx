@@ -8,10 +8,15 @@ import { useRankAds } from '../hooks/useRankAds';
 import { mergeRankAds } from '../utils/mergeRankAds';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
 import { RankingCategoryPicker } from '../components/RankingCategoryPicker';
-import { RankingChannelCard } from '../components/RankingChannelCard';
+import { ChannelCard } from '../components/ChannelCard';
+import { trackRankAdClick } from '../api/ranking';
+import { useMyFavorites } from '../hooks/useMyFavorites';
+import { useAuth } from '../providers/AuthProvider';
+import { openLoginPrompt } from '../utils/loginPrompt';
+import type { Channel } from '../types/channel';
+import type { RankingChannel } from '../types/ranking';
 import type { RankingCategoryItem } from '../types/ranking';
 import type { RankingSort } from '../types/stats';
-import { resolveMediaUrl } from '../utils/mediaUrl';
 
 const SORT_CHIPS: { id: RankingSort; label: string }[] = [
   { id: 'score', label: '종합' },
@@ -101,6 +106,24 @@ export function CategoriesPage() {
   });
   const rankAds = useRankAds(listCategory, type);
   const rows = useMemo(() => mergeRankAds(channels, rankAds), [channels, rankAds]);
+  const { favoriteIds, toggleFavorite } = useMyFavorites();
+  const { status: authStatus } = useAuth();
+  const onToggleFavorite = useCallback(
+    (id: string) => {
+      if (authStatus === 'loading') return;
+      if (authStatus !== 'authenticated') {
+        openLoginPrompt({
+          reason: '로그인하면 즐겨찾기가 저장돼요',
+          onSuccess: async () => {
+            await toggleFavorite(id).catch(() => undefined);
+          },
+        });
+        return;
+      }
+      void toggleFavorite(id).catch(() => undefined);
+    },
+    [authStatus, toggleFavorite],
+  );
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
@@ -201,15 +224,21 @@ export function CategoriesPage() {
           <p className="px-4 py-8 text-center text-sm text-tg-hint">{error}</p>
         ) : (
           <div className="flex flex-col px-4 pt-1 pb-6">
+            {/* 검색 결과와 같은 카드 */}
             {rows.map((row) => (
-              <RankingChannelCard
+              <div
                 key={row.adId ? `ad-${row.adId}` : row.channel.id}
-                rank={row.rank}
-                adId={row.adId}
-                channel={row.channel}
-                avatarUrl={resolveMediaUrl(row.channel.avatarUrl)}
-                onOpen={() => undefined}
-              />
+                onClickCapture={() => {
+                  if (row.adId) trackRankAdClick(row.adId);
+                }}
+              >
+                <ChannelCard
+                  channel={toCardChannel(row.channel, Boolean(row.adId))}
+                  emoji=""
+                  favorited={favoriteIds.has(row.channel.id)}
+                  onToggleFavorite={onToggleFavorite}
+                />
+              </div>
             ))}
             {loadingMore && (
               <p className="px-4 py-3 text-center text-xs text-tg-hint">더 불러오는 중...</p>
@@ -220,4 +249,27 @@ export function CategoriesPage() {
       </div>
     </div>
   );
+}
+
+/** 순위 목록 항목 → 검색 카드가 쓰는 모양 */
+function toCardChannel(c: RankingChannel, isAd: boolean): Channel {
+  return {
+    id: c.id,
+    title: c.title,
+    link: c.link,
+    linkType: c.linkType,
+    category: c.category,
+    description: '',
+    recommendCount: c.recommendCount,
+    status: 'active',
+    isPromoted: isAd,
+    promotedUntil: null,
+    avatarUrl: c.avatarUrl,
+    isVerified: c.isVerified,
+    createdAt: '',
+    username: c.username ? c.username.replace(/^@/, '') : null,
+    memberCount: c.participantsCount,
+    createdOn: c.createdOn ?? null,
+    posts7d: c.posts7d ?? null,
+  } as Channel;
 }
