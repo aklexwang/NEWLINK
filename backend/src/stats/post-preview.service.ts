@@ -10,7 +10,7 @@ import { parsePostEmbedHtml, type PostEmbedPreview } from './post-embed.logic';
 import { createPreviewTelegramFetcher } from './public-telegram-fetch.logic';
 import { firstExternalUrl } from './link-preview.logic';
 import { LinkPreviewService } from './link-preview.service';
-import { ProtectedPostService } from './protected-post.service';
+import { privateRoomKey, ProtectedPostService } from './protected-post.service';
 
 const CACHE_MS = 3 * 60 * 60 * 1000;
 /** 텔레그램이 잠깐 막을 때(429)는 예전에 받아 둔 것을 대신 보여 준다 */
@@ -63,8 +63,23 @@ export class PostPreviewService {
       extractTelegramUsernameFromLink(channel?.link ?? '') ??
       ''
     ).trim();
-    if (!channel || !/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(username)) {
-      throw new NotFoundException('게시글을 찾을 수 없어요.');
+    if (!channel) throw new NotFoundException('게시글을 찾을 수 없어요.');
+    if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(username)) {
+      // 비공개(초대 링크) 방: 공개 웹이 없어서, 어드민이 허용한 방만 회원 계정으로 읽는다
+      const pkey = privateRoomKey(channel.id);
+      if (!(await this.protectedPosts.allowed(pkey)))
+        throw new NotFoundException('게시글을 찾을 수 없어요.');
+      const prot = await this.protectedPosts.get(channel, pkey, messageId);
+      return prot
+        ? {
+            text: prot.text,
+            images: prot.images,
+            hasVideo: false,
+            videoUrl: null,
+            views: null,
+            postedAt: null,
+          }
+        : null;
     }
     const key = `${username.toLowerCase()}/${messageId}`;
     let hit = this.cache.get(key);
@@ -231,8 +246,9 @@ export class PostPreviewService {
       let fetched = 0;
       for (const r of rows) {
         if (fetched >= 15) break;
-        const u = (r.username ?? '').replace(/^@/, '').toLowerCase();
-        if (!u) continue;
+        const u =
+          (r.username ?? '').replace(/^@/, '').toLowerCase() ||
+          privateRoomKey(r.channelId);
         const key = `${u}/${Number(r.messageId)}`;
         const hit = this.cache.get(key);
         if (hit?.data && Date.now() - hit.at < CACHE_MS) continue;

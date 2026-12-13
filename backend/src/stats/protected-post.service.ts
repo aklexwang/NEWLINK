@@ -16,6 +16,11 @@ const HIT_MS = 6 * 60 * 60 * 1000;
 const MISS_MS = 5 * 60 * 1000;
 const MAX_FILES = 400;
 
+/** 아이디 없는 비공개 방의 목록 이름 (채널 UUID 에서) */
+export function privateRoomKey(channelId: string): string {
+  return `c${channelId.replace(/-/g, '').toLowerCase().slice(0, 24)}`;
+}
+
 export function protectedMediaName(
   username: string,
   messageId: number,
