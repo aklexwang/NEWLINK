@@ -68,7 +68,6 @@ function TextAdEditor({ ad, onDone, onCancel }: { ad?: AdminTextAd; onDone: () =
       {text.trim() && (
         <div className="overflow-hidden rounded-xl bg-black px-3 py-2.5">
           <div className="flex items-center gap-2">
-            <span className="shrink-0 rounded-md bg-[#8774e0] px-1.5 py-0.5 text-[10px] font-bold text-white">AD</span>
             <span className="relative min-w-0 flex-1 overflow-hidden">
               <span
                 className="nl-marquee inline-block whitespace-nowrap text-[14px] font-semibold text-white"

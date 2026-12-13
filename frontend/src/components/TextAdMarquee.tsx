@@ -41,7 +41,6 @@ export function TextAdMarquee() {
       aria-label={`광고: ${ad.text}`}
       className="flex w-full items-center gap-2 border-b border-nl-line px-4 py-2.5 text-left"
     >
-      <span className="shrink-0 rounded-md bg-[var(--nl-day)] px-1.5 py-0.5 text-[10px] font-bold text-white">AD</span>
       <span className="relative min-w-0 flex-1 overflow-hidden">
         <span
           className="nl-marquee inline-block whitespace-nowrap text-[14px] font-semibold text-nl-text"
