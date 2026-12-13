@@ -120,44 +120,11 @@ export function RankingPage() {
   const rankAds = useRankAds(listCategory, type);
   const rows = useMemo(() => mergeRankAds(channels, rankAds), [channels, rankAds]);
 
-  const selectedLabel = useMemo(
-    () => categories.find((item) => item.id === category)?.name ?? '전체',
-    [categories, category],
-  );
-
-  const sortLabel = SORT_CHIPS.find((c) => c.id === sort)?.label ?? '종합';
-
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
       {/* 맨 위 "랭킹" 제목 → 그 아래 홈 배너 광고 */}
       <h1 className="bg-tg-bg px-4 pt-4 text-center text-[22px] font-bold tracking-tight text-tg-text">랭킹</h1>
       <HomeBanner className="px-4 pt-3 pb-1" />
-      <header className="bg-tg-bg px-4 pb-2 pt-1">
-
-        <div className="mt-3 flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
-          {(
-            [
-              { id: '', label: '전체' },
-              { id: 'channel', label: '채널' },
-              { id: 'group', label: '그룹' },
-            ] as const
-          ).map((item) => {
-            const active = (type ?? '') === item.id;
-            return (
-              <button
-                key={item.id || 'all'}
-                type="button"
-                onClick={() => patchParams({ type: item.id })}
-                className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
-                  active ? 'bg-nl-card text-tg-text shadow-sm ring-1 ring-nl-line dark:bg-nl-elev dark:ring-white/10' : 'text-tg-hint'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-      </header>
 
       {categoriesLoading ? (
         <div className="border-b border-nl-line bg-tg-bg px-4 py-3">
@@ -189,56 +156,34 @@ export function RankingPage() {
         }}
       />
 
-      <div className="scrollbar-none flex gap-1.5 overflow-x-auto px-4 py-2">
-        {SORT_CHIPS.map((chip) => {
-          const active = sort === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => patchParams({ sort: chip.id })}
-              className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold ${
-                active ? 'bg-nl-accent/15 text-nl-accent ring-1 ring-nl-accent/30' : 'bg-tg-secondary text-tg-hint'
-              }`}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5 px-4 pb-2.5">
-        {(
-          [
-            ['hideLowData', '데이터 부족 숨기기', hideLowData],
-            ['verifiedOnly', '인증 채널만', verifiedOnly],
-            ['includeForeign', '외국어 채널 포함', includeForeign],
-          ] as const
-        ).map(([key, label, on]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={on}
-            onClick={() => patchParams({ [key]: !on })}
-            className={`flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors ${
-              on ? 'bg-[#2aabee] text-white' : 'bg-tg-secondary text-tg-hint ring-1 ring-nl-line'
-            }`}
-          >
-            {on && (
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-            )}
-            {label}
-          </button>
-        ))}
+      {/* 전체·채널·그룹: 카테고리 줄 아래 */}
+      <div className="bg-tg-bg px-4 pb-2">
+        <div className="flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+          {(
+            [
+              { id: '', label: '전체' },
+              { id: 'channel', label: '채널' },
+              { id: 'group', label: '그룹' },
+            ] as const
+          ).map((item) => {
+            const active = (type ?? '') === item.id;
+            return (
+              <button
+                key={item.id || 'all'}
+                type="button"
+                onClick={() => patchParams({ type: item.id })}
+                className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
+                  active ? 'bg-nl-card text-tg-text shadow-sm ring-1 ring-nl-line dark:bg-nl-elev dark:ring-white/10' : 'text-tg-hint'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 bg-tg-bg">
-        <div className="sticky top-[var(--nl-safe-top)] z-10 border-b border-black/[0.06] bg-tg-bg/95 px-4 py-2 backdrop-blur-md">
-          <p className="text-sm font-semibold text-tg-text">{selectedLabel} 랭킹</p>
-          <p className="text-[11px] text-tg-hint">{sortLabel} 기준 · 14일 추이</p>
-        </div>
 
         {isLoading ? (
           <div className="flex flex-col items-center gap-3 px-4 py-8">
