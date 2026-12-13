@@ -162,7 +162,7 @@ export function SubmitPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6">
-      <header className="px-4 pt-4 pb-1">
+      <header className="px-4 pt-4 pb-1 text-center">
         <h1 className="text-[22px] font-black text-nl-text">제보하기</h1>
         <p className="mt-1 text-[13px] text-nl-muted">
           {policyLoaded && rewardsEnabled
