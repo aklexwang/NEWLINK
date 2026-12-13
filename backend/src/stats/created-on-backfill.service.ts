@@ -104,6 +104,7 @@ export class CreatedOnBackfillService {
       lastResult: this.lastResult,
       lastCandidates: this.lastCandidates,
       lastError: this.lastError,
+      failReasons: this.mtproto.fillErrors,
     };
   }
 }

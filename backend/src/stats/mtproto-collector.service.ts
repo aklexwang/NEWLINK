@@ -820,9 +820,14 @@ export class MtprotoCollectorService implements OnModuleInit {
       return 'ok';
     } catch (error) {
       if (isMtprotoAuthFatal(error)) await this.stopForAuth(error);
+      const code = mtprotoErrorCode(error);
+      this.fillErrors[code] = (this.fillErrors[code] ?? 0) + 1;
       return 'failed';
     }
   }
+
+  /** 개설일 채우기 실패 이유별 수 (진단용) */
+  readonly fillErrors: Record<string, number> = {};
 
   /** 줄(한 번에 하나)을 거쳐 실행 — 동시에 들어와도 계정 고정·한도가 섞이지 않게 */
   collectInviteAndSave(
