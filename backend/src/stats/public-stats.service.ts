@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, In, MoreThanOrEqual, Repository } from 'typeorm';
+import { lastBumpAt } from './feed-bump.logic';
 import { Channel, ChannelStatus, LinkType } from '../channels/channel.entity';
 import { isVisibleOnPublicLists } from '../channels/channel-language.logic';
 import { shouldHideIllegalSuspicion } from '../channels/illegal-content.logic';
@@ -779,7 +780,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
     }
 
     const data = {
-      items: slice.map(({ channel, lastPostAt, activityKind }) => ({
+      items: slice.map(({ channel, lastPostAt, activityKind, bumped }) => ({
         id: channel.id,
         title: channel.title,
         username:
@@ -799,6 +800,8 @@ export class PublicStatsService implements OnApplicationBootstrap {
           : null,
         lastPostAt: (lastPostAt as Date).toISOString(),
         activityKind,
+        // 다시 올린 글이면 시간은 lastPostAt(방금)으로 보여 준다
+        bumped: Boolean(bumped),
         // 채널의 최근 글 하나 (앞부분 200자만 저장돼 있음, 그룹은 글을 저장하지 않음)
         latestPost: latestPosts.get(channel.id) ?? null,
       })),
@@ -857,9 +860,21 @@ export class PublicStatsService implements OnApplicationBootstrap {
             activityKind: 'members',
           };
         }
+        const real = lastMap.get(channel.id) ?? null;
+        // 고른 방 다시 올리기: 정한 분마다 최신 글을 맨 위로 (시간은 "방금")
+        if (pickMode && real && channel.feedBumpMinutes) {
+          const bump = lastBumpAt(channel.id, channel.feedBumpMinutes);
+          if (bump.getTime() > real.getTime())
+            return {
+              channel,
+              lastPostAt: bump,
+              activityKind: 'post',
+              bumped: true,
+            };
+        }
         return {
           channel,
-          lastPostAt: lastMap.get(channel.id) ?? null,
+          lastPostAt: real,
           activityKind: 'post',
         };
       })
@@ -955,13 +970,13 @@ export class PublicStatsService implements OnApplicationBootstrap {
     const limit = Math.min(Math.max(opts.limit ?? 60, 1), 200);
     // 무거운 부분(전체 방 + 방별 최근 글 시각)은 2분 동안 다시 쓰고, 고른 표시만 새로 읽는다
     const base = await this.adminFeedBase();
-    const pickedIds = new Set(
-      (
-        await this.channelRepository.find({
-          select: ['id'],
-          where: { feedPicked: true },
-        })
-      ).map((c) => c.id),
+    const pickedRowsNow = await this.channelRepository.find({
+      select: ['id', 'feedBumpMinutes'],
+      where: { feedPicked: true },
+    });
+    const pickedIds = new Set(pickedRowsNow.map((c) => c.id));
+    const bumpById = new Map(
+      pickedRowsNow.map((c) => [c.id, c.feedBumpMinutes ?? null]),
     );
     let channels = base.channels.map((c) => ({
       ...c,
@@ -1009,6 +1024,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
         category: c.category,
         memberCount: c.memberCount,
         feedPicked: c.feedPicked,
+        feedBumpMinutes: bumpById.get(c.id) ?? null,
         linkType: c.linkType,
         latestPost: posts.get(c.id) ?? null,
       })),
@@ -1080,11 +1096,25 @@ export class PublicStatsService implements OnApplicationBootstrap {
     return data;
   }
 
+  /** 고른 방 다시 올리기 (분, null 이면 끔) */
+  async setFeedBump(id: string, minutes: number | null) {
+    const result = await this.channelRepository.update(
+      { id },
+      { feedBumpMinutes: minutes },
+    );
+    if (!result.affected) throw new NotFoundException('방을 찾지 못했어요.');
+    this.clearFeedCache();
+    this.adminFeedBaseCache = null;
+    return { id, feedBumpMinutes: minutes };
+  }
+
   /** 홈 피드에 넣기/빼기 */
   async setFeedPicked(id: string, picked: boolean) {
     const result = await this.channelRepository.update(
       { id },
-      { feedPicked: picked },
+      picked
+        ? { feedPicked: true }
+        : { feedPicked: false, feedBumpMinutes: null },
     );
     if (!result.affected) throw new NotFoundException('방을 찾지 못했어요.');
     this.clearFeedCache();
@@ -1838,6 +1868,7 @@ type FeedRow = {
   channel: Channel;
   lastPostAt: Date | null;
   activityKind: 'post' | 'members';
+  bumped?: boolean;
 };
 
 function parseFeedCursor(

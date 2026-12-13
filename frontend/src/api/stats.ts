@@ -119,6 +119,8 @@ export interface HomeFeedItem {
   memberDelta7d?: number | null;
   grade: 'S' | 'A' | 'B' | 'C' | 'D' | null;
   score: number | null;
+  /** 관리자가 정한 분마다 다시 올린 글이면 true (시간은 lastPostAt = 방금) */
+  bumped?: boolean;
   /** 방 개설일 */
   createdOn?: string | null;
   lastPostAt: string;

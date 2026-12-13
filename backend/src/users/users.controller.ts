@@ -27,11 +27,13 @@ export class UsersController {
   @Get('me/photo')
   async myPhoto(@TelegramUserParam() user: TelegramUser, @Res() res: Response) {
     const photo = await this.photos.get(user.id);
-    res.setHeader('Cache-Control', 'private, max-age=3600');
     if (!photo) {
+      // "사진 없음"은 기억시키지 않는다 (예전엔 1시간 기억돼서 사진을 공개로 바꿔도 안 나왔음, 12/14)
+      res.setHeader('Cache-Control', 'no-store');
       res.status(204).end();
       return;
     }
+    res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('Content-Type', photo.mime);
     res.send(photo.data);
   }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getAdminFeedRooms, setAdminFeedPicked, type AdminFeedRoom } from '../../api/admin';
+import { getAdminFeedRooms, setAdminFeedBump, setAdminFeedPicked, type AdminFeedRoom } from '../../api/admin';
 import type { CategoryItem } from '../../types/categoryItem';
 import { adminApiErrorMessage } from '../../utils/adminApiError';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
@@ -295,6 +295,15 @@ export function FeedPickSection({ categories }: { categories: CategoryItem[] }) 
                     : '최근 30일 글 없음'}
                 </p>
               </div>
+              {room.feedPicked && (
+                <BumpControl
+                  room={room}
+                  onSaved={(minutes) =>
+                    setRooms((list) => list.map((r) => (r.id === room.id ? { ...r, feedBumpMinutes: minutes } : r)))
+                  }
+                  onError={(m) => setMessage(m)}
+                />
+              )}
               <button
                 type="button"
                 disabled={busy === room.id}
@@ -310,5 +319,74 @@ export function FeedPickSection({ categories }: { categories: CategoryItem[] }) 
         )}
       </div>
     </section>
+  );
+}
+
+/** 고른 방 다시 올리기: ☑ + 분. 체크하면 새 글이 없어도 정한 분마다 최신 글이 홈 피드 맨 위로 ("방금") */
+function BumpControl({
+  room,
+  onSaved,
+  onError,
+}: {
+  room: AdminFeedRoom;
+  onSaved: (minutes: number | null) => void;
+  onError: (message: string) => void;
+}) {
+  const current = room.feedBumpMinutes ?? null;
+  const [on, setOn] = useState(current != null);
+  const [minutes, setMinutes] = useState(String(current ?? 10));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const save = async (nextOn: boolean, value: string) => {
+    const n = Math.round(Number(value));
+    if (nextOn && (!Number.isFinite(n) || n < 1)) {
+      onError('다시 올리기 시간은 1분 이상으로 적어 주세요.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await setAdminFeedBump(room.id, nextOn ? n : null);
+      onSaved(result);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1500);
+    } catch (error) {
+      onError(adminApiErrorMessage(error, '다시 올리기를 저장하지 못했습니다.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-muted px-2.5 text-sm" title="체크하면 새 글이 없어도 정한 분마다 이 방 최신 글이 홈 피드 맨 위로 다시 올라와요">
+      <input
+        type="checkbox"
+        checked={on}
+        disabled={saving}
+        onChange={(e) => {
+          setOn(e.target.checked);
+          void save(e.target.checked, minutes);
+        }}
+        className="h-4 w-4 accent-[var(--primary)]"
+        aria-label="다시 올리기"
+      />
+      <input
+        type="number"
+        min={1}
+        max={1440}
+        value={minutes}
+        disabled={saving}
+        onChange={(e) => setMinutes(e.target.value)}
+        onBlur={() => {
+          if (on && Number(minutes) !== current) void save(true, minutes);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && on) void save(true, minutes);
+        }}
+        className="h-7 w-14 rounded-lg bg-background px-1.5 text-center text-sm ring-1 ring-border outline-none"
+        aria-label="다시 올리기 분"
+      />
+      <span className="text-subtle">분{saved ? ' ✓' : ''}</span>
+    </div>
   );
 }

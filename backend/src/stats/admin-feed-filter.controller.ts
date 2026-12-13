@@ -13,6 +13,7 @@ import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { FeedFilterService } from './feed-filter.service';
 import type { FeedFilterSettings } from './feed-filter.logic';
 import { PublicStatsService } from './public-stats.service';
+import { normalizeBumpMinutes } from './feed-bump.logic';
 import { LinkPreviewService } from './link-preview.service';
 import { PostPreviewService } from './post-preview.service';
 import { ProtectedPostService } from './protected-post.service';
@@ -114,5 +115,17 @@ export class AdminFeedFilterController {
     @Body() body: { picked?: unknown },
   ) {
     return this.publicStats.setFeedPicked(id, body?.picked === true);
+  }
+
+  /** 고른 방 다시 올리기: minutes (0·빈 값이면 끔) */
+  @Put('rooms/:id/bump')
+  setBump(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { minutes?: unknown },
+  ) {
+    return this.publicStats.setFeedBump(
+      id,
+      normalizeBumpMinutes(body?.minutes),
+    );
   }
 }

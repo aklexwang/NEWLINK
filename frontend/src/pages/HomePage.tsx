@@ -850,7 +850,7 @@ function ThreadItem({
           </span>
           <PublicPrivateBadge link={item.link} />
           <span className="shrink-0 text-[13px] text-nl-muted">
-            {formatRelativeKo(post?.postedAt ?? item.lastPostAt)}
+            {item.bumped ? "방금" : formatRelativeKo(post?.postedAt ?? item.lastPostAt)}
           </span>
         </button>
         <p className="truncate text-[12px] text-nl-muted">

@@ -159,6 +159,10 @@ export class Channel {
   @Column({ name: 'feed_picked', type: 'boolean', default: false })
   feedPicked: boolean;
 
+  /** 홈 피드 다시 올리기: N분마다 이 방 최신 글을 맨 위로 (null 이면 끔, 12/14) */
+  @Column({ name: 'feed_bump_minutes', type: 'integer', nullable: true })
+  feedBumpMinutes: number | null;
+
   /** 그룹: 최근 7일 대화(최근 50개 안)에 글을 쓴 사람 수. 누구인지는 저장하지 않는다 */
   @Column({ name: 'group_active_senders', type: 'integer', nullable: true })
   groupActiveSenders: number | null;

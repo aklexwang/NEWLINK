@@ -13,7 +13,8 @@ let myPhotoLoading: Promise<string | null> | null = null;
 function loadMyPhoto(): Promise<string | null> {
   if (myPhotoUrl !== undefined) return Promise.resolve(myPhotoUrl);
   myPhotoLoading ??= apiClient
-    .get<Blob>('/users/me/photo', { responseType: 'blob' })
+    // 앱(웹뷰)이 예전 "사진 없음" 응답을 기억해 두지 않게 매번 새 주소로 묻는다
+    .get<Blob>('/users/me/photo', { responseType: 'blob', params: { t: Date.now() } })
     .then((r) => (r.status === 200 && r.data.size > 0 ? URL.createObjectURL(r.data) : null))
     .catch(() => null)
     .then((url) => {

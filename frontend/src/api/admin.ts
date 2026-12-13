@@ -1471,6 +1471,8 @@ export interface AdminFeedRoom {
   category: string;
   memberCount: number | null;
   feedPicked: boolean;
+  /** 다시 올리기 분 (null 이면 끔) */
+  feedBumpMinutes?: number | null;
   linkType?: 'channel' | 'group';
   latestPost: { text: string | null; mediaType: string; postedAt: string } | null;
 }
@@ -1492,6 +1494,16 @@ export async function getAdminFeedRooms(params: {
     },
   });
   return data;
+}
+
+/** 고른 방 다시 올리기: N분마다 최신 글을 홈 피드 맨 위로 (null 이면 끔) */
+export async function setAdminFeedBump(id: string, minutes: number | null): Promise<number | null> {
+  const { data } = await apiClient.put(
+    `/admin/feed-filter/rooms/${id}/bump`,
+    { minutes: minutes ?? 0 },
+    { headers: getAdminAuthHeaders() },
+  );
+  return (data as { feedBumpMinutes: number | null }).feedBumpMinutes;
 }
 
 export async function setAdminFeedPicked(id: string, picked: boolean): Promise<void> {
