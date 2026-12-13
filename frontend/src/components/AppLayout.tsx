@@ -1,5 +1,5 @@
 import { NoticeButton, NoticePanel } from './NoticePanel';
-import { MyAvatarButton } from './MyAvatarButton';
+import { FeedGearButton } from './FeedGearButton';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import WebApp from '@twa-dev/sdk';
@@ -151,8 +151,9 @@ function TelegramBarContent() {
       </button>
       {/* 폰마다 텔레그램 버튼 폭이 달라서: 버튼은 줄바꿈·찌그러짐 없이 작게, 모자라면 로고가 먼저 줄어든다 */}
       <div className="ml-2 flex shrink-0 items-center gap-1.5">
+        {/* 피드 설정 톱니(홈에서만) · 공지 종 (MY 는 아래 메뉴 "내정보") */}
+        <FeedGearButton />
         <NoticeButton />
-        <MyAvatarButton />
       </div>
     </div>
   );

@@ -4,17 +4,22 @@ import { getRewardPolicy } from '../api/rewards';
 import { useAuth } from '../providers/AuthProvider';
 import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import { openLoginPrompt } from '../utils/loginPrompt';
+import { MyAvatar } from './MyAvatarButton';
 
-/** 아래 메뉴 한 칸: 스레드처럼 아이콘만. 고른 칸은 보라색 + 채운 아이콘 */
+/** 아래 메뉴 한 칸: 아이콘 + 아래 글자. 고른 칸은 보라색 + 채운 아이콘 */
 const itemClass = (active: boolean) =>
-  `flex flex-1 items-center justify-center ${active ? 'text-[var(--nl-day)]' : 'text-nl-muted'}`;
+  `flex flex-1 flex-col items-center justify-center gap-0.5 ${active ? 'text-[var(--nl-day)]' : 'text-nl-muted'}`;
+
+function NavLabel({ children, active }: { children: string; active: boolean }) {
+  return <span className={`text-[10.5px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>{children}</span>;
+}
 
 type NavIconName = 'home' | 'categories' | 'favorites' | 'submit';
 
 function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
   const common = {
     viewBox: '0 0 24 24',
-    className: 'h-[26px] w-[26px]',
+    className: 'h-[24px] w-[24px]',
     stroke: 'currentColor',
     strokeWidth: 1.8,
     strokeLinecap: 'round' as const,
@@ -77,6 +82,7 @@ export function BottomNav() {
   const isSubmitActive = location.pathname === '/submit';
   const isFavoritesActive = location.pathname === '/favorites';
   const isCategoriesActive = location.pathname.startsWith('/categories');
+  const isMyActive = location.pathname.startsWith('/my');
 
   const handleSubmitClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -116,7 +122,7 @@ export function BottomNav() {
 
   return (
     <nav data-bottom-nav className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg border-t border-nl-line bg-nl-bg/95 backdrop-blur-md pb-[var(--nl-sab)]">
-      <div className="flex h-[56px] items-stretch">
+      <div className="flex h-[60px] items-stretch">
         <NavLink
           to="/"
           end
@@ -130,6 +136,7 @@ export function BottomNav() {
           }}
         >
           <NavIcon name="home" active={isHomeActive} />
+          <NavLabel active={isHomeActive}>홈</NavLabel>
         </NavLink>
         <NavLink
           to="/categories"
@@ -137,6 +144,7 @@ export function BottomNav() {
           className={() => itemClass(isCategoriesActive)}
         >
           <NavIcon name="categories" active={isCategoriesActive} />
+          <NavLabel active={isCategoriesActive}>카테고리</NavLabel>
         </NavLink>
         <a
           href="/favorites"
@@ -145,6 +153,7 @@ export function BottomNav() {
           className={itemClass(isFavoritesActive)}
         >
           <NavIcon name="favorites" active={isFavoritesActive} />
+          <NavLabel active={isFavoritesActive}>즐겨찾기</NavLabel>
         </a>
         <a
           href="/submit"
@@ -153,7 +162,14 @@ export function BottomNav() {
           className={itemClass(isSubmitActive)}
         >
           <NavIcon name="submit" active={isSubmitActive} />
+          <NavLabel active={isSubmitActive}>제보하기</NavLabel>
         </a>
+        <NavLink to="/my" aria-label="내정보" className={() => itemClass(isMyActive)}>
+          <span className="flex h-[24px] items-center">
+            <MyAvatar px={isMyActive ? 24 : 23} active={isMyActive} />
+          </span>
+          <NavLabel active={isMyActive}>내정보</NavLabel>
+        </NavLink>
       </div>
     </nav>
   );

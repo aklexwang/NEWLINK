@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '../api/client';
-import { useNavigate } from 'react-router-dom';
 import { useTelegram } from '../hooks/useTelegram';
 import { useAuth } from '../providers/AuthProvider';
 
@@ -24,8 +23,8 @@ function loadMyPhoto(): Promise<string | null> {
   return myPhotoLoading;
 }
 
-export function MyAvatarButton({ className = '' }: { className?: string }) {
-  const navigate = useNavigate();
+/** 내 프로필 동그라미 (사진 → 이름 첫 글자 → 회색 사람). px 은 지름 */
+export function MyAvatar({ px = 32, active = true }: { px?: number; active?: boolean }) {
   const { status, user } = useAuth();
   const { user: tgUser } = useTelegram();
   const isLoggedIn = status === 'authenticated' && Boolean(user);
@@ -47,24 +46,39 @@ export function MyAvatarButton({ className = '' }: { className?: string }) {
   const initial = (user?.firstName || user?.username || '').trim().slice(0, 1);
 
   return (
-    <button
-      type="button"
-      onClick={() => navigate('/my')}
-      aria-label={isLoggedIn ? 'MY' : '시작'}
-      className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full ring-2 ring-[var(--nl-day)] ${
-        isLoggedIn ? 'bg-[var(--nl-day)]' : 'bg-[#2a2a33]'
-      } ${className}`}
+    <span
+      style={{ width: px, height: px }}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${
+        active ? 'ring-2 ring-[var(--nl-day)]' : 'ring-1 ring-nl-line'
+      } ${isLoggedIn ? 'bg-[var(--nl-day)]' : 'bg-[#2a2a33]'}`}
     >
       {photo && !failed ? (
-        <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => (usingTg ? setTgFailed(true) : setFailed(true))} className="h-full w-full object-cover" />
+        <img
+          src={photo}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={() => (usingTg ? setTgFailed(true) : setFailed(true))}
+          className="h-full w-full object-cover"
+        />
       ) : isLoggedIn && initial ? (
-        <span className="text-[13px] font-bold text-white">{initial}</span>
+        <span className="font-bold text-white" style={{ fontSize: Math.round(px * 0.42) }}>
+          {initial}
+        </span>
       ) : (
-        <svg viewBox="0 0 24 24" className="h-[19px] w-[19px] text-[#9a9aa8]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          style={{ width: Math.round(px * 0.6), height: Math.round(px * 0.6) }}
+          className="text-[#9a9aa8]"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden
+        >
           <circle cx="12" cy="8" r="4" />
           <path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5" />
         </svg>
       )}
-    </button>
+    </span>
   );
 }

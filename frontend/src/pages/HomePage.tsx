@@ -14,7 +14,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
 import { countPosts } from "../api/postSearch";
-import { Settings } from "lucide-react";
 import { feedGroupLabel } from "../utils/feedGroups";
 import { FeedFilterSheet } from "../components/FeedFilterSheet";
 import { getFeedPrefs, saveFeedPrefs, type FeedPrefs } from "../api/stats";
@@ -27,7 +26,8 @@ import {
 import { ChannelList } from "../components/ChannelList";
 import { PublicPrivateBadge } from "../components/PublicPrivateBadge";
 import { NewLinkLogo } from "../components/NewLinkLogo";
-import { MyAvatarButton } from "../components/MyAvatarButton";
+import { FeedGearButton } from "../components/FeedGearButton";
+import { onOpenFeedFilter, setFeedGear } from "../utils/feedGear";
 import { NoticeButton } from "../components/NoticePanel";
 import {
   OwnPostPreview,
@@ -265,6 +265,17 @@ export function HomePage() {
     }
     setFilterOpen(true);
   };
+
+  // 위쪽 줄 톱니(피드 설정)에 지금 상태를 알리고, 톱니를 누르면 필터를 연다
+  useEffect(() => {
+    setFeedGear({ visible: true, on: filterOn, label: filterLabel });
+  }, [filterOn, filterLabel]);
+  useEffect(() => () => setFeedGear({ visible: false, on: false, label: "" }), []);
+  const openFeedFilterRef = useRef(openFeedFilter);
+  useEffect(() => {
+    openFeedFilterRef.current = openFeedFilter;
+  });
+  useEffect(() => onOpenFeedFilter(() => openFeedFilterRef.current()), []);
 
   const resetToHome = useCallback(() => {
     setQuery("");
@@ -595,7 +606,8 @@ export function HomePage() {
   const header = (
     <header className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg/95 backdrop-blur-md">
       <div className="nl-hide-fs relative flex h-[52px] items-center justify-center px-2">
-        <MyAvatarButton className="absolute left-3" />
+        {/* 왼쪽: 공지 종 · 오른쪽: 피드 설정 톱니 (MY 는 아래 메뉴 "내정보") */}
+        <NoticeButton className="absolute left-3" />
         <button
           type="button"
           onClick={resetToHome}
@@ -604,7 +616,7 @@ export function HomePage() {
         >
           <NewLinkLogo compact />
         </button>
-        <NoticeButton className="absolute right-3" />
+        <FeedGearButton className="absolute right-3" />
       </div>
     </header>
   );
@@ -753,20 +765,6 @@ export function HomePage() {
                   aria-current="page"
                   className="-mb-px flex flex-1 items-center justify-center gap-1 border-b border-nl-text py-2.5 text-center text-[14px] font-bold text-nl-text"
                 >
-                  <button
-                    type="button"
-                    aria-label={filterOn ? `피드 필터 켜짐: ${filterLabel}` : "피드 필터"}
-                    title={filterOn ? filterLabel : "피드 필터"}
-                    onClick={openFeedFilter}
-                    className={`relative -my-1 flex h-8 w-8 items-center justify-center rounded-full ${
-                      filterOn ? "text-[#ff4d4f]" : "text-[#2AABEE]"
-                    }`}
-                  >
-                    <Settings size={18} strokeWidth={2.2} />
-                    {filterOn && (
-                      <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[#ff4d4f]" />
-                    )}
-                  </button>
                   {tab.label}
                 </span>
               ) : (
