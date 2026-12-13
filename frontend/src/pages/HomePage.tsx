@@ -57,11 +57,7 @@ import { HOME_RESET_EVENT } from "../utils/homeReset";
 import type { Channel } from "../types/channel";
 import { getChannelAvatarSources } from "../utils/channelAvatar";
 import { formatRelativeKo } from "../utils/formatCount";
-import {
-  formatDeltaLine,
-  formatMembers,
-  resolveMemberDelta,
-} from "../utils/memberDisplay";
+import { formatMembers } from "../utils/memberDisplay";
 import { BLOCKED_SEARCH_MESSAGE } from "../utils/searchMessage";
 import { openLoginPrompt } from "../utils/loginPrompt";
 
@@ -792,6 +788,14 @@ const SHOW_HOME_TOP_ROWS = true;
  * 스레드형 피드 한 줄: 왼쪽 동그란 사진 + 세로선, 오른쪽 이름·글·사진·아래 줄.
  * 이름·사진을 누르면 채널 상세, 아래 줄 파란 텔레그램 버튼만 방으로 이동한다.
  */
+/** 개설일: 2026.10 처럼 연·월만 */
+function formatYearMonth(value: string | null | undefined): string {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "-";
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
 function ThreadItem({
   item,
   onOpen,
@@ -805,10 +809,6 @@ function ThreadItem({
 }) {
   const { webApp, isLocalBrowser } = useTelegram();
   const post = item.latestPost ?? null;
-  const deltaLine = formatDeltaLine(
-    "7일",
-    resolveMemberDelta(item.memberDelta7d, item.memberCount, item.growth7d),
-  );
   const linkDead = useIsDeadLink(item.link);
   const openRoom = () => {
     openRoomLink(webApp, isLocalBrowser, item.link);
@@ -928,12 +928,10 @@ function ThreadItem({
               <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
             </svg>
           </button>
-          {post?.views != null && (
-            <span>조회 {post.views.toLocaleString("ko-KR")}</span>
-          )}
+          {/* 조회수 대신 방 개설일, 7일 인원 변화는 빼기로 (12/14) */}
           <span className="min-w-0 truncate">
             {formatMembers(item.memberCount)}
-            {deltaLine ? ` · ${deltaLine}` : ""}
+            {` · 개설일 ${formatYearMonth(item.createdOn)}`}
           </span>
           <span className="flex-1" />
           {/* 텔레그램 게시글 상자에는 오른쪽 위 로고가 이미 있어서, 아래 버튼은 상자가 없을 때만 */}

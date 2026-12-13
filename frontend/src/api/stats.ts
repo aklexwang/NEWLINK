@@ -119,6 +119,8 @@ export interface HomeFeedItem {
   memberDelta7d?: number | null;
   grade: 'S' | 'A' | 'B' | 'C' | 'D' | null;
   score: number | null;
+  /** 방 개설일 */
+  createdOn?: string | null;
   lastPostAt: string;
   activityKind?: 'post' | 'members';
   /** 채널의 최근 글 하나 (앞부분 200자) */

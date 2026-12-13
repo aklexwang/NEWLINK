@@ -793,6 +793,10 @@ export class PublicStatsService implements OnApplicationBootstrap {
         memberDelta7d: channel.memberDelta7d ?? null,
         grade: channel.grade,
         score: channel.score,
+        // 방 개설일 (피드에 조회수 대신, 12/14)
+        createdOn: channel.createdOn
+          ? new Date(channel.createdOn).toISOString()
+          : null,
         lastPostAt: (lastPostAt as Date).toISOString(),
         activityKind,
         // 채널의 최근 글 하나 (앞부분 200자만 저장돼 있음, 그룹은 글을 저장하지 않음)
