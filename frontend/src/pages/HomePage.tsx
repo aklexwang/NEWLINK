@@ -606,8 +606,7 @@ export function HomePage() {
   const header = (
     <header className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg/95 backdrop-blur-md">
       <div className="nl-hide-fs relative flex h-[52px] items-center justify-center px-2">
-        {/* 왼쪽: 공지 종 · 오른쪽: 피드 설정 톱니 (MY 는 아래 메뉴 "내정보") */}
-        <NoticeButton className="absolute left-3" />
+
         <button
           type="button"
           onClick={resetToHome}
@@ -616,7 +615,11 @@ export function HomePage() {
         >
           <NewLinkLogo compact />
         </button>
-        <FeedGearButton className="absolute right-3" />
+        {/* 오른쪽: 피드 설정 톱니 · 공지 종 (폰 전체 화면 위쪽 줄과 같은 순서) */}
+        <div className="absolute right-3 flex items-center gap-1.5">
+          <FeedGearButton />
+          <NoticeButton />
+        </div>
       </div>
     </header>
   );
