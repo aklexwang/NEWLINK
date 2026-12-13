@@ -177,7 +177,7 @@ export function SubmitPage() {
           // 이 화면은 1단계(제보하기)라 1번만 파란색. 2·3번은 MY > 내 제보 내역에서 진행에 맞춰 켜진다
           <li
             key={label}
-            className={`rounded-xl bg-nl-card px-2 py-2.5 ring-1 ${i === 0 ? 'ring-[#229af0]' : 'ring-nl-line'}`}
+            className={`rounded-2xl px-2 py-2.5 ${i === 0 ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
           >
             <span
               className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-black ${
