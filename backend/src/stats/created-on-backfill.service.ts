@@ -92,7 +92,7 @@ export class CreatedOnBackfillService {
     return out;
   }
 
-  /** 공개 방: 공개 웹 첫 글 날짜 → 안 되면 수집 계정(저장된 접근 정보·조회 한도 안에서) */
+  /** 공개 방: 1번 글 날짜(공개 웹) → 안 되면 수집 계정(저장된 접근 정보·조회 한도 안에서) */
   private async fillOne(
     c: Channel,
   ): Promise<'ok' | 'none' | 'skipped' | 'failed'> {
@@ -103,7 +103,7 @@ export class CreatedOnBackfillService {
     ).trim();
     if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u)) {
       const res = await this.fetcher
-        .fetchHtml(`https://t.me/s/${encodeURIComponent(u)}?after=0`)
+        .fetchHtml(`https://t.me/${encodeURIComponent(u)}/1?embed=1`)
         .catch(() => null);
       if (res?.html && res.status < 400) {
         const at = firstPostCreatedOn(res.html);
