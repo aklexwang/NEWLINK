@@ -193,6 +193,8 @@ export type PostPreview = {
   text: string;
   images: string[];
   hasVideo: boolean;
+  /** 영상 파일 주소 (있으면 피드에서 소리 없이 자동 재생) */
+  videoUrl?: string | null;
   views: number | null;
   postedAt: string | null;
 };

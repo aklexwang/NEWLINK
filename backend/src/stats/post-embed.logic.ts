@@ -5,6 +5,8 @@ export type PostEmbedPreview = {
   text: string;
   images: string[];
   hasVideo: boolean;
+  /** 영상 파일 주소 (텔레그램이 공개 글에 넣어 준 작은 영상만. 없으면 null) */
+  videoUrl: string | null;
   views: number | null;
   postedAt: string | null;
 };
@@ -75,6 +77,20 @@ export function parsePostEmbedHtml(html: string): PostEmbedPreview | null {
       '.tgme_widget_message_video_player, .tgme_widget_message_video, .tgme_widget_message_roundvideo',
     ).length > 0;
 
-  if (!text && images.length === 0) return null;
-  return { text, images: images.slice(0, 4), hasVideo, views, postedAt };
+  // 첫 번째 영상 파일 (텔레그램 서버 주소만)
+  let videoUrl: string | null = null;
+  msg.find('video[src]').each((_, el) => {
+    const src = $(el).attr('src') ?? '';
+    if (!videoUrl && isTelegramImageUrl(src)) videoUrl = src;
+  });
+
+  if (!text && images.length === 0 && !videoUrl) return null;
+  return {
+    text,
+    images: images.slice(0, 4),
+    hasVideo,
+    videoUrl,
+    views,
+    postedAt,
+  };
 }

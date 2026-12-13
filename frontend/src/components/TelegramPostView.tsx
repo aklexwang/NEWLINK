@@ -102,6 +102,8 @@ export function OwnPostPreview({
 
       {preview === undefined && post.mediaType !== 'text' ? (
         <div className="mt-2.5 h-48 w-full animate-pulse rounded-xl bg-nl-elev" />
+      ) : preview?.videoUrl ? (
+        <AutoPlayVideo src={preview.videoUrl} poster={images[0]} />
       ) : images.length > 0 ? (
         <div
           className={`mt-2.5 grid gap-0.5 overflow-hidden rounded-xl ring-1 ring-nl-line ${
@@ -241,3 +243,45 @@ export function TelegramPostEmbed({
   );
 }
 
+
+/**
+ * 피드 영상: 화면에 절반 이상 보이면 소리 없이 자동 재생(반복), 벗어나면 멈춘다.
+ * 영상을 못 받으면(주소 만료 등) 첫 장면 사진만 보여 준다.
+ */
+function AutoPlayVideo({ src, poster }: { src: string; poster?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const on = entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.5);
+        if (on) void v.play().catch(() => undefined);
+        else v.pause();
+      },
+      { threshold: [0, 0.5, 1] },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [src]);
+  if (failed) {
+    return poster ? (
+      <img src={poster} alt="" referrerPolicy="no-referrer" className="mt-2.5 block max-h-[420px] w-full rounded-xl object-cover ring-1 ring-nl-line" />
+    ) : null;
+  }
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={poster}
+      muted
+      loop
+      playsInline
+      autoPlay
+      preload="metadata"
+      onError={() => setFailed(true)}
+      className="pointer-events-none mt-2.5 block max-h-[420px] w-full rounded-xl bg-black object-contain ring-1 ring-nl-line"
+    />
+  );
+}
