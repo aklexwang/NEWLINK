@@ -53,7 +53,7 @@ export function RankingCategoryPicker({
   return (
     <div className="relative z-30 bg-tg-bg px-4 py-3">
       {/* 지금 보는 카테고리 한 줄 + 오른쪽 [카테고리 바꾸기]로 목록 열기 */}
-      {/* 테두리는 요일마다 무지개 색 (월 빨강 … 일 보라) */}
+      {/* 테두리: 보라색 #8774E0 */}
       <div
         className="day-ring rounded-2xl p-[2px]"
         style={{ '--day-a': day.main, '--day-b': day.light } as React.CSSProperties}
@@ -95,7 +95,7 @@ export function RankingCategoryPicker({
             className="fixed inset-0 z-40 bg-black/25"
             onClick={close}
           />
-          <div className="absolute inset-x-4 top-[calc(100%+4px)] z-50 flex max-h-[min(70dvh,520px)] flex-col overflow-hidden rounded-2xl bg-nl-bg shadow-2xl animate-[dropdown-down_0.2s_ease-out]">
+          <div className="absolute inset-x-3 top-[calc(100%-6px)] z-50 flex max-h-[min(70dvh,520px)] flex-col overflow-hidden rounded-2xl bg-nl-bg shadow-2xl animate-[dropdown-down_0.2s_ease-out]">
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 py-3">
               {filtered.length === 0 ? (
