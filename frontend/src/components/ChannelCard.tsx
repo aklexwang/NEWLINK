@@ -201,7 +201,7 @@ export function ChannelCard({
           <b className="text-tg-text">{formatYearMonth(channel.createdOn)}</b>
         </span>
         <span>
-          <span className="text-nl-muted">최근 7일 게시글</span>{' '}
+          <span className="text-nl-muted">최근 게시글</span>{' '}
           <b className="text-tg-text">
             {isPrivate || (summary?.posts7d ?? channel.posts7d) == null
               ? '-'
