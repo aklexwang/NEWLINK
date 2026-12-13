@@ -822,26 +822,24 @@ function ThreadItem({
   // 모든 기기에서 서버가 읽은 글·사진(없으면 저장된 글)을 우리가 직접 그린다
   void ios;
   const postUrl: string | null = null;
-  const ownPreview = Boolean(post && item.username && !isGroupItem);
+  // 비공개 방도 서버가 허용 목록이면 회원 계정으로 읽어 준다 (아니면 저장된 글로)
+  const ownPreview = Boolean(post && !isGroupItem);
   const mediaLabel = post ? MEDIA_LABEL[post.mediaType] : undefined;
 
   return (
-    <article className="flex gap-3 px-4 pt-3.5">
-      <div className="flex shrink-0 flex-col items-center">
+    <article className="px-4 pt-3.5">
+      <div className="border-b border-nl-line pb-3.5">
+      {/* 로고 + 방 이름 줄. 글 내용은 그 아래 왼쪽 끝부터 넓게 */}
+      <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onOpen}
           aria-label={`${item.title} 채널 정보`}
-          className="rounded-full"
+          className="shrink-0 rounded-full"
         >
           <Avatar channel={item} size="thread" />
         </button>
-        <span
-          aria-hidden
-          className="mt-2 w-0.5 flex-1 rounded-full bg-nl-line"
-        />
-      </div>
-      <div className="min-w-0 flex-1 border-b border-nl-line pb-3.5">
+        <div className="min-w-0 flex-1">
         <button
           type="button"
           onClick={onOpen}
@@ -859,6 +857,8 @@ function ThreadItem({
           {item.username ? `@${item.username} · ` : ""}
           {item.category}
         </p>
+        </div>
+      </div>
 
         {postUrl ? (
           <div className="mt-2">
