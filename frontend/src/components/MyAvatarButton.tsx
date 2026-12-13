@@ -17,7 +17,9 @@ function loadMyPhoto(): Promise<string | null> {
     .then((r) => (r.status === 200 && r.data.size > 0 ? URL.createObjectURL(r.data) : null))
     .catch(() => null)
     .then((url) => {
-      myPhotoUrl = url;
+      // 못 받았으면(일시 오류·사진 비공개) 기억하지 않고 다음에 다시 물어본다
+      myPhotoUrl = url ?? undefined;
+      myPhotoLoading = null;
       return url;
     });
   return myPhotoLoading;
@@ -35,9 +37,20 @@ export function MyAvatar({ px = 32, active = true }: { px?: number; active?: boo
   useEffect(() => {
     if (!isLoggedIn || (tgPhoto && !tgFailed)) return;
     let alive = true;
-    void loadMyPhoto().then((url) => alive && setBotPhoto(url));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // 없으면 20초·1분 뒤 다시 (서버가 막 켜졌거나 텔레그램이 잠깐 늦을 때)
+    const RETRY = [20_000, 60_000];
+    const run = (n: number) => {
+      void loadMyPhoto().then((url) => {
+        if (!alive) return;
+        if (url) setBotPhoto(url);
+        else if (n < RETRY.length) timer = setTimeout(() => run(n + 1), RETRY[n]);
+      });
+    };
+    run(0);
     return () => {
       alive = false;
+      if (timer) clearTimeout(timer);
     };
   }, [isLoggedIn, tgPhoto, tgFailed]);
   const usingTg = Boolean(tgPhoto && !tgFailed);

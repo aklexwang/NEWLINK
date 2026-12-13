@@ -52,21 +52,27 @@ export class UserPhotoService {
   async diagnose(telegramId: number) {
     const token = this.token();
     if (!token) return { ok: false, reason: 'no_token' };
-    const res = await fetch(
-      `https://api.telegram.org/bot${token}/getUserProfilePhotos?user_id=${telegramId}&limit=1`,
-      { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) },
-    );
-    const body = (await res.json()) as {
-      ok: boolean;
-      description?: string;
-      result?: { total_count: number };
-    };
     const cached = this.cache.get(String(telegramId));
+    const trace: string[] = [];
+    let photo: Photo | null = null;
+    try {
+      photo = await this.fetchPhoto(String(telegramId), trace);
+    } catch (error) {
+      trace.push(
+        `error: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    // 진단하면서 새로 받은 결과로 바로 바꿔 둔다
+    if (photo)
+      this.cache.set(String(telegramId), {
+        photo,
+        expiresAt: Date.now() + HIT_MS,
+      });
     return {
-      ok: body.ok,
-      description: body.description ?? null,
-      totalCount: body.result?.total_count ?? null,
-      cached: cached ? Boolean(cached.photo) : null,
+      ok: Boolean(photo),
+      bytes: photo?.data.length ?? 0,
+      cachedBefore: cached ? Boolean(cached.photo) : null,
+      trace,
     };
   }
 
@@ -88,7 +94,10 @@ export class UserPhotoService {
     return body.ok ? (body.result ?? null) : null;
   }
 
-  private async fetchPhoto(userId: string): Promise<Photo | null> {
+  private async fetchPhoto(
+    userId: string,
+    trace: string[] = [],
+  ): Promise<Photo | null> {
     const token = this.token();
     if (!token || !/^\d+$/.test(userId)) return null;
     const photos = await this.call<{
@@ -96,6 +105,9 @@ export class UserPhotoService {
       photos: { file_id: string; width: number }[][];
     }>(token, 'getUserProfilePhotos', `user_id=${userId}&limit=1`);
     const sizes = photos?.photos?.[0];
+    trace.push(
+      `photos total=${photos?.total_count ?? 'null'} sizes=${sizes?.length ?? 0}`,
+    );
     if (!sizes?.length) return null;
     // 동그라미 32px 라서 160px 정도면 충분 (없으면 가장 큰 것)
     const pick =
@@ -107,13 +119,18 @@ export class UserPhotoService {
       'getFile',
       `file_id=${encodeURIComponent(pick.file_id)}`,
     );
+    trace.push(`getFile path=${file?.file_path ? 'yes' : 'no'}`);
     if (!file?.file_path) return null;
     const res = await fetch(
       `https://api.telegram.org/file/bot${token}/${file.file_path}`,
       { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) },
     );
+    trace.push(
+      `download ${res.status} ${res.headers.get('content-type') ?? ''}`,
+    );
     if (!res.ok) return null;
     const data = Buffer.from(await res.arrayBuffer());
+    trace.push(`bytes ${data.length}`);
     if (data.length === 0 || data.length > 1024 * 1024) return null;
     return {
       data,
