@@ -10,6 +10,7 @@ import {
 } from '../utils/isoWeek';
 import { channelDetailPath } from '../utils/channelDetailPath';
 import { ChannelQuickActions } from '../components/ChannelQuickActions';
+import { HomeBanner } from '../components/HomeBanner';
 
 const EVENT_TITLE: Record<string, string> = {
   title_changed: '제목 변경',
@@ -69,7 +70,10 @@ export function WeeklyPage() {
   };
 
   return (
-    <div className="px-4 pb-8 pt-5">
+    <>
+      {/* 홈 배너 광고: 홈 위 탭(주간 변화)에서도 맨 위에 */}
+      <HomeBanner />
+      <div className="px-4 pb-8 pt-5">
       <div className="flex items-center justify-between">
         <h1 className="text-[22px] font-bold text-tg-text">주간 변화</h1>
         <Link to="/ranking" className="text-[13px] font-semibold text-tg-open-text">
@@ -131,6 +135,7 @@ export function WeeklyPage() {
         </div>
       ) : null}
     </div>
+    </>
   );
 }
 

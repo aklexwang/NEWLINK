@@ -5,6 +5,7 @@ import { useRankingInfiniteList } from '../hooks/useRankingInfiniteList';
 import { useRankAds } from '../hooks/useRankAds';
 import { mergeRankAds } from '../utils/mergeRankAds';
 import { RankingCategoryPicker } from '../components/RankingCategoryPicker';
+import { HomeBanner } from '../components/HomeBanner';
 import { RankingChannelCard } from '../components/RankingChannelCard';
 import type { RankingCategoryItem } from '../types/ranking';
 import type { RankingSort } from '../types/stats';
@@ -136,6 +137,8 @@ export function RankingPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
+      {/* 홈 배너 광고: 홈 위 탭(랭킹·급상승·그룹) 어디서든 맨 위에 */}
+      <HomeBanner />
       <header className="bg-tg-bg px-4 pb-2 pt-5">
         <div className="flex items-start justify-between gap-2">
           <div>
