@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AD_INQUIRY_PRODUCTS, submitAdInquiry } from '../api/ads';
-import { openRoomLink, useTelegram } from '../hooks/useTelegram';
 import { useAuth } from '../providers/AuthProvider';
 import { getApiErrorMessage } from '../utils/apiError';
 import { openLoginPrompt } from '../utils/loginPrompt';
 
 const BLUE = '#229af0';
-const DIRECT_LINK = 'https://t.me/Kplay33';
 
 const PRODUCT_DESC: Record<string, string> = {
   '홈 배너': '홈 화면 맨 위 큰 배너',
@@ -20,7 +18,6 @@ const PRODUCT_DESC: Record<string, string> = {
 /** 앱 안 제휴문의 (로그인 회원만) */
 export function AdInquiryPage() {
   const { status, user } = useAuth();
-  const { webApp, isLocalBrowser } = useTelegram();
   const isLoggedIn = status === 'authenticated';
   const [products, setProducts] = useState<string[]>([]);
   const [channelLink, setChannelLink] = useState('');
@@ -67,9 +64,13 @@ export function AdInquiryPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg px-4 pb-8">
-      <header className="pt-4 pb-1">
-        <h1 className="text-[22px] font-black text-nl-text">제휴문의</h1>
-        <p className="mt-1 text-[13px] text-nl-muted">원하는 제휴를 고르고 남겨 주세요. 확인 후 텔레그램으로 연락드려요.</p>
+      <header className="pt-4 pb-1 text-center">
+        <h1 className="text-[22px] font-black text-nl-text">제휴 문의</h1>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-nl-muted">
+          원하는 제휴를 고르고 남겨 주세요.
+          <br />
+          확인 후 텔레그램으로 연락드려요.
+        </p>
       </header>
 
       {!isLoggedIn ? (
@@ -89,10 +90,9 @@ export function AdInquiryPage() {
         )
       ) : done ? (
         <div className="mt-6 rounded-2xl bg-nl-card p-5 text-center ring-1 ring-nl-line">
-          <p className="text-[17px] font-bold text-nl-text">문의를 받았어요</p>
-          <p className="mt-2 text-[13px] text-nl-muted">
-            적어 주신 텔레그램 아이디({contact})로 연락드릴게요.
-          </p>
+          <p className="text-[17px] font-bold text-nl-text">제휴 문의를 보냈어요</p>
+          <p className="mt-2 text-[14px] text-nl-text">관리자 확인 후 해당 아이디로 연락드립니다</p>
+          <p className="mt-1 text-[13px] text-nl-muted">{contact}</p>
           <Link to="/" className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
             홈으로
           </Link>
@@ -162,13 +162,6 @@ export function AdInquiryPage() {
             className="nl-glow-btn h-14 rounded-2xl text-[16px] font-bold text-white disabled:opacity-60"
           >
             {sending ? '보내는 중…' : '제휴문의 보내기'}
-          </button>
-          <button
-            type="button"
-            onClick={() => openRoomLink(webApp, isLocalBrowser, DIRECT_LINK)}
-            className="-mt-2 text-center text-[13px] text-nl-muted underline underline-offset-2"
-          >
-            텔레그램으로 바로 문의하기
           </button>
         </div>
       )}
