@@ -77,7 +77,7 @@ export function NoticeButton({ className = "" }: { className?: string }) {
           window.dispatchEvent(new Event(OPEN_EVENT));
         }}
         aria-label="공지"
-        className="relative flex h-8 w-8 shrink-0 items-center justify-center text-[#e8e8ef] active:scale-95"
+        className="relative flex h-8 w-8 shrink-0 items-center justify-center text-[var(--nl-day)] active:scale-95"
       >
         <svg viewBox="0 0 24 24" className="h-[24px] w-[24px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
