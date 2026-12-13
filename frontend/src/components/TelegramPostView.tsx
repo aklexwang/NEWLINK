@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getPostPreview, type PostPreview } from '../api/stats';
 import { MEDIA_ONLY_LABEL } from '../utils/telegramPost';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 
 /**
  * 텔레그램 게시글 보여 주기 (홈 피드·채널 상세 공용).
@@ -63,7 +64,7 @@ export function OwnPostPreview({
   }, [visible, channelId, post.messageId]);
 
   const text = (preview?.text || post.text || '').replace(/\n{3,}/g, '\n\n').trim();
-  const images = (preview?.images ?? []).filter((src) => !brokenImages.has(src)).slice(0, 4);
+  const images = (preview?.images ?? []).map(resolveMediaUrl).filter((src) => !brokenImages.has(src)).slice(0, 4);
   const long = text.length > 220 || text.split('\n').length > 6;
 
   return (

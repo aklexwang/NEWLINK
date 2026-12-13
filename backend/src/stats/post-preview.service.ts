@@ -7,6 +7,7 @@ import { parsePostEmbedHtml, type PostEmbedPreview } from './post-embed.logic';
 import { createPreviewTelegramFetcher } from './public-telegram-fetch.logic';
 import { firstExternalUrl } from './link-preview.logic';
 import { LinkPreviewService } from './link-preview.service';
+import { ProtectedPostService } from './protected-post.service';
 
 const CACHE_MS = 30 * 60 * 1000;
 const EMPTY_CACHE_MS = 10 * 60 * 1000;
@@ -33,6 +34,7 @@ export class PostPreviewService {
     @InjectRepository(Channel)
     private readonly channelRepository: Repository<Channel>,
     private readonly links: LinkPreviewService,
+    private readonly protectedPosts: ProtectedPostService,
   ) {}
 
   async get(
@@ -61,7 +63,7 @@ export class PostPreviewService {
 
     let job = this.inflight.get(key);
     if (!job) {
-      job = this.load(username, messageId)
+      job = this.load(username, messageId, channel)
         .then(({ data, cacheable }) => {
           if (cacheable) this.remember(key, data);
           return data;
@@ -76,6 +78,7 @@ export class PostPreviewService {
   private async load(
     username: string,
     messageId: number,
+    channel?: Channel,
   ): Promise<{ data: PostEmbedPreview | null; cacheable: boolean }> {
     const res = await this.fetcher.fetchHtml(
       `https://t.me/${encodeURIComponent(username)}/${messageId}?embed=1`,
@@ -85,6 +88,27 @@ export class PostPreviewService {
       return { data: null, cacheable: res.status < 429 };
     }
     const data = parsePostEmbedHtml(res.html);
+    // 콘텐츠 보호 채널("앱에서 보세요"): 어드민이 허용한 방만 회원 계정으로 읽는다
+    if (
+      channel &&
+      res.html.includes('message_media_not_supported') &&
+      (data == null || data.images.length === 0)
+    ) {
+      const prot = await this.protectedPosts.get(channel, username, messageId);
+      if (prot) {
+        return {
+          data: {
+            text: prot.text || data?.text || '',
+            images: prot.images,
+            hasVideo: false,
+            videoUrl: null,
+            views: data?.views ?? null,
+            postedAt: data?.postedAt ?? null,
+          },
+          cacheable: true,
+        };
+      }
+    }
     // 사진·영상이 없는 글: 글 속 기사 링크의 대표 사진을 카드로 (텔레그램 앱처럼)
     if (data && data.images.length === 0 && !data.videoUrl) {
       const url = firstExternalUrl(data.text);

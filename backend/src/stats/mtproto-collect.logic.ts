@@ -92,6 +92,8 @@ export const MTPROTO_ALLOWED_METHODS = [
   'messages.ImportChatInvite',
   // 12/3 사장님 요청: 어드민 [계정 확인] 에서 각 수집 계정이 "자기 자신" 정보만 (users.GetUsers + InputUserSelf 하나만)
   'self.GetMe',
+  // 12/13 사장님 결정: 콘텐츠 보호 채널 중 어드민이 허용한 방만, 피드 글 사진을 회원 계정으로 읽기 (운영자가 안 된다 하면 끔)
+  'channels.GetMessages',
 ] as const;
 
 /** 어떤 경로로도 호출하면 안 되는 메서드 */

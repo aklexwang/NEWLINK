@@ -688,6 +688,97 @@ export class MtprotoCollectorService implements OnModuleInit {
     }
   }
 
+  /**
+   * 콘텐츠 보호 채널 글 하나(앨범이면 묶음 전체)의 글과 사진을, 그 방 회원인 수집 계정으로 읽는다.
+   * 어드민이 허용한 방에서만 부른다(ProtectedPostService). 사진은 최대 4장, 1장당 1.5MB 까지.
+   */
+  fetchProtectedPost(
+    channel: Channel,
+    messageId: number,
+  ): Promise<{ text: string; photos: Buffer[] } | null> {
+    return this.exclusive(() =>
+      this.fetchProtectedPostInner(channel, messageId),
+    ) as Promise<{ text: string; photos: Buffer[] } | null>;
+  }
+
+  private async fetchProtectedPostInner(
+    channel: Channel,
+    messageId: number,
+  ): Promise<{ text: string; photos: Buffer[] } | null> {
+    if (!this.canUseMtproto() || !this.canSpendCollect(true)) return null;
+    const stored = await this.loadStoredAccess(channel.id);
+    if (
+      !stored ||
+      !canReuseStoredAccess(stored) ||
+      stored.telegramAccessAccount == null
+    )
+      return null;
+    const hash = serializeAccessHash(stored.telegramAccessHash);
+    if (hash == null) return null;
+    return this.withAccount(stored.telegramAccessAccount, async () => {
+      const Api = await this.api();
+      const ids: number[] = [];
+      for (let id = messageId - 9; id <= messageId + 9; id += 1)
+        if (id > 0) ids.push(id);
+      const result = (await this.call(
+        'channels.GetMessages',
+        new Api.channels.GetMessages({
+          channel: new Api.InputChannel({
+            channelId: stored.telegramChatId as never,
+            accessHash: BigInt(hash) as never,
+          }),
+          id: ids.map((id) => new Api.InputMessageID({ id })),
+        }),
+      )) as { messages?: unknown[] };
+      type Msg = {
+        id?: number;
+        message?: string;
+        groupedId?: unknown;
+        media?: { className?: string; photo?: { sizes?: unknown[] } };
+      };
+      const all = (result.messages ?? []) as Msg[];
+      const target = all.find((m) => m.id === messageId);
+      if (!target) return null;
+      const gid = target.groupedId != null ? String(target.groupedId) : null;
+      const group = (
+        gid
+          ? all.filter(
+              (m) => m.groupedId != null && String(m.groupedId) === gid,
+            )
+          : [target]
+      ).sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+      const text =
+        group.map((m) => (m.message ?? '').trim()).find((t) => t) ?? '';
+      const account = this.activeAccount;
+      if (!account) return { text, photos: [] };
+      const client = await this.ensureClientFor(account);
+      const photos: Buffer[] = [];
+      for (const m of group) {
+        if (photos.length >= 4) break;
+        if (m.media?.className !== 'MessageMediaPhoto') continue;
+        if (!canSpendMtprotoRequest(this.requestsToday, this.dailyLimit()))
+          break;
+        this.requestsToday += 1;
+        this.saveDailyCounters();
+        try {
+          const buf = (await withTimeout(
+            client.downloadMedia(m as never, {}) as Promise<unknown>,
+            MTPROTO_REQUEST_TIMEOUT_MS,
+            'timeout:mtproto',
+          )) as Buffer | undefined;
+          if (Buffer.isBuffer(buf) && buf.length > 0 && buf.length <= 1_500_000)
+            photos.push(buf);
+        } catch (error) {
+          this.logger.warn(
+            `보호 채널 사진 읽기 실패 ${channel.username ?? channel.id}/${m.id}: ${(error as Error).message}`,
+          );
+        }
+        await sleep(400);
+      }
+      return { text, photos };
+    });
+  }
+
   /** 줄(한 번에 하나)을 거쳐 실행 — 동시에 들어와도 계정 고정·한도가 섞이지 않게 */
   collectInviteAndSave(
     ...args: Parameters<MtprotoCollectorService['collectInviteAndSaveInner']>

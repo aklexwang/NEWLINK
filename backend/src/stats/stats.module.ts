@@ -13,6 +13,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CategoryAiService } from '../auto-manage/category-ai.service';
 import { PostPreviewService } from './post-preview.service';
+import { ProtectedPostService } from './protected-post.service';
+import { FeedMediaController } from './feed-media.controller';
 import { LinkPreviewService } from './link-preview.service';
 import { CategoryEntity } from '../categories/category.entity';
 import { ChannelImportCandidate } from '../auto-manage/channel-import-candidate.entity';
@@ -79,6 +81,7 @@ import { StatsService } from './stats.service';
     ]),
   ],
   controllers: [
+    FeedMediaController,
     PostSearchController,
     AdminFeedFilterController,
     InternalStatsController,
@@ -87,6 +90,7 @@ import { StatsService } from './stats.service';
   ],
   providers: [
     PostPreviewService,
+    ProtectedPostService,
     LinkPreviewService,
     ChannelQuickPreviewService,
     StatsService,

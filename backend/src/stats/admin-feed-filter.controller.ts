@@ -15,6 +15,7 @@ import type { FeedFilterSettings } from './feed-filter.logic';
 import { PublicStatsService } from './public-stats.service';
 import { LinkPreviewService } from './link-preview.service';
 import { PostPreviewService } from './post-preview.service';
+import { ProtectedPostService } from './protected-post.service';
 
 /** 홈 "최근 활발한 채널" 광고 거르기 설정 */
 @Controller('admin/feed-filter')
@@ -25,7 +26,22 @@ export class AdminFeedFilterController {
     private readonly publicStats: PublicStatsService,
     private readonly links: LinkPreviewService,
     private readonly posts: PostPreviewService,
+    private readonly protectedPosts: ProtectedPostService,
   ) {}
+
+  /** 콘텐츠 보호 방 중 피드 사진을 회원 계정으로 읽어도 되는 방 (운영자 허락 받은 방만) */
+  @Get('protected-rooms')
+  async protectedRooms() {
+    return { rooms: await this.protectedPosts.rooms() };
+  }
+
+  @Put('protected-rooms')
+  async setProtectedRooms(@Body() body: { rooms?: unknown }) {
+    const list = Array.isArray(body?.rooms)
+      ? body.rooms.filter((v): v is string => typeof v === 'string')
+      : [];
+    return { rooms: await this.protectedPosts.setRooms(list) };
+  }
 
   /** 진단: 기사 링크 미리보기(url=) 또는 글 하나(post=채널/번호) */
   @Get('link-preview-test')
