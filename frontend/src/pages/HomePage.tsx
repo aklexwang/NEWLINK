@@ -179,7 +179,7 @@ export function HomePage() {
   const [searchLoading, setSearchLoading] = useState(false);
   /** 검색 결과: 방 / 글(방 안 글 속 이름·단어 — 로그인 회원만) */
   const [resultTab, setResultTab] = useState<"rooms" | "posts">("rooms");
-  /** "글내용" 탭 숫자 (null = 3글자 미만이라 안 셈) */
+  /** "글내용" 탭 숫자 (null = 2글자 미만이라 안 셈) */
   const [postCount, setPostCount] = useState<{ count: number | null; cap: number } | null>(null);
   const [suggestions, setSuggestions] = useState<Channel[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);

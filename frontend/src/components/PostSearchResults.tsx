@@ -123,12 +123,15 @@ export function PostSearchResults({ keyword }: { keyword: string }) {
   if (tooShort)
     return (
       <p className="px-4 py-10 text-center text-[14px] text-nl-muted">
-        글 검색은 {POST_SEARCH_MIN_CHARS}글자 이상 입력해 주세요. (예: 성까지 넣은 이름)
+        글 검색은 {POST_SEARCH_MIN_CHARS}글자 이상 입력해 주세요.
       </p>
     );
 
   return (
     <div className="px-4 pb-6">
+      {postQueryLength(keyword) === 2 && (
+        <p className="pt-2 text-[12px] text-nl-muted">2글자 검색은 최근 90일 글에서 찾아요. 3글자 이상이면 1년 치를 찾아요.</p>
+      )}
       {items.map((item) => {
         const detail = channelDetailPath(item.channel);
         return (

@@ -9,11 +9,19 @@ import {
   likePattern,
   makeSnippet,
   normalizePostQuery,
+  postQueryLength,
 } from './post-search.logic';
 export { normalizePostQuery, postQueryLength } from './post-search.logic';
 
 /** 글 검색: 띄어쓰기를 뺀 글자 수가 이만큼 이상이어야 한다 (두 글자는 색인을 못 써서 느림 — 사장님 결정 12/9) */
-export const POST_SEARCH_MIN_CHARS = 3;
+export const POST_SEARCH_MIN_CHARS = 2;
+/** 2글자는 빠른 검색 색인(3글자 단위)을 못 써서 최근 이 날짜만 찾는다 */
+export const SHORT_QUERY_DAYS = 90;
+function shortSince(q: string): Date | null {
+  return postQueryLength(q) < 3
+    ? new Date(Date.now() - SHORT_QUERY_DAYS * 86_400_000)
+    : null;
+}
 const PAGE_SIZE = 20;
 const FETCH_EACH = 60;
 const CACHE_MS = 10 * 60 * 1000;
@@ -107,6 +115,11 @@ export class PostSearchService {
       params.push(beforeDate);
       beforeSql = `AND x.posted_at < $${params.length}`;
     }
+    const since = shortSince(q);
+    if (since) {
+      params.push(since);
+      beforeSql += ` AND x.posted_at >= $${params.length}`;
+    }
     const channelFilter = `c.status = 'active' AND (c.is_visible IS NULL OR c.is_visible = true)
          AND c.category <> ALL($2) AND (c.collect_status IS NULL OR c.collect_status <> ALL($3))`;
     const rows: RawRow[] = await this.channels.query(
@@ -194,13 +207,17 @@ export class PostSearchService {
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
     const channelFilter = `c.status = 'active' AND (c.is_visible IS NULL OR c.is_visible = true)
          AND c.category <> ALL($2) AND (c.collect_status IS NULL OR c.collect_status <> ALL($3))`;
+    const since = shortSince(q);
+    const sinceSql = since ? 'AND x.posted_at >= $4' : '';
     const rows = (await this.channels.query(
       `SELECT
          (SELECT COUNT(*) FROM (SELECT 1 FROM channel_posts x JOIN channels c ON c.id = x.channel_id
-            WHERE x.search_text ILIKE $1 AND x.deleted_at IS NULL AND ${channelFilter} LIMIT ${COUNT_CAP}) a)::int
+            WHERE x.search_text ILIKE $1 AND x.deleted_at IS NULL ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) a)::int
        + (SELECT COUNT(*) FROM (SELECT 1 FROM group_messages x JOIN channels c ON c.id = x.channel_id
-            WHERE x.text ILIKE $1 AND ${channelFilter} LIMIT ${COUNT_CAP}) b)::int AS n`,
-      [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT],
+            WHERE x.text ILIKE $1 ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) b)::int AS n`,
+      since
+        ? [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT, since]
+        : [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT],
     )) as { n: number }[];
     const value = Math.min(Number(rows[0]?.n ?? 0), COUNT_CAP);
     if (this.countCache.size >= CACHE_MAX) this.countCache.clear();

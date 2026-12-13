@@ -26,7 +26,7 @@ export type PostSearchResult = {
   blocked?: boolean;
 };
 
-/** 글 검색 (사람 이름·단어). 로그인한 회원만, 3글자 이상 */
+/** 글 검색 (사람 이름·단어). 로그인한 회원만, 2글자 이상 (2글자는 최근 90일) */
 export async function searchPosts(q: string, before?: string | null): Promise<PostSearchResult> {
   const { data } = await apiClient.get<PostSearchResult>('/search/posts', {
     params: { q, ...(before ? { before } : {}) },
@@ -34,13 +34,13 @@ export async function searchPosts(q: string, before?: string | null): Promise<Po
   return data;
 }
 
-export const POST_SEARCH_MIN_CHARS = 3;
+export const POST_SEARCH_MIN_CHARS = 2;
 
 export function postQueryLength(q: string): number {
   return [...q.replace(/\s/g, '')].length;
 }
 
-/** 검색 결과 "글내용" 탭 숫자 (3글자 미만이면 null). cap 이상이면 '999+' 로 보여 준다 */
+/** 검색 결과 "글내용" 탭 숫자 (2글자 미만이면 null). cap 이상이면 '999+' 로 보여 준다 */
 export async function countPosts(q: string): Promise<{ count: number | null; cap: number }> {
   const { data } = await apiClient.get<{ count: number | null; cap: number }>('/search/posts/count', {
     params: { q },
