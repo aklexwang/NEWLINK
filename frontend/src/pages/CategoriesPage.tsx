@@ -104,9 +104,14 @@ export function CategoriesPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
-      <header className="bg-tg-bg pt-5">
-        <h1 className="px-4 text-[22px] font-bold tracking-tight text-tg-text">카테고리</h1>
-      </header>
+      {/* 배너 광고: 맨 위, 홈 배너와 같은 크기 */}
+      {bannerAds && bannerAds.banners.length > 0 ? (
+        <div className="px-4 pt-3 pb-0">
+          <BannerCarousel banners={bannerAds.banners} rotateSeconds={bannerAds.rotateSeconds} />
+        </div>
+      ) : (
+        <div className="pt-1" />
+      )}
 
       {categoriesLoading ? (
         <div className="border-b border-nl-line bg-tg-bg px-4 py-3">
@@ -126,13 +131,6 @@ export function CategoriesPage() {
             patchParams({ category: id, sort: 'score' });
           }}
         />
-      )}
-
-      {bannerAds && bannerAds.banners.length > 0 && (
-        // 카테고리 선택 상자와 같은 너비·높이(68px)
-        <div className="px-4 pb-1">
-          <BannerCarousel banners={bannerAds.banners} rotateSeconds={bannerAds.rotateSeconds} slim />
-        </div>
       )}
 
       <div className="px-4 pt-3">

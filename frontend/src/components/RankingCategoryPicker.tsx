@@ -62,12 +62,12 @@ export function RankingCategoryPicker({
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className={`flex w-full items-center gap-3 px-3.5 py-3 text-left active:scale-[0.99] ${
+        className={`flex h-[52px] w-full items-center gap-2.5 px-3.5 text-left active:scale-[0.99] ${
           'relative overflow-hidden rounded-[14px] bg-nl-elev'
         }`}
       >
         {xmas && <ChristmasSnow />}
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-nl-elev">
+        <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-nl-elev">
           <CategoryIcon emoji={selectedCategory.emoji} iconUrl={selectedCategory.iconUrl} size="sm" />
         </span>
         <span className="relative min-w-0 flex-1">
@@ -76,7 +76,7 @@ export function RankingCategoryPicker({
           </span>
         </span>
         <span
-          className="relative flex shrink-0 items-center gap-1 rounded-full px-3.5 py-2 text-[13px] font-bold"
+          className="relative flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-[13px] font-bold"
           style={{ background: day.main, color: day.text, boxShadow: `0 0 12px ${day.main}66` }}
         >
           카테고리
