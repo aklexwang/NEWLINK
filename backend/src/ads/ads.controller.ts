@@ -24,6 +24,7 @@ import { BANNER_MAX_BYTES } from './ad-banner.logic';
 import { AdStatsService } from './ad-stats.service';
 import { AdsService, type BannerInput } from './ads.service';
 import { RankAdsService, type RankAdInput } from './rank-ads.service';
+import { TextAdsService, type TextAdInput } from './text-ads.service';
 
 type UploadFile = { buffer?: Buffer; size?: number };
 
@@ -38,7 +39,20 @@ export class PublicAdsController {
   constructor(
     private readonly ads: AdsService,
     private readonly stats: AdStatsService,
+    private readonly textAds: TextAdsService,
   ) {}
+
+  /** 홈 한 줄 광고 */
+  @Get('text')
+  textList() {
+    return this.textAds.listPublic();
+  }
+
+  @Post('text/:id/click')
+  @HttpCode(204)
+  async textClick(@Param('id', ParseUUIDPipe) id: string) {
+    await this.textAds.click(id);
+  }
 
   /** 회원 화면 배너. ?place=category&category=이름 이면 카테고리 화면 광고 */
   @Get('banners')
@@ -170,5 +184,32 @@ export class AdminRankAdsController {
   @Delete(':id')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.rankAds.remove(id);
+  }
+}
+
+/** 어드민 홈 한 줄 광고 */
+@Controller('admin/text-ads')
+@UseGuards(TelegramAuthGuard, TelegramAdminGuard)
+export class AdminTextAdsController {
+  constructor(private readonly textAds: TextAdsService) {}
+
+  @Get()
+  list() {
+    return this.textAds.listAdmin();
+  }
+
+  @Post()
+  create(@Body() body: TextAdInput) {
+    return this.textAds.create(body ?? {});
+  }
+
+  @Patch(':id')
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() body: TextAdInput) {
+    return this.textAds.update(id, body ?? {});
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.textAds.remove(id);
   }
 }

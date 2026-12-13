@@ -10,7 +10,7 @@ import {
 } from "react";
 import { InitialAvatar } from "../components/InitialAvatar";
 import { isBlankAvatarImage } from "../utils/avatarFallback";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
 import { countPosts } from "../api/postSearch";
@@ -27,6 +27,7 @@ import { ChannelList } from "../components/ChannelList";
 import { PublicPrivateBadge } from "../components/PublicPrivateBadge";
 import { NewLinkLogo } from "../components/NewLinkLogo";
 import { FeedGearButton } from "../components/FeedGearButton";
+import { TextAdMarquee } from "../components/TextAdMarquee";
 import { onOpenFeedFilter, setFeedGear } from "../utils/feedGear";
 import { NoticeButton } from "../components/NoticePanel";
 import {
@@ -760,27 +761,8 @@ export function HomePage() {
 
       {SHOW_HOME_TOP_ROWS && (
         <>
-          <nav aria-label="홈 메뉴" className="flex border-b border-nl-line">
-            {HOME_TABS.map((tab) =>
-              tab.to === "/" ? (
-                <span
-                  key={tab.label}
-                  aria-current="page"
-                  className="-mb-px flex flex-1 items-center justify-center gap-1 border-b border-nl-text py-2.5 text-center text-[14px] font-bold text-nl-text"
-                >
-                  {tab.label}
-                </span>
-              ) : (
-                <Link
-                  key={tab.label}
-                  to={tab.to}
-                  className="flex-1 py-2.5 text-center text-[14px] font-medium whitespace-nowrap text-nl-muted"
-                >
-                  {tab.label}
-                </Link>
-              ),
-            )}
-          </nav>
+          {/* 홈 위 탭 줄 대신 한 줄 광고 (하나, 흐르는 글) */}
+          <TextAdMarquee />
 
           {homeLoading ? (
             <div className="flex items-center gap-2.5 border-b border-nl-line px-4 py-3">
@@ -872,14 +854,6 @@ const FEED_PREFS_KEY = "nl-feed-prefs";
 /** 홈 피드가 "고른 방 최신 글" 방식이 되면서 탭 줄·이번 주 순위 줄은 숨김 (다시 보이려면 true) */
 const SHOW_HOME_TOP_ROWS = true;
 
-/** 홈 위 탭: 피드는 이 화면, 나머지는 해당 화면으로 이동 */
-const HOME_TABS = [
-  { to: "/", label: "피드" },
-  { to: "/ranking", label: "랭킹" },
-  { to: "/ranking?sort=rising", label: "급상승" },
-  { to: "/ranking?type=group", label: "그룹" },
-  { to: "/weekly", label: "주간 변화" },
-];
 
 /**
  * 스레드형 피드 한 줄: 왼쪽 동그란 사진 + 세로선, 오른쪽 이름·글·사진·아래 줄.

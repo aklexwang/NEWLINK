@@ -204,3 +204,62 @@ export async function getAdDaily(kind: 'banner' | 'rank', id: string): Promise<A
   });
   return data;
 }
+
+/** 홈 한 줄 광고 (한 번에 하나, 흐르는 글) */
+export type PublicTextAd = { id: string; text: string; link: string };
+
+export async function getTextAd(): Promise<PublicTextAd | null> {
+  const { data } = await apiClient.get<{ item: PublicTextAd | null }>('/ads/text');
+  return data.item ?? null;
+}
+
+export function trackTextAdClick(id: string): void {
+  try {
+    void fetch(`${API_BASE}/ads/text/${encodeURIComponent(id)}/click`, {
+      method: 'POST',
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    /* 기록 실패는 무시 */
+  }
+}
+
+export type AdminTextAd = {
+  id: string;
+  text: string;
+  link: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  clicks: number;
+  paidUsdt: number | null;
+  paidOn: string | null;
+  live: boolean;
+  daysLeft: number | null;
+};
+
+export type TextAdForm = {
+  text?: string;
+  link?: string;
+  startsOn?: string;
+  endsOn?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+  paidUsdt?: string;
+  paidOn?: string;
+};
+
+export async function getAdminTextAds(): Promise<AdminTextAd[]> {
+  const { data } = await apiClient.get<AdminTextAd[]>('/admin/text-ads', { headers: getAdminAuthHeaders() });
+  return data;
+}
+export async function createAdminTextAd(form: TextAdForm): Promise<void> {
+  await apiClient.post('/admin/text-ads', form, { headers: getAdminAuthHeaders() });
+}
+export async function updateAdminTextAd(id: string, form: TextAdForm): Promise<void> {
+  await apiClient.patch(`/admin/text-ads/${id}`, form, { headers: getAdminAuthHeaders() });
+}
+export async function deleteAdminTextAd(id: string): Promise<void> {
+  await apiClient.delete(`/admin/text-ads/${id}`, { headers: getAdminAuthHeaders() });
+}

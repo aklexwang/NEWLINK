@@ -64,6 +64,18 @@ html.dark {
   --nl-open-text: #2aabee;
 }
 
+/* 한 줄 광고: 오른쪽 끝에서 들어와 왼쪽 끝으로 나간다 */
+@keyframes nl-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+.nl-marquee {
+  padding-left: 100%;
+  animation: nl-marquee linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nl-marquee { animation: none; padding-left: 0; }
+}
 @keyframes nl-fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }

@@ -10,10 +10,13 @@ import { AdStatsService } from './ad-stats.service';
 import { AdBanner } from './ad-banner.entity';
 import { RankAd } from './rank-ad.entity';
 import { RankAdsService } from './rank-ads.service';
+import { TextAd } from './text-ad.entity';
+import { TextAdsService } from './text-ads.service';
 import {
   AdminAdBannersController,
   AdminAdStatsController,
   AdminRankAdsController,
+  AdminTextAdsController,
   PublicAdsController,
 } from './ads.controller';
 import { AdsService } from './ads.service';
@@ -23,6 +26,7 @@ import { AppSetting } from './app-setting.entity';
   imports: [
     TypeOrmModule.forFeature([
       AdBanner,
+      TextAd,
       AppSetting,
       RankAd,
       Channel,
@@ -36,10 +40,12 @@ import { AppSetting } from './app-setting.entity';
     AdminAdBannersController,
     AdminRankAdsController,
     AdminAdStatsController,
+    AdminTextAdsController,
   ],
   providers: [
     AdsService,
     RankAdsService,
+    TextAdsService,
     AdExpiryService,
     AdStatsService,
     TelegramAdminNotifyService,
