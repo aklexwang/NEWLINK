@@ -90,9 +90,9 @@ export function AdminFeedFilterPage() {
 
   return (
     <div className="flex-1 overflow-y-auto px-4 pb-10 md:px-7">
-      <FeedPickSection categories={categories} />
+      {/* 숨길 키워드는 맨 위 (방 목록이 길어서 아래에 두면 밀려 안 보임) */}
       {settings && (
-        <section className="mt-6 rounded-[20px] bg-card p-5 shadow-[var(--hz-shadow)]">
+        <section className="mb-6 rounded-[20px] bg-card p-5 shadow-[var(--hz-shadow)]">
           <p className="text-[15px] font-bold">🚫 홈 피드에서 숨길 키워드</p>
           <p className="mt-1 text-sm text-subtle">
             방의 <b>최신 글이나 방 이름</b>에 이 키워드가 하나라도 있으면 홈 피드에 안 나와요. 고른 방에도 적용돼요.
@@ -122,6 +122,7 @@ export function AdminFeedFilterPage() {
           </div>
         </section>
       )}
+      <FeedPickSection categories={categories} />
       <p className="mt-8 text-[15px] font-bold text-foreground">광고 거르기 (고른 방 아래 이어지는 자동 피드에 쓰여요)</p>
       <p className="mt-1 text-sm text-muted-foreground">
         회원 홈 피드에만 적용돼요. 카테고리·랭킹·검색에는 그대로 나와요.
