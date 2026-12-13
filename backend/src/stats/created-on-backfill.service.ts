@@ -21,6 +21,10 @@ export class CreatedOnBackfillService {
   private readonly logger = new Logger(CreatedOnBackfillService.name);
   private running = false;
   private readonly tried = new Map<string, number>();
+  private lastError: string | null = null;
+  private lastCandidates = 0;
+  private lastResult: Record<string, number> | null = null;
+  private lastRunAt: string | null = null;
 
   constructor(
     @InjectRepository(Channel)
@@ -39,22 +43,23 @@ export class CreatedOnBackfillService {
     if (this.running || process.env.NODE_ENV === 'test') return out;
     this.running = true;
     try {
-      const rows = await this.channels.find({
-        where: { status: ChannelStatus.ACTIVE, createdOn: IsNull() },
-        select: [
-          'id',
-          'username',
-          'link',
-          'linkType',
-          'feedPicked',
-          'memberCount',
-        ],
-        order: {
-          feedPicked: 'DESC',
-          memberCount: { direction: 'DESC', nulls: 'LAST' },
-        },
-        take: 300,
-      });
+      const rows = await this.channels
+        .createQueryBuilder('c')
+        .select([
+          'c.id',
+          'c.username',
+          'c.link',
+          'c.linkType',
+          'c.feedPicked',
+          'c.memberCount',
+        ])
+        .where('c.status = :st', { st: ChannelStatus.ACTIVE })
+        .andWhere('c.createdOn IS NULL')
+        .orderBy('c.feedPicked', 'DESC')
+        .addOrderBy('c.memberCount', 'DESC', 'NULLS LAST')
+        .take(300)
+        .getMany();
+      this.lastCandidates = rows.length;
       let done = 0;
       for (const c of rows) {
         if (done >= BATCH) break;
@@ -71,10 +76,14 @@ export class CreatedOnBackfillService {
         this.logger.log(
           `개설일 채우기: 채움 ${out.ok} · 없음 ${out.none} · 실패 ${out.failed} · 건너뜀 ${out.skipped}`,
         );
+      this.lastError = null;
     } catch (error) {
+      this.lastError = String(error).slice(0, 300);
       this.logger.warn(`개설일 채우기 실패: ${String(error)}`);
     } finally {
       this.running = false;
+      this.lastResult = { ...out };
+      this.lastRunAt = new Date().toISOString();
     }
     return out;
   }
@@ -86,6 +95,15 @@ export class CreatedOnBackfillService {
     const total = await this.channels.count({
       where: { status: ChannelStatus.ACTIVE },
     });
-    return { total, missing, filled: total - missing };
+    return {
+      total,
+      missing,
+      filled: total - missing,
+      running: this.running,
+      lastRunAt: this.lastRunAt,
+      lastResult: this.lastResult,
+      lastCandidates: this.lastCandidates,
+      lastError: this.lastError,
+    };
   }
 }
