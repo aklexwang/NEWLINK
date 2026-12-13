@@ -52,12 +52,14 @@ export function AdminRewardSwitch() {
     void load();
   }, [load]);
 
-  const change = async (enabled: boolean) => {
+  // 팝업(confirm)은 막히는 창이 있어 카드 안에서 한 번 더 확인한다
+  const [ask, setAsk] = useState<boolean | null>(null);
+  const change = (enabled: boolean) => {
     if (!settings || settings.enabled === enabled || saving) return;
-    const text = enabled
-      ? '보상을 활성으로 바꿉니다.\n지금부터 들어오는 회원 제보는 보상 대상(지급 대기)이 됩니다.'
-      : '보상을 비활성으로 바꿉니다.\n지금부터 들어오는 회원 제보는 보상 대상이 아닙니다.\n(이미 들어온 제보는 그대로입니다)';
-    if (!window.confirm(text)) return;
+    setAsk(enabled);
+  };
+  const confirmChange = async (enabled: boolean) => {
+    setAsk(null);
     setSaving(true);
     setMessage('');
     try {
@@ -101,7 +103,7 @@ export function AdminRewardSwitch() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => void change(true)}
+              onClick={() => change(true)}
               className={`h-16 min-w-[140px] rounded-2xl text-lg font-bold transition ${
                 on
                   ? 'bg-success text-white shadow-[var(--hz-shadow)]'
@@ -113,7 +115,7 @@ export function AdminRewardSwitch() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => void change(false)}
+              onClick={() => change(false)}
               className={`h-16 min-w-[140px] rounded-2xl text-lg font-bold transition ${
                 !on
                   ? 'bg-destructive text-white shadow-[var(--hz-shadow)]'
@@ -124,6 +126,36 @@ export function AdminRewardSwitch() {
             </button>
           </div>
         </div>
+        {ask !== null && (
+          <div
+            className={`rounded-2xl px-4 py-3 text-sm ring-1 ${
+              ask ? 'bg-success/10 ring-success/40' : 'bg-destructive/10 ring-destructive/40'
+            }`}
+          >
+            <p className="font-bold">{ask ? '보상을 활성으로 바꿀까요?' : '보상을 비활성으로 바꿀까요?'}</p>
+            <p className="mt-1 text-subtle">
+              {ask
+                ? '지금부터 들어오는 회원 제보는 보상 대상(지급 대기)이 돼요.'
+                : '지금부터 들어오는 회원 제보는 보상 대상이 아니에요. (이미 들어온 제보는 그대로예요)'}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => void confirmChange(ask)}
+                className={`h-10 rounded-xl px-5 font-bold text-white ${ask ? 'bg-success' : 'bg-destructive'}`}
+              >
+                {ask ? '활성으로 바꾸기' : '비활성으로 바꾸기'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAsk(null)}
+                className="h-10 rounded-xl bg-muted px-5 font-bold text-subtle"
+              >
+                취소
+              </button>
+            </div>
+          </div>
+        )}
         {message && <p className="text-sm text-destructive">{message}</p>}
         {history.length > 0 && (
           <div className="border-t border-border pt-3">
