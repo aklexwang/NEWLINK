@@ -7,12 +7,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { Notice } from './notice.entity';
+import { parseNoticeMedia } from './notice-media.logic';
 
 export type NoticeInput = {
   title?: unknown;
   body?: unknown;
   pinned?: unknown;
   published?: unknown;
+  /** 첨부 사진·영상 [{url,type}] */
+  media?: unknown;
 };
 
 function cleanText(value: unknown, max: number): string {
@@ -38,12 +41,16 @@ export class NoticesService {
       title: n.title,
       body: n.body,
       pinned: n.pinned,
+      media: parseNoticeMedia(n.media),
       createdAt: n.createdAt,
     }));
   }
 
-  listAdmin() {
-    return this.repo.find({ order: { pinned: 'DESC', createdAt: 'DESC' } });
+  async listAdmin() {
+    const rows = await this.repo.find({
+      order: { pinned: 'DESC', createdAt: 'DESC' },
+    });
+    return rows.map((n) => ({ ...n, media: parseNoticeMedia(n.media) }));
   }
 
   async create(input: NoticeInput) {
@@ -55,6 +62,7 @@ export class NoticesService {
       body: cleanText(input.body, 4000),
       pinned: input.pinned === true,
       published: input.published !== false,
+      media: JSON.stringify(parseNoticeMedia(input.media)),
     });
     return this.repo.save(row);
   }
@@ -70,6 +78,8 @@ export class NoticesService {
     if (input.body !== undefined) row.body = cleanText(input.body, 4000);
     if (typeof input.pinned === 'boolean') row.pinned = input.pinned;
     if (typeof input.published === 'boolean') row.published = input.published;
+    if (input.media !== undefined)
+      row.media = JSON.stringify(parseNoticeMedia(input.media));
     return this.repo.save(row);
   }
 

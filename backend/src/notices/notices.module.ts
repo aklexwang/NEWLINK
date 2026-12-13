@@ -6,9 +6,10 @@ import {
   NoticesController,
 } from './notices.controller';
 import { NoticesService } from './notices.service';
+import { StoredImagesModule } from '../stored-images/stored-images.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Notice])],
+  imports: [TypeOrmModule.forFeature([Notice]), StoredImagesModule],
   controllers: [NoticesController, AdminNoticesController],
   providers: [NoticesService],
 })

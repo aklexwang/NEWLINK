@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { getNotices, type NoticeItem } from "../api/notices";
 import { useAuth } from "../providers/AuthProvider";
@@ -193,6 +194,30 @@ export function NoticePanel() {
                   </button>
                   {isOpen && n.body && (
                     <p className="mt-2 whitespace-pre-line break-words text-[14px] leading-[1.6] text-nl-text/90">{n.body}</p>
+                  )}
+                  {isOpen && (n.media?.length ?? 0) > 0 && (
+                    <div className="mt-2.5 space-y-2">
+                      {n.media!.map((m, i) =>
+                        m.type === 'video' ? (
+                          <video
+                            key={`${m.url}-${i}`}
+                            src={resolveMediaUrl(m.url)}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            className="w-full rounded-xl bg-black"
+                          />
+                        ) : (
+                          <img
+                            key={`${m.url}-${i}`}
+                            src={resolveMediaUrl(m.url)}
+                            alt=""
+                            loading="lazy"
+                            className="w-full rounded-xl bg-nl-elev object-contain"
+                          />
+                        ),
+                      )}
+                    </div>
                   )}
                 </div>
               );

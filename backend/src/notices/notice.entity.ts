@@ -19,6 +19,10 @@ export class Notice {
   @Column({ type: 'varchar', length: 4000, default: '' })
   body: string;
 
+  /** 첨부 사진·영상 목록 (JSON: [{url,type}]) */
+  @Column({ type: 'text', default: '[]' })
+  media: string;
+
   /** 맨 위 고정 */
   @Column({ type: 'boolean', default: false })
   pinned: boolean;

@@ -18,9 +18,7 @@ import { feedGroupLabel } from "../utils/feedGroups";
 import { FeedFilterSheet } from "../components/FeedFilterSheet";
 import { getFeedPrefs, saveFeedPrefs, type FeedPrefs } from "../api/stats";
 import {
-  getHomeDashboard,
   getHomeFeed,
-  type HomeDashboard,
   type HomeFeedItem,
 } from "../api/stats";
 import { ChannelList } from "../components/ChannelList";
@@ -194,10 +192,7 @@ export function HomePage() {
   >(null);
   const suggestRequestId = useRef(0);
 
-  const [home, setHome] = useState<HomeDashboard | null>(null);
-  const [homeLoading, setHomeLoading] = useState(true);
   /** 맨 위 한 줄: 이번 주 상위 채널을 1위부터 돌아가며 보여 준다 */
-  const [topIndex, setTopIndex] = useState(0);
 
   // 홈 피드는 채널만 (그룹은 글을 저장하지 않아 보여 줄 글이 없음)
   const feedType: FeedType = "channel";
@@ -425,24 +420,6 @@ export function HomePage() {
     return () => window.clearTimeout(timer);
   }, [query, searchType]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setHomeLoading(true);
-    void getHomeDashboard()
-      .then((data) => {
-        if (!cancelled) setHome(data);
-      })
-      .catch(() => {
-        if (!cancelled) setHome(null);
-      })
-      .finally(() => {
-        if (!cancelled) setHomeLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const loadFeed = useCallback(
     async (reset: boolean) => {
       if (reset) setFeedLoading(true);
@@ -499,18 +476,6 @@ export function HomePage() {
     io.observe(el);
     return () => io.disconnect();
   }, [feedCursor, feedMore, feedLoading, loadFeed]);
-
-  const topChannels = useMemo(
-    () => (home?.topChannels ?? []).slice(0, 5),
-    [home],
-  );
-  useEffect(() => {
-    if (topChannels.length < 2) return;
-    const t = window.setInterval(() => {
-      setTopIndex((i) => (i + 1) % topChannels.length);
-    }, 4000);
-    return () => window.clearInterval(t);
-  }, [topChannels.length]);
 
   const handleQueryChange = (value: string) => {
     // 검색어를 지워도 검색 화면은 그대로 (새 검색어로 바로 다시 검색). 홈 피드로는 아래 홈 버튼으로
@@ -733,9 +698,6 @@ export function HomePage() {
     );
   }
 
-  const top =
-    topChannels.length > 0 ? topChannels[topIndex % topChannels.length] : null;
-  const topRank = top ? (topIndex % topChannels.length) + 1 : 0;
   const hasBanner = Boolean(bannerAds && bannerAds.banners.length > 0);
   // 배너 광고는 맨 위(검색창 바로 위)
   const banner = hasBanner && bannerAds && (
@@ -764,35 +726,6 @@ export function HomePage() {
           {/* 홈 위 탭 줄 대신 한 줄 광고 (하나, 흐르는 글) */}
           <TextAdMarquee />
 
-          {homeLoading ? (
-            <div className="flex items-center gap-2.5 border-b border-nl-line px-4 py-3">
-              <span className="h-4 w-16 animate-pulse rounded bg-nl-elev" />
-              <span className="h-[22px] w-[22px] animate-pulse rounded-full bg-nl-elev" />
-              <span className="h-4 flex-1 animate-pulse rounded bg-nl-elev" />
-            </div>
-          ) : top ? (
-            <button
-              type="button"
-              onClick={() => goChannel(top)}
-              className="flex w-full items-center gap-2.5 border-b border-nl-line px-4 py-3 text-left"
-            >
-              <span className="shrink-0 text-[12px] font-bold text-nl-muted">
-                이번 주 {topRank}위
-              </span>
-              <span
-                key={top.id}
-                className="flex min-w-0 flex-1 items-center gap-2 nl-fade-in"
-              >
-                <Avatar channel={top} size="xs" />
-                <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-nl-text">
-                  {top.title}
-                </span>
-              </span>
-              <span className="shrink-0 text-[12px] text-nl-muted">
-                {formatMembers(top.memberCount)}
-              </span>
-            </button>
-          ) : null}
         </>
       )}
 

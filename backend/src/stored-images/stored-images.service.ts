@@ -22,17 +22,21 @@ export class StoredImagesService {
 
   /** 저장하고 화면에서 쓸 주소(/api/images/<id>)를 돌려준다 */
   async save(
-    kind: 'category-icon' | 'channel-avatar' | 'promo-image',
+    kind: 'category-icon' | 'channel-avatar' | 'promo-image' | 'notice-media',
     file: { buffer?: Buffer; mimetype?: string; size?: number } | undefined,
+    maxBytes?: number,
   ): Promise<string> {
     if (!file?.buffer || !file.size) {
       throw new BadRequestException('이미지 파일을 선택해 주세요.');
     }
     const max =
-      kind === 'promo-image' ? PROMO_MEDIA_MAX_BYTES : STORED_IMAGE_MAX_BYTES;
+      maxBytes ??
+      (kind === 'promo-image' ? PROMO_MEDIA_MAX_BYTES : STORED_IMAGE_MAX_BYTES);
     if (file.size > max) {
       throw new BadRequestException(
-        `이미지는 ${Math.round(max / 1024)}KB 이하만 올릴 수 있습니다.`,
+        max >= 1024 * 1024
+          ? `파일은 ${Math.round(max / 1024 / 1024)}MB 이하만 올릴 수 있습니다.`
+          : `이미지는 ${Math.round(max / 1024)}KB 이하만 올릴 수 있습니다.`,
       );
     }
     const id = randomUUID();

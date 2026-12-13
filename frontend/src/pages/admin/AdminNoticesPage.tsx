@@ -4,8 +4,11 @@ import {
   deleteAdminNotice,
   getAdminNotices,
   updateAdminNotice,
+  uploadNoticeMedia,
   type AdminNotice,
+  type NoticeMedia,
 } from '../../api/notices';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 import { adminApiErrorMessage } from '../../utils/adminApiError';
 
 const inputClass =
@@ -24,6 +27,39 @@ function NoticeEditor({
   const [body, setBody] = useState(notice?.body ?? '');
   const [pinned, setPinned] = useState(notice?.pinned ?? false);
   const [published, setPublished] = useState(notice?.published ?? true);
+  const [media, setMedia] = useState<NoticeMedia[]>(notice?.media ?? []);
+  const [uploading, setUploading] = useState(0);
+
+  // 사진·영상 올리기 (여러 개 한 번에, 최대 10개)
+  const addFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const list = [...files].slice(0, Math.max(0, 10 - media.length));
+    if (list.length < files.length) setError('사진·영상은 공지 하나에 10개까지예요.');
+    for (const file of list) {
+      const isVideo = file.type.startsWith('video/');
+      if (file.size > (isVideo ? 20 : 5) * 1024 * 1024) {
+        setError(`"${file.name}" 은(는) 너무 커요. 사진 5MB · 영상 20MB까지예요.`);
+        continue;
+      }
+      setUploading((n) => n + 1);
+      try {
+        const item = await uploadNoticeMedia(file);
+        setMedia((prev) => [...prev, item].slice(0, 10));
+      } catch (e) {
+        setError(adminApiErrorMessage(e, `"${file.name}" 을(를) 올리지 못했어요.`));
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  };
+  const move = (i: number, d: -1 | 1) =>
+    setMedia((prev) => {
+      const next = [...prev];
+      const j = i + d;
+      if (j < 0 || j >= next.length) return prev;
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,8 +71,8 @@ function NoticeEditor({
     setSaving(true);
     setError('');
     try {
-      if (notice) await updateAdminNotice(notice.id, { title, body, pinned, published });
-      else await createAdminNotice({ title, body, pinned, published });
+      if (notice) await updateAdminNotice(notice.id, { title, body, pinned, published, media });
+      else await createAdminNotice({ title, body, pinned, published, media });
       onDone();
     } catch (e) {
       setError(adminApiErrorMessage(e, '저장하지 못했습니다.'));
@@ -61,6 +97,51 @@ function NoticeEditor({
           className={inputClass}
         />
       </label>
+      <div className="mt-3">
+        <p className="text-sm font-medium text-subtle">
+          사진·영상 ({media.length}/10 · 사진 JPG·PNG·GIF·WebP 5MB · 영상 MP4 20MB)
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {media.map((m, i) => (
+            <div key={`${m.url}-${i}`} className="relative h-24 w-32 overflow-hidden rounded-xl bg-muted ring-1 ring-border">
+              {m.type === 'video' ? (
+                <video src={resolveMediaUrl(m.url)} className="h-full w-full object-cover" muted playsInline preload="metadata" />
+              ) : (
+                <img src={resolveMediaUrl(m.url)} alt="" className="h-full w-full object-cover" />
+              )}
+              {m.type === 'video' && (
+                <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-bold text-white">▶ 영상</span>
+              )}
+              <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/55 px-1 py-0.5 text-[11px] text-white">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 disabled:opacity-30">
+                  ◀
+                </button>
+                <button type="button" onClick={() => setMedia((prev) => prev.filter((_, k) => k !== i))} className="px-1 font-bold text-red-300">
+                  삭제
+                </button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === media.length - 1} className="px-1 disabled:opacity-30">
+                  ▶
+                </button>
+              </div>
+            </div>
+          ))}
+          {media.length < 10 && (
+            <label className="flex h-24 w-32 cursor-pointer flex-col items-center justify-center rounded-xl bg-muted text-sm font-semibold text-subtle ring-1 ring-dashed ring-border hover:bg-muted/70">
+              {uploading > 0 ? `올리는 중… (${uploading})` : '+ 사진·영상'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void addFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+        </div>
+      </div>
       <div className="mt-3 flex flex-wrap gap-5 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="h-4 w-4" />
@@ -83,7 +164,7 @@ function NoticeEditor({
         </button>
         <button
           type="button"
-          disabled={saving}
+          disabled={saving || uploading > 0}
           onClick={() => void save()}
           className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-white disabled:opacity-50"
         >
@@ -191,6 +272,11 @@ export function AdminNoticesPage() {
                 <span className="text-xs text-muted-foreground">{new Date(n.createdAt).toLocaleString('ko-KR')}</span>
               </div>
               {n.body && <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm text-foreground/80">{n.body}</p>}
+              {(n.media?.length ?? 0) > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  📎 사진 {n.media!.filter((m) => m.type === 'image').length} · 영상 {n.media!.filter((m) => m.type === 'video').length}
+                </p>
+              )}
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"
