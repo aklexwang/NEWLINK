@@ -4,6 +4,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { Channel, ChannelStatus } from '../channels/channel.entity';
 import { MtprotoCollectorService } from './mtproto-collector.service';
+import { createPreviewTelegramFetcher } from './public-telegram-fetch.logic';
+import { extractTelegramUsernameFromLink } from '../channels/telegram-username';
+import { firstPostCreatedOn } from './created-on.logic';
 
 const BATCH = 25;
 const GAP_MS = 2500;
@@ -25,6 +28,7 @@ export class CreatedOnBackfillService {
   private lastCandidates = 0;
   private lastResult: Record<string, number> | null = null;
   private lastRunAt: string | null = null;
+  private readonly fetcher = createPreviewTelegramFetcher();
 
   constructor(
     @InjectRepository(Channel)
@@ -65,7 +69,7 @@ export class CreatedOnBackfillService {
         if (done >= BATCH) break;
         const last = this.tried.get(c.id);
         if (last && Date.now() - last < RETRY_AFTER_MS) continue;
-        const r = await this.mtproto.fillCreatedOn(c, RESOLVE_RESERVE);
+        const r = await this.fillOne(c);
         out[r] += 1;
         if (r === 'skipped') continue;
         this.tried.set(c.id, Date.now());
@@ -88,6 +92,38 @@ export class CreatedOnBackfillService {
     return out;
   }
 
+  /** 공개 방: 공개 웹 첫 글 날짜 → 안 되면 수집 계정(저장된 접근 정보·조회 한도 안에서) */
+  private async fillOne(
+    c: Channel,
+  ): Promise<'ok' | 'none' | 'skipped' | 'failed'> {
+    const u = (
+      c.username?.replace(/^@/, '') ??
+      extractTelegramUsernameFromLink(c.link ?? '') ??
+      ''
+    ).trim();
+    if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u)) {
+      const res = await this.fetcher
+        .fetchHtml(`https://t.me/s/${encodeURIComponent(u)}?after=0`)
+        .catch(() => null);
+      if (res?.html && res.status < 400) {
+        const at = firstPostCreatedOn(res.html);
+        if (at) {
+          await this.channels.update(c.id, { createdOn: at });
+          this.viaWeb += 1;
+          return 'ok';
+        }
+      } else if (res?.status === 429) {
+        return 'skipped';
+      }
+    }
+    const r = await this.mtproto.fillCreatedOn(c, RESOLVE_RESERVE);
+    if (r === 'ok') this.viaMtproto += 1;
+    return r;
+  }
+
+  private viaWeb = 0;
+  private viaMtproto = 0;
+
   async counts() {
     const missing = await this.channels.count({
       where: { status: ChannelStatus.ACTIVE, createdOn: IsNull() },
@@ -105,6 +141,8 @@ export class CreatedOnBackfillService {
       lastCandidates: this.lastCandidates,
       lastError: this.lastError,
       failReasons: this.mtproto.fillErrors,
+      filledViaWeb: this.viaWeb,
+      filledViaMtproto: this.viaMtproto,
     };
   }
 }

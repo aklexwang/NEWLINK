@@ -798,7 +798,12 @@ export class MtprotoCollectorService implements OnModuleInit {
   ): Promise<'ok' | 'none' | 'skipped' | 'failed'> {
     if (!this.canUseMtproto() || !this.canSpendCollect(false)) return 'skipped';
     const stored = await this.loadStoredAccess(channel.id);
-    const hasStored = Boolean(stored && canReuseStoredAccess(stored));
+    // 접근 정보는 받은 계정에서만 맞다 (주인을 모르면 쓰지 않음 — CHANNEL_INVALID 방지)
+    const hasStored = Boolean(
+      stored &&
+        canReuseStoredAccess(stored) &&
+        stored.telegramAccessAccount != null,
+    );
     const username = this.resolveUsername(channel);
     if (!hasStored) {
       if (!username) return 'skipped';
