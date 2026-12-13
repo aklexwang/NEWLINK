@@ -161,31 +161,56 @@ export function ChannelCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        {/* 오른쪽 칸: 즐겨찾기(☆/해제). 아래 줄 [이동]과 같은 세로줄 */}
+        <div className="flex w-[78px] shrink-0 items-center justify-center">
           {showFavorite && onToggleFavorite && removeMode && (
             <button
               type="button"
               onClick={() => onToggleFavorite(channel.id)}
               aria-label="즐겨찾기 해제"
-              className="h-9 rounded-full px-3 text-[13px] font-semibold text-nl-muted ring-1 ring-nl-line active:scale-95"
+              className="h-8 rounded-full px-3 text-[13px] font-semibold text-nl-muted ring-1 ring-nl-line active:scale-95"
             >
               해제
             </button>
           )}
-          {/* 즐겨찾기 안 한 방만 노란 별. 이미 즐겨찾기한 방은 별을 숨긴다 */}
+          {/* 즐겨찾기 안 한 방만 별. 이미 즐겨찾기한 방은 별을 숨긴다 */}
           {showFavorite && onToggleFavorite && !removeMode && !favorited && (
             <button
               type="button"
               onClick={() => onToggleFavorite(channel.id)}
               aria-label="즐겨찾기 추가"
-              className="nl-orb-star flex h-8 w-8 items-center justify-center rounded-full text-nl-muted"
+              className="nl-orb-star flex h-9 w-9 items-center justify-center rounded-full text-nl-muted"
             >
-<svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+              <svg viewBox="0 0 24 24" className="h-[24px] w-[24px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
                 <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
               </svg>
             </button>
           )}
-          {/* 텔레그램으로 이동: 이름 줄 오른쪽 */}
+        </div>
+      </div>
+
+      {/* 숫자 줄: 모든 방이 같은 자리에 같은 항목 (회원 · 개설일 · 최근 7일 게시글) */}
+      <div className="flex items-center gap-2 pb-3 text-[12.5px]">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span>
+          <span className="text-nl-muted">{isGroup ? '멤버' : '회원'}</span>{' '}
+          <b className="text-tg-text">{members ?? '-'}</b>
+        </span>
+        <span>
+          <span className="text-nl-muted">개설일</span>{' '}
+          <b className="text-tg-text">{formatYearMonth(channel.createdOn)}</b>
+        </span>
+        <span>
+          <span className="text-nl-muted">최근 7일 게시글</span>{' '}
+          <b className="text-tg-text">
+            {isPrivate || (summary?.posts7d ?? channel.posts7d) == null
+              ? '-'
+              : `${formatNumber(summary?.posts7d ?? channel.posts7d ?? 0)}개`}
+          </b>
+        </span>
+        </div>
+        {/* 텔레그램으로 이동: 숫자 줄 오른쪽 (위 즐겨찾기와 같은 세로줄) */}
+        <div className="flex w-[78px] shrink-0 justify-center">
           <button
             type="button"
             onClick={() => {
@@ -203,26 +228,6 @@ export function ChannelCard({
             <span className="font-semibold">{linkDead ? '링크 만료' : '이동'}</span>
           </button>
         </div>
-      </div>
-
-      {/* 숫자 줄: 모든 방이 같은 자리에 같은 항목 (회원 · 개설일 · 최근 7일 게시글) */}
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-3 text-[12.5px]">
-        <span>
-          <span className="text-nl-muted">{isGroup ? '멤버' : '회원'}</span>{' '}
-          <b className="text-tg-text">{members ?? '-'}</b>
-        </span>
-        <span>
-          <span className="text-nl-muted">개설일</span>{' '}
-          <b className="text-tg-text">{formatYearMonth(channel.createdOn)}</b>
-        </span>
-        <span>
-          <span className="text-nl-muted">최근 7일 게시글</span>{' '}
-          <b className="text-tg-text">
-            {isPrivate || (summary?.posts7d ?? channel.posts7d) == null
-              ? '-'
-              : `${formatNumber(summary?.posts7d ?? channel.posts7d ?? 0)}개`}
-          </b>
-        </span>
       </div>
 
     </article>
