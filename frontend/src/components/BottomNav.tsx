@@ -74,11 +74,7 @@ export function BottomNav() {
       .then((policy) => setRequireWallet(policy.requireWallet))
       .catch(() => setRequireWallet(true));
   }, []);
-  // 홈 위 탭(랭킹·급상승·그룹·주간 변화)도 홈에 속한 화면으로 본다
-  const isHomeActive =
-    location.pathname === '/' ||
-    location.pathname.startsWith('/ranking') ||
-    location.pathname.startsWith('/weekly');
+  const isHomeActive = location.pathname === '/';
   const isSubmitActive = location.pathname === '/submit';
   const isFavoritesActive = location.pathname === '/favorites';
   const isCategoriesActive = location.pathname.startsWith('/categories');

@@ -1,10 +1,6 @@
 import { recordRum } from '../common/rum.monitor';
 import { Controller, Get, Query, Post, Body, HttpCode } from '@nestjs/common';
-import {
-  CompareStatsQueryDto,
-  HomeFeedQueryDto,
-  WeeklyStatsQueryDto,
-} from './dto/public-stats.dto';
+import { HomeFeedQueryDto } from './dto/public-stats.dto';
 import { PublicStatsService } from './public-stats.service';
 import { getSeoulWeather } from './seoul-weather';
 
@@ -38,19 +34,9 @@ export class PublicStatsController {
     return this.publicStatsService.getFeed(query);
   }
 
-  @Get('weekly')
-  weekly(@Query() query: WeeklyStatsQueryDto) {
-    return this.publicStatsService.getWeekly(query.week);
-  }
-
   /** 목록 카드 요약 (ids=쉼표로 구분, 최대 30개) */
   @Get('summaries')
   summaries(@Query('ids') ids: string) {
     return this.publicStatsService.channelSummaries(ids ?? '');
-  }
-
-  @Get('compare')
-  compare(@Query() query: CompareStatsQueryDto) {
-    return this.publicStatsService.compare(query.ids);
   }
 }

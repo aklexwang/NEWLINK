@@ -19,11 +19,8 @@ import { LoginPromptSheet } from './components/LoginPromptSheet';
 const ChannelDetailPage = lazy(
   importWithReload(() => import('./pages/ChannelDetailPage').then((m) => ({ default: m.ChannelDetailPage }))),
 );
-const ComparePage = lazy(importWithReload(() => import('./pages/ComparePage').then((m) => ({ default: m.ComparePage }))));
 const FavoritesPage = lazy(importWithReload(() => import('./pages/FavoritesPage').then((m) => ({ default: m.FavoritesPage }))));
 const MyPage = lazy(importWithReload(() => import('./pages/MyPage').then((m) => ({ default: m.MyPage }))));
-const RankingPage = lazy(importWithReload(() => import('./pages/RankingPage').then((m) => ({ default: m.RankingPage }))));
-const WeeklyPage = lazy(importWithReload(() => import('./pages/WeeklyPage').then((m) => ({ default: m.WeeklyPage }))));
 const SubmitRoute = lazy(importWithReload(() => import('./pages/SubmitRoute')));
 const PrivacyPage = lazy(importWithReload(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))));
 
@@ -63,9 +60,10 @@ export default function App() {
                   <Route path="/categories" element={<CategoriesPage />} />
                   <Route path="/c/id/:id" element={<Lazy><ChannelDetailPage /></Lazy>} />
                   <Route path="/c/:username" element={<Lazy><ChannelDetailPage /></Lazy>} />
-                  <Route path="/ranking" element={<Lazy><RankingPage /></Lazy>} />
-                  <Route path="/weekly" element={<Lazy><WeeklyPage /></Lazy>} />
-                  <Route path="/compare" element={<Lazy><ComparePage /></Lazy>} />
+                  {/* 랭킹·주간 변화·비교 화면은 없앴다 (예전 링크는 홈으로) */}
+                  <Route path="/ranking" element={<Navigate to="/" replace />} />
+                  <Route path="/weekly" element={<Navigate to="/" replace />} />
+                  <Route path="/compare" element={<Navigate to="/" replace />} />
                   <Route path="/search" element={<Navigate to="/" replace />} />
                   <Route path="/favorites" element={<Lazy><FavoritesPage /></Lazy>} />
                   <Route path="/submit" element={<Lazy><SubmitRoute /></Lazy>} />

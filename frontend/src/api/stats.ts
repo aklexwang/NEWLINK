@@ -5,9 +5,7 @@ import type {
   ChannelMediaMix,
   ChannelPostItem,
   ChannelStatsSeries,
-  CompareStats,
   GroupConversation,
-  WeeklyStats,
 } from '../types/stats';
 
 export type {
@@ -158,19 +156,6 @@ export async function getHomeFeed(params: {
   return data;
 }
 
-export async function getWeeklyStats(week?: string): Promise<WeeklyStats> {
-  const { data } = await apiClient.get<WeeklyStats>('/stats/weekly', {
-    params: week ? { week } : undefined,
-  });
-  return data;
-}
-
-export async function getCompareStats(ids: string[]): Promise<CompareStats> {
-  const { data } = await apiClient.get<CompareStats>('/stats/compare', {
-    params: { ids: ids.join(',') },
-  });
-  return data;
-}
 
 /** 목록 카드 요약 (검색·즐겨찾기) */
 export interface ChannelSummary {
