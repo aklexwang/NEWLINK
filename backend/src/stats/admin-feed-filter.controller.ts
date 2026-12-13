@@ -13,6 +13,8 @@ import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { FeedFilterService } from './feed-filter.service';
 import type { FeedFilterSettings } from './feed-filter.logic';
 import { PublicStatsService } from './public-stats.service';
+import { LinkPreviewService } from './link-preview.service';
+import { PostPreviewService } from './post-preview.service';
 
 /** 홈 "최근 활발한 채널" 광고 거르기 설정 */
 @Controller('admin/feed-filter')
@@ -21,7 +23,25 @@ export class AdminFeedFilterController {
   constructor(
     private readonly filter: FeedFilterService,
     private readonly publicStats: PublicStatsService,
+    private readonly links: LinkPreviewService,
+    private readonly posts: PostPreviewService,
   ) {}
+
+  /** 진단: 기사 링크 미리보기(url=) 또는 글 하나(post=채널/번호) */
+  @Get('link-preview-test')
+  async linkPreviewTest(
+    @Query('url') url?: string,
+    @Query('post') post?: string,
+  ) {
+    const m =
+      typeof post === 'string'
+        ? /^@?([A-Za-z0-9_]{3,64})\/(\d{1,9})$/.exec(post)
+        : null;
+    if (m) return this.posts.diagnose(m[1], Number(m[2]));
+    if (typeof url === 'string' && /^https?:\/\//.test(url))
+      return this.links.diagnose(url.slice(0, 2000));
+    return { error: 'url= 또는 post=채널/번호' };
+  }
 
   @Get()
   get() {

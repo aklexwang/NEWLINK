@@ -12,6 +12,11 @@ const CACHE_MAX = 3000;
 const TIMEOUT_MS = 3500;
 const MAX_BYTES = 600 * 1024;
 const MAX_REDIRECTS = 3;
+/** 첫 시도가 막히면 다른 미리보기 봇 이름으로 한 번 더 */
+const USER_AGENTS = [
+  'TelegramBot (like TwitterBot)',
+  'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+];
 
 /**
  * 글 속 기사 링크의 대표 사진·제목 (텔레그램 앱의 링크 미리보기처럼).
@@ -31,8 +36,7 @@ export class LinkPreviewService {
       return hit.data;
     let job = this.inflight.get(url);
     if (!job) {
-      job = this.load(url)
-        .catch(() => null)
+      job = this.loadAny(url, [])
         .then((data) => {
           if (this.cache.size >= CACHE_MAX) {
             const oldest = this.cache.keys().next().value as string | undefined;
@@ -55,7 +59,30 @@ export class LinkPreviewService {
       throw new Error('private address');
   }
 
-  private async load(start: string): Promise<LinkPreview | null> {
+  /** 관리자 진단: 어디서 막히는지 단계별로 */
+  async diagnose(url: string) {
+    const trace: string[] = [];
+    const data = await this.loadAny(url, trace);
+    return { url, ok: !!data, data, trace };
+  }
+
+  private async loadAny(url: string, trace: string[]) {
+    for (const ua of USER_AGENTS) {
+      try {
+        const data = await this.load(url, ua, trace);
+        if (data) return data;
+      } catch (e) {
+        trace.push(`error(${ua.slice(0, 12)}): ${(e as Error).message}`);
+      }
+    }
+    return null;
+  }
+
+  private async load(
+    start: string,
+    ua: string,
+    trace: string[],
+  ): Promise<LinkPreview | null> {
     let url = new URL(start);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
       await this.assertPublic(url);
@@ -63,11 +90,13 @@ export class LinkPreviewService {
         redirect: 'manual',
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
-          // 기사 사이트들은 미리보기 봇에게 og 태그를 준다
-          'User-Agent': 'TelegramBot (like TwitterBot)',
+          'User-Agent': ua,
           Accept: 'text/html,application/xhtml+xml',
+          'Accept-Language': 'ko,en;q=0.8',
         },
       });
+      const type = res.headers.get('content-type') ?? '';
+      trace.push(`${ua.slice(0, 12)} ${url.host} → ${res.status} ${type}`);
       if (res.status >= 300 && res.status < 400) {
         const loc = res.headers.get('location');
         if (!loc) return null;
@@ -75,10 +104,11 @@ export class LinkPreviewService {
         continue;
       }
       if (!res.ok) return null;
-      if (!(res.headers.get('content-type') ?? '').includes('html'))
-        return null;
+      if (!type.includes('html')) return null;
       const html = await readLimited(res, MAX_BYTES);
-      return parseLinkPreviewHtml(html, url.toString());
+      const data = parseLinkPreviewHtml(html, url.toString());
+      if (!data) trace.push(`no og:image (html ${html.length}b)`);
+      return data;
     }
     return null;
   }

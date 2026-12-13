@@ -93,6 +93,24 @@ export class PostPreviewService {
     return { data, cacheable: true };
   }
 
+  /** 관리자 진단: 글 하나가 왜 카드 없이 나오는지 */
+  async diagnose(username: string, messageId: number) {
+    const res = await this.fetcher.fetchHtml(
+      `https://t.me/${encodeURIComponent(username)}/${messageId}?embed=1`,
+    );
+    const data = res.html ? parsePostEmbedHtml(res.html) : null;
+    const url = data ? firstExternalUrl(data.text) : null;
+    return {
+      embedStatus: res.status,
+      parsed: !!data,
+      images: data?.images.length ?? 0,
+      videoUrl: data?.videoUrl ?? null,
+      text: data?.text?.slice(0, 300) ?? null,
+      firstUrl: url,
+      link: url ? await this.links.diagnose(url) : null,
+    };
+  }
+
   private remember(key: string, data: PostEmbedPreview | null) {
     if (this.cache.size >= CACHE_MAX) {
       for (const oldest of this.cache.keys()) {
