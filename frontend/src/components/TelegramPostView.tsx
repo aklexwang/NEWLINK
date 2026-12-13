@@ -51,15 +51,23 @@ export function OwnPostPreview({
   useEffect(() => {
     if (!visible) return;
     let alive = true;
-    getPostPreview(channelId, post.messageId)
-      .then((data) => {
-        if (alive) setPreview(data);
-      })
-      .catch(() => {
-        if (alive) setPreview(null);
-      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // 텔레그램이 잠깐 막아서 못 받으면 조금 뒤 두 번까지 다시 받아 본다
+    const RETRY_MS = [20_000, 60_000];
+    const load = (attempt: number) => {
+      getPostPreview(channelId, post.messageId)
+        .catch(() => null)
+        .then((data) => {
+          if (!alive) return;
+          setPreview((prev) => data ?? prev ?? null);
+          if (!data && attempt < RETRY_MS.length)
+            timer = setTimeout(() => load(attempt + 1), RETRY_MS[attempt]);
+        });
+    };
+    load(0);
     return () => {
       alive = false;
+      if (timer) clearTimeout(timer);
     };
   }, [visible, channelId, post.messageId]);
 

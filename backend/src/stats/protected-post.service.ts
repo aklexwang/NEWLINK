@@ -13,7 +13,7 @@ export const KEY_PROTECTED_ROOMS = 'feed:protected-media-rooms';
 const DEFAULT_ROOMS = ['raison777'];
 const DIR = join(tmpdir(), 'feed-protected');
 const HIT_MS = 6 * 60 * 60 * 1000;
-const MISS_MS = 30 * 60 * 1000;
+const MISS_MS = 5 * 60 * 1000;
 const MAX_FILES = 400;
 
 export function protectedMediaName(

@@ -9,7 +9,9 @@ import { firstExternalUrl } from './link-preview.logic';
 import { LinkPreviewService } from './link-preview.service';
 import { ProtectedPostService } from './protected-post.service';
 
-const CACHE_MS = 30 * 60 * 1000;
+const CACHE_MS = 3 * 60 * 60 * 1000;
+/** 텔레그램이 잠깐 막을 때(429)는 예전에 받아 둔 것을 대신 보여 준다 */
+const STALE_MS = 24 * 60 * 60 * 1000;
 const EMPTY_CACHE_MS = 10 * 60 * 1000;
 const CACHE_MAX = 3000;
 
@@ -65,7 +67,11 @@ export class PostPreviewService {
     if (!job) {
       job = this.load(username, messageId, channel)
         .then(({ data, cacheable }) => {
-          if (cacheable) this.remember(key, data);
+          if (cacheable) {
+            this.remember(key, data);
+            return data;
+          }
+          if (hit?.data && Date.now() - hit.at < STALE_MS) return hit.data;
           return data;
         })
         .finally(() => this.inflight.delete(key));
@@ -80,6 +86,22 @@ export class PostPreviewService {
     messageId: number,
     channel?: Channel,
   ): Promise<{ data: PostEmbedPreview | null; cacheable: boolean }> {
+    // 어드민이 허용한 콘텐츠 보호 방: 공개 웹(t.me)은 어차피 "앱에서 보세요"라서 바로 회원 계정으로
+    if (channel && (await this.protectedPosts.allowed(username))) {
+      const prot = await this.protectedPosts.get(channel, username, messageId);
+      if (prot)
+        return {
+          data: {
+            text: prot.text,
+            images: prot.images,
+            hasVideo: false,
+            videoUrl: null,
+            views: null,
+            postedAt: null,
+          },
+          cacheable: true,
+        };
+    }
     const res = await this.fetcher.fetchHtml(
       `https://t.me/${encodeURIComponent(username)}/${messageId}?embed=1`,
     );
