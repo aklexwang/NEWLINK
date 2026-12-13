@@ -1,6 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ChannelPost } from './channel-post.entity';
+import { PostPreviewCache } from './post-preview-cache.entity';
 import { Channel, ChannelStatus } from '../channels/channel.entity';
 import { extractTelegramUsernameFromLink } from '../channels/telegram-username';
 import { parsePostEmbedHtml, type PostEmbedPreview } from './post-embed.logic';
@@ -22,6 +25,7 @@ const CACHE_MAX = 3000;
  */
 @Injectable()
 export class PostPreviewService {
+  private readonly logger = new Logger(PostPreviewService.name);
   private readonly cache = new Map<
     string,
     { at: number; data: PostEmbedPreview | null }
@@ -35,6 +39,10 @@ export class PostPreviewService {
   constructor(
     @InjectRepository(Channel)
     private readonly channelRepository: Repository<Channel>,
+    @InjectRepository(PostPreviewCache)
+    private readonly stored: Repository<PostPreviewCache>,
+    @InjectRepository(ChannelPost)
+    private readonly posts: Repository<ChannelPost>,
     private readonly links: LinkPreviewService,
     private readonly protectedPosts: ProtectedPostService,
   ) {}
@@ -59,7 +67,24 @@ export class PostPreviewService {
       throw new NotFoundException('게시글을 찾을 수 없어요.');
     }
     const key = `${username.toLowerCase()}/${messageId}`;
-    const hit = this.cache.get(key);
+    let hit = this.cache.get(key);
+    // 서버가 다시 켜져 메모리가 비었으면 DB 에 보관한 것부터
+    if (!hit) {
+      const row = await this.stored
+        .findOne({ where: { key } })
+        .catch(() => null);
+      if (row && Date.now() - row.fetchedAt.getTime() < STALE_MS) {
+        try {
+          hit = {
+            at: row.fetchedAt.getTime(),
+            data: JSON.parse(row.data) as PostEmbedPreview,
+          };
+          this.cache.set(key, hit);
+        } catch {
+          hit = undefined;
+        }
+      }
+    }
     const ttl = hit?.data ? CACHE_MS : EMPTY_CACHE_MS;
     if (hit && Date.now() - hit.at < ttl) return hit.data;
 
@@ -71,7 +96,8 @@ export class PostPreviewService {
             this.remember(key, data);
             return data;
           }
-          if (hit?.data && Date.now() - hit.at < STALE_MS) return hit.data;
+          const old = hit;
+          if (old?.data && Date.now() - old.at < STALE_MS) return old.data;
           return data;
         })
         .finally(() => this.inflight.delete(key));
@@ -165,5 +191,59 @@ export class PostPreviewService {
       }
     }
     this.cache.set(key, { at: Date.now(), data });
+    // 받은 글은 DB 에도 보관 (보호 방 사진은 서버 임시 파일이라 제외 — 회원 계정으로 다시 읽음)
+    if (
+      data &&
+      !data.images.some((src) => src.startsWith('/api/media/feed-protected/'))
+    ) {
+      void this.stored
+        .save({ key, data: JSON.stringify(data), fetchedAt: new Date() })
+        .catch(() => undefined);
+    }
+  }
+
+  /**
+   * 미리 받아 두기: 홈 피드에 고른 방의 최근 글 중 아직 없는 것을 조금씩 받아 둔다.
+   * 회원이 피드를 열 때 텔레그램에 한꺼번에 몰리지 않게 (피드는 중요 — 12/13 사장님).
+   */
+  private warming = false;
+
+  @Cron('*/5 * * * *')
+  async warmFeed(): Promise<void> {
+    if (this.warming || process.env.NODE_ENV === 'test') return;
+    this.warming = true;
+    try {
+      const since = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+      const rows: Array<{
+        channelId: string;
+        messageId: number;
+        username: string | null;
+      }> = await this.posts.query(
+        `SELECT p.channel_id AS "channelId", p.message_id AS "messageId", c.username AS "username"
+           FROM channel_posts p
+           JOIN channels c ON c.id = p.channel_id
+          WHERE c.feed_picked = true AND c.status = $1
+            AND p.posted_at > $2 AND p.deleted_at IS NULL
+          ORDER BY p.posted_at DESC
+          LIMIT 60`,
+        [ChannelStatus.ACTIVE, since],
+      );
+      let fetched = 0;
+      for (const r of rows) {
+        if (fetched >= 15) break;
+        const u = (r.username ?? '').replace(/^@/, '').toLowerCase();
+        if (!u) continue;
+        const key = `${u}/${Number(r.messageId)}`;
+        const hit = this.cache.get(key);
+        if (hit?.data && Date.now() - hit.at < CACHE_MS) continue;
+        await this.get(r.channelId, Number(r.messageId)).catch(() => null);
+        fetched += 1;
+        await new Promise((res) => setTimeout(res, 3000));
+      }
+    } catch (error) {
+      this.logger.warn(`피드 미리 받기 실패: ${String(error)}`);
+    } finally {
+      this.warming = false;
+    }
   }
 }

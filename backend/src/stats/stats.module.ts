@@ -13,6 +13,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CategoryAiService } from '../auto-manage/category-ai.service';
 import { PostPreviewService } from './post-preview.service';
+import { PostPreviewCache } from './post-preview-cache.entity';
 import { ProtectedPostService } from './protected-post.service';
 import { FeedMediaController } from './feed-media.controller';
 import { LinkPreviewService } from './link-preview.service';
@@ -78,6 +79,7 @@ import { StatsService } from './stats.service';
       CategoryEntity,
       RankAd,
       AppSetting,
+      PostPreviewCache,
     ]),
   ],
   controllers: [
