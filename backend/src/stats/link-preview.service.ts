@@ -7,9 +7,9 @@ import {
 } from './link-preview.logic';
 
 const HIT_MS = 6 * 60 * 60 * 1000;
-const MISS_MS = 60 * 60 * 1000;
+const MISS_MS = 10 * 60 * 1000;
 const CACHE_MAX = 3000;
-const TIMEOUT_MS = 3500;
+const TIMEOUT_MS = 6000;
 const MAX_BYTES = 600 * 1024;
 const MAX_REDIRECTS = 3;
 /** 첫 시도가 막히면 다른 미리보기 봇 이름으로 한 번 더 */

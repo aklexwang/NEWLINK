@@ -101,7 +101,8 @@ export class PostPreviewService {
       }
     }
     const ttl = hit?.data ? CACHE_MS : EMPTY_CACHE_MS;
-    if (hit && Date.now() - hit.at < ttl) return hit.data;
+    if (hit && Date.now() - hit.at < ttl)
+      return this.withLinkCard(key, hit.data);
 
     let job = this.inflight.get(key);
     if (!job) {
@@ -118,7 +119,26 @@ export class PostPreviewService {
         .finally(() => this.inflight.delete(key));
       this.inflight.set(key, job);
     }
-    return job;
+    return job.then((data) => this.withLinkCard(key, data));
+  }
+
+  /**
+   * 링크만 있는 글인데 기사 카드가 비어 있으면(처음에 기사 사이트가 늦었던 경우) 다시 붙인다.
+   * 기사 미리보기는 따로 기억해 두므로 가볍다. 붙으면 보관본도 새로 저장.
+   */
+  private async withLinkCard(
+    key: string,
+    data: PostEmbedPreview | null,
+  ): Promise<PostEmbedPreview | null> {
+    if (!data || data.images.length > 0 || data.videoUrl || data.linkPreview)
+      return data;
+    const url = firstExternalUrl(data.text);
+    if (!url) return data;
+    const card = await this.links.get(url).catch(() => null);
+    if (!card) return data;
+    const next = { ...data, linkPreview: card };
+    this.remember(key, next);
+    return next;
   }
 
   /** 429·타임아웃 같은 일시 실패는 기억하지 않고, 다음 요청에서 다시 시도한다 */
