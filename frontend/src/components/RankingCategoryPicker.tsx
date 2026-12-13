@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RankingCategoryItem } from '../types/ranking';
 import { CategoryIcon } from './CategoryIcon';
 import { ChristmasSnow, isChristmasSeason } from './ChristmasLights';
@@ -15,6 +15,25 @@ export function RankingCategoryPicker({
   onSelect,
 }: RankingCategoryPickerProps) {
   const [open, setOpen] = useState(false);
+  // 목록 높이: 화면 아래 메뉴(약 80px)에 가리지 않게, 상자 아래부터 남은 높이만큼 (광고가 위에 있어도 끝까지 스크롤)
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [panelMax, setPanelMax] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const fit = () => {
+      const rect = boxRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const nav = document.querySelector('[data-bottom-nav]')?.getBoundingClientRect().height ?? 80;
+      setPanelMax(Math.max(200, Math.min(520, window.innerHeight - rect.bottom - nav - 12)));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('scroll', fit, { passive: true });
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('scroll', fit);
+    };
+  }, [open]);
   const xmas = isChristmasSeason();
   // 카테고리 색: 보라색 #8774E0 고정 (요일 따라 바뀌지 않음)
   const day = { main: '#8774e0', light: '#a99cec', text: '#ffffff' };
@@ -51,7 +70,7 @@ export function RankingCategoryPicker({
   if (!selectedCategory) return null;
 
   return (
-    <div className="relative z-30 bg-tg-bg px-4 py-3">
+    <div ref={boxRef} className="relative z-30 bg-tg-bg px-4 py-3">
       {/* 지금 보는 카테고리 한 줄 + 오른쪽 [카테고리 바꾸기]로 목록 열기 */}
       {/* 테두리: 보라색 #8774E0 */}
       <div
@@ -95,7 +114,8 @@ export function RankingCategoryPicker({
             className="fixed inset-0 z-40 bg-black/25"
             onClick={close}
           />
-          <div className="absolute inset-x-3 top-[calc(100%-6px)] z-50 flex max-h-[min(70dvh,520px)] flex-col overflow-hidden rounded-2xl bg-nl-bg shadow-2xl animate-[dropdown-down_0.2s_ease-out]">
+          <div style={panelMax ? { maxHeight: panelMax } : undefined}
+            className="absolute inset-x-3 top-[calc(100%-6px)] z-50 flex max-h-[min(70dvh,520px)] flex-col overflow-hidden rounded-2xl bg-nl-bg shadow-2xl animate-[dropdown-down_0.2s_ease-out]">
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 py-3">
               {filtered.length === 0 ? (
