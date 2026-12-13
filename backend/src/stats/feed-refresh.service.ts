@@ -9,6 +9,7 @@ import {
   FEED_PUBLIC_REFRESH_MS,
   feedMtprotoIntervalMs,
   isRefreshDue,
+  shouldFallbackToFull,
 } from './feed-refresh.logic';
 import { MtprotoCollectorService } from './mtproto-collector.service';
 import { PublicStatsService } from './public-stats.service';
@@ -32,6 +33,7 @@ export class FeedRefreshService {
   private readonly logger = new Logger(FeedRefreshService.name);
   private running = false;
   private readonly lastQuickAt = new Map<string, number>();
+  private readonly lastFallbackAt = new Map<string, number>();
 
   constructor(
     @InjectRepository(Channel)
@@ -99,9 +101,21 @@ export class FeedRefreshService {
         const result = await this.mtproto.refreshRecentPosts(room);
         checked += 1;
         if (result.ok && (result.newPosts ?? 0) > 0) changed += 1;
-        if (!result.ok && result.reason === 'no_access') {
-          // 접근 정보가 없으면 정식 수집으로 (초대 링크 확인·가입 포함, 한도 안에서)
-          const full = await this.collector.collectPublicPageNow(room);
+        if (
+          !result.ok &&
+          shouldFallbackToFull(
+            result.reason,
+            this.lastFallbackAt.get(room.id),
+            nowMs,
+          )
+        ) {
+          // 접근 정보가 없거나 낡았으면(수집 계정이 바뀐 경우 등) 정식 수집으로 아이디부터 다시 읽는다.
+          // 미리보기 막힌 채널은 웹으로는 글을 못 읽으므로 수집 계정 정식 수집(collectOne)을 쓴다
+          this.lastFallbackAt.set(room.id, nowMs);
+          this.logger.warn(
+            `홈 피드 방 빠른 확인 실패(${room.title} · ${result.reason ?? '?'}) → 정식 수집`,
+          );
+          const full = await this.collector.collectOne(room);
           if (full.ok) changed += 1;
         }
       } else {

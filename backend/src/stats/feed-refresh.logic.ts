@@ -22,3 +22,19 @@ export function isRefreshDue(
   if (lastAtMs == null) return true;
   return nowMs - lastAtMs >= intervalMs;
 }
+
+/** 빠른 확인이 실패한 방은 정식 수집(아이디 다시 조회)으로 — 같은 방은 이 간격에 한 번만 */
+export const FEED_FULL_FALLBACK_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * 수집 계정 빠른 확인이 실패했을 때 정식 수집으로 다시 읽을지.
+ * 한도·쉬어라(skipped·disabled)는 계정 사정이라 기다리고, 나머지(접근 정보 없음·낡음·채널 오류)는 다시 조회한다.
+ */
+export function shouldFallbackToFull(
+  reason: string | undefined,
+  lastFallbackMs: number | null | undefined,
+  nowMs: number,
+): boolean {
+  if (reason === 'skipped' || reason === 'disabled') return false;
+  return isRefreshDue(lastFallbackMs, FEED_FULL_FALLBACK_MS, nowMs);
+}
