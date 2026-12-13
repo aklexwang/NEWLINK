@@ -39,7 +39,7 @@ export function TextAdMarquee() {
         trackTextAdClick(ad.id);
       }}
       aria-label={`광고: ${ad.text}`}
-      className="flex w-full items-center gap-2 border-b border-nl-line px-4 py-2.5 text-left"
+      className="-mt-1 flex w-full items-center gap-2 border-b border-nl-line px-4 pt-0.5 pb-2 text-left"
     >
       <span className="relative min-w-0 flex-1 overflow-hidden">
         <span
