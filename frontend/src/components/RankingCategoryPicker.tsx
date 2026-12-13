@@ -109,7 +109,7 @@ export function RankingCategoryPicker({
                         key={category.id}
                         type="button"
                         onClick={() => handleSelect(category.id)}
-                        className={`rounded-[22px] text-center transition active:scale-[0.97] ${
+                        className={`aspect-square rounded-[22px] text-center transition active:scale-[0.97] ${
                           active
                             ? 'day-ring p-[2px]'
                             : 'bg-gradient-to-b from-[var(--nl-line)] via-[var(--nl-line)] to-transparent p-px'
@@ -119,7 +119,7 @@ export function RankingCategoryPicker({
                         }
                       >
                         <span
-                          className={`relative flex h-full flex-col items-center gap-2 overflow-hidden px-2 pt-3.5 pb-3 ${
+                          className={`relative flex h-full flex-col items-center justify-center gap-2 overflow-hidden px-2 ${
                             active
                               ? 'rounded-[20px] bg-nl-elev'
                               : 'rounded-[21px] bg-tg-secondary'
