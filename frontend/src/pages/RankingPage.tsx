@@ -129,10 +129,10 @@ export function RankingPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
-      {/* 홈 배너 광고: 홈 위 탭(랭킹·급상승·그룹) 어디서든 맨 위에 */}
-      <HomeBanner />
-      <header className="bg-tg-bg px-4 pb-2 pt-5">
-        <h1 className="text-center text-[22px] font-bold tracking-tight text-tg-text">랭킹</h1>
+      {/* 맨 위 "랭킹" 제목 → 그 아래 홈 배너 광고 */}
+      <h1 className="bg-tg-bg px-4 pt-4 text-center text-[22px] font-bold tracking-tight text-tg-text">랭킹</h1>
+      <HomeBanner className="px-4 pt-3 pb-1" />
+      <header className="bg-tg-bg px-4 pb-2 pt-1">
 
         <div className="mt-3 flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
           {(
