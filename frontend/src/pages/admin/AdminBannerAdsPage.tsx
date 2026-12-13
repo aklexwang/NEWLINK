@@ -278,6 +278,25 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
     void load();
   }, [load]);
 
+  // 카드에서 바로 노출 초 바꾸기
+  const [secEditId, setSecEditId] = useState<string | null>(null);
+  const [secValue, setSecValue] = useState('');
+  const saveSeconds = async (banner: AdminBanner) => {
+    const sec = Number(secValue);
+    if (!Number.isFinite(sec) || sec < 1 || sec > 600) {
+      setMessage('노출 초는 1~600초로 넣어 주세요.');
+      return;
+    }
+    try {
+      await updateAdminBanner(banner.id, { displaySeconds: Math.round(sec) });
+      setSecEditId(null);
+      setMessage(`"${banner.title}" 노출 시간을 ${Math.round(sec)}초로 바꿨어요.`);
+      await load();
+    } catch (error) {
+      setMessage(adminApiErrorMessage(error, '바꾸지 못했습니다.'));
+    }
+  };
+
   const saveSlot = async () => {
     try {
       await setBannerSlot(mode, {
@@ -451,11 +470,44 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                       <span className="mr-1.5 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">
                         📍 {bannerPlacementLabel(banner.placement)}
                       </span>
-                      <span className="mr-1.5 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800">
-                        ⏱ {banner.displaySeconds}초
-                        {slot && slot.pricePerSecond > 0 &&
-                          ` · $${bannerCost(banner.displaySeconds, slot.pricePerSecond, banner.startsAt, banner.endsAt).amount}`}
-                      </span>
+                      {secEditId === banner.id ? (
+                        <span className="mr-1.5 inline-flex items-center gap-1 align-middle">
+                          <input
+                            type="number"
+                            min={1}
+                            max={600}
+                            autoFocus
+                            value={secValue}
+                            onChange={(e) => setSecValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') void saveSeconds(banner);
+                              if (e.key === 'Escape') setSecEditId(null);
+                            }}
+                            className="h-7 w-16 rounded-lg bg-background px-2 text-xs ring-1 ring-indigo-300"
+                          />
+                          <span className="text-xs">초</span>
+                          <button type="button" onClick={() => void saveSeconds(banner)} className="h-7 rounded-lg bg-indigo-600 px-2.5 text-xs font-bold text-white">
+                            저장
+                          </button>
+                          <button type="button" onClick={() => setSecEditId(null)} className="h-7 rounded-lg bg-muted px-2 text-xs">
+                            취소
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          title="눌러서 노출 초 바꾸기"
+                          onClick={() => {
+                            setSecEditId(banner.id);
+                            setSecValue(String(banner.displaySeconds));
+                          }}
+                          className="mr-1.5 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-200 hover:bg-indigo-200"
+                        >
+                          ⏱ {banner.displaySeconds}초 ✎
+                          {slot && slot.pricePerSecond > 0 &&
+                            ` · $${bannerCost(banner.displaySeconds, slot.pricePerSecond, banner.startsAt, banner.endsAt).amount}`}
+                        </button>
+                      )}
                       순서 {banner.sortOrder} ·{' '}
                       {kstDateInput(banner.startsAt, false) || '처음부터'} ~ {kstDateInput(banner.endsAt, true) || '계속'}
                     </p>
