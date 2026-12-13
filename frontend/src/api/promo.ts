@@ -30,6 +30,8 @@ export type PromoStatus = {
   configured: boolean;
   /** 홍보 계정 1·2번 */
   accounts?: PromoAccountStatus[];
+  /** 오늘 홍보한 방과 방마다 보낸 횟수 */
+  todayRooms?: { id: string; title: string; username: string | null; memberCount: number | null; account: number; count: number }[];
   account: { name: string; username: string | null; premium: boolean } | null;
   accountError: string | null;
   settings: PromoSettings;

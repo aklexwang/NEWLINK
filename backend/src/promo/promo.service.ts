@@ -313,6 +313,21 @@ export class PromoService {
         };
       }),
     );
+    // 오늘 홍보한 방(방마다 보낸 횟수, 많은 순)
+    const todayIds = [...today.byTarget.keys()];
+    const todayTargets = todayIds.length
+      ? await this.targets.find({ where: { id: In(todayIds) } })
+      : [];
+    const todayRooms = todayTargets
+      .map((t) => ({
+        id: t.id,
+        title: t.title,
+        username: t.username,
+        memberCount: t.memberCount,
+        account: t.account ?? 1,
+        count: today.byTarget.get(t.id) ?? 0,
+      }))
+      .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
     const first = accounts.find((a) => a.configured) ?? accounts[0];
     const account = first.account;
     const accountError = first.accountError;
@@ -341,6 +356,7 @@ export class PromoService {
         settings.hourEnd,
       ),
       todaySent: today.total,
+      todayRooms,
       rooms,
       targetTotal,
       targetOn,

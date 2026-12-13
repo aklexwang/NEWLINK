@@ -176,6 +176,43 @@ function AdminPromoPageInner() {
           </div>
         ) : (
           <div className="space-y-4">
+            {/* 오늘 홍보 요약: 홍보한 방 수 · 보낸 횟수 · 방별 횟수 */}
+            <div className="rounded-2xl bg-primary/5 p-4 ring-1 ring-primary/20">
+              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                <p className="text-sm font-semibold text-subtle">오늘 홍보</p>
+                <p className="text-[15px]">
+                  홍보한 방 <b className="text-2xl text-primary">{status.todayRooms?.length ?? 0}</b>곳
+                </p>
+                <p className="text-[15px]">
+                  보낸 횟수 <b className="text-2xl text-primary">{status.todaySent}</b>건
+                </p>
+                {(status.accounts ?? []).filter((a) => a.configured).length > 1 && (
+                  <p className="text-xs text-muted-foreground">
+                    {(status.accounts ?? [])
+                      .filter((a) => a.configured)
+                      .map((a) => `${a.slot}번 ${a.todaySent}건`)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+              {(status.todayRooms?.length ?? 0) > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {status.todayRooms!.map((r) => (
+                    <span
+                      key={r.id}
+                      className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs ring-1 ring-border"
+                      title={r.username ? `@${r.username}` : undefined}
+                    >
+                      <span className="rounded bg-sky-500/15 px-1 text-[10px] font-bold text-sky-600">{r.account}번</span>
+                      <span className="max-w-[180px] truncate">{r.title}</span>
+                      <b className="text-primary">{r.count}건</b>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-muted-foreground">아직 오늘 보낸 홍보가 없어요.</p>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1 text-sm text-muted-foreground">
                 오늘 전체 {status.todaySent}건 · 켜진 홍보 글 {status.creativeOn}개 · 마지막 {fmtTime(status.lastPostedAt)} ·{' '}
