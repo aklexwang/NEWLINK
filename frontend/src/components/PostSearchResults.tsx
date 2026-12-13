@@ -129,9 +129,6 @@ export function PostSearchResults({ keyword }: { keyword: string }) {
 
   return (
     <div className="px-4 pb-6">
-      {postQueryLength(keyword) === 2 && (
-        <p className="pt-2 text-[12px] text-nl-muted">2글자 검색은 최근 90일 글에서 찾아요. 3글자 이상이면 1년 치를 찾아요.</p>
-      )}
       {items.map((item) => {
         const detail = channelDetailPath(item.channel);
         return (
