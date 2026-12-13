@@ -56,7 +56,8 @@ function BannerEditor({
   const [seconds, setSeconds] = useState(String(banner?.displaySeconds ?? 5));
   const [placement, setPlacement] = useState(banner?.placement ?? defaultPlacement);
   // 카테고리 자리는 얇은 배너(카테고리 선택 상자와 같은 높이)
-  const slim = placement.startsWith('category:');
+  // 카테고리 배너도 홈 배너와 같은 크기(3:1)로 나온다 (12/13)
+  const slim = false;
   const size = slim ? { w: 1200, h: 228, ratio: 1200 / 228, label: '1200×228px (얇은 배너)' } : { w: BANNER_SIZE.width, h: BANNER_SIZE.height, ratio: 3, label: `${BANNER_SIZE.width}×${BANNER_SIZE.height}px (3:1)` };
   const [paidUsdt, setPaidUsdt] = useState(banner?.paidUsdt != null ? String(banner.paidUsdt) : '');
   const [paidOn, setPaidOn] = useState(banner?.paidOn ?? '');
@@ -127,7 +128,7 @@ function BannerEditor({
       <div>
         <p className="text-sm font-medium text-subtle">
           배너 이미지 · {size.label}, JPG·PNG·WebP, {BANNER_SIZE.maxMb}MB 이하
-          {slim && ' · 카테고리 화면은 카테고리 선택 상자와 같은 높이로 나와요'}
+          
         </p>
         <label className="mt-2 block max-w-[600px] cursor-pointer overflow-hidden rounded-xl bg-muted ring-1 ring-border">
           {preview ? (
@@ -435,7 +436,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                 <img
                   src={resolveMediaUrl(banner.imageUrl)}
                   alt={banner.title}
-                  className={`block w-full shrink-0 object-cover sm:w-[360px] ${banner.placement?.startsWith('category:') ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`}
+                  className={`block w-full shrink-0 object-cover sm:w-[360px] aspect-[3/1]`}
                 />
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 p-4">
                   <div className="min-w-0 flex-1">
