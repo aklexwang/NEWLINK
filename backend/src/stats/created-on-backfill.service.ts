@@ -8,7 +8,7 @@ import { createPreviewTelegramFetcher } from './public-telegram-fetch.logic';
 import { extractTelegramUsernameFromLink } from '../channels/telegram-username';
 import { firstPostCreatedOn } from './created-on.logic';
 
-const BATCH = 25;
+const BATCH = 50;
 const GAP_MS = 2500;
 /** 조회(Resolve) 한도 중 이만큼은 정식 수집용으로 남긴다 */
 const RESOLVE_RESERVE = 80;
@@ -101,11 +101,13 @@ export class CreatedOnBackfillService {
       extractTelegramUsernameFromLink(c.link ?? '') ??
       ''
     ).trim();
+    let webTried = false;
     if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u)) {
       const res = await this.fetcher
         .fetchHtml(`https://t.me/${encodeURIComponent(u)}/1?embed=1`)
         .catch(() => null);
       if (res?.html && res.status < 400) {
+        webTried = true;
         const at = firstPostCreatedOn(res.html);
         if (at) {
           await this.channels.update(c.id, { createdOn: at });
@@ -118,6 +120,8 @@ export class CreatedOnBackfillService {
     }
     const r = await this.mtproto.fillCreatedOn(c, RESOLVE_RESERVE);
     if (r === 'ok') this.viaMtproto += 1;
+    // 공개 웹으로 확인했는데 1번 글이 지워진 방: 수집 계정 한도가 없으면 며칠 뒤 다시 (매번 다시 묻지 않게)
+    if (r === 'skipped' && webTried) return 'none';
     return r;
   }
 
