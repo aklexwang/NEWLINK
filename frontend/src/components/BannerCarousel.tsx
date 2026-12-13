@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { trackAdImpressions, trackBannerClick, type PublicBanner } from '../api/ads';
+import { isHouseAdBanner, trackAdImpressions, trackBannerClick, type PublicBanner } from '../api/ads';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../providers/AuthProvider';
+import { openLoginPrompt } from '../utils/loginPrompt';
 import { openTelegramChannel, useTelegram } from '../hooks/useTelegram';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 
@@ -26,6 +29,8 @@ export function BannerCarousel({
   slim?: boolean;
 }) {
   const { webApp, isLocalBrowser } = useTelegram();
+  const navigate = useNavigate();
+  const { status: authStatus } = useAuth();
   const count = banners.length;
   const loop = count > 1;
   // 화면 순서: [마지막 복제, 1, 2, …, n, 첫번째 복제] → 진짜 첫 배너는 pos 1
@@ -95,8 +100,21 @@ export function BannerCarousel({
   if (count === 0) return null;
 
   const open = (banner: PublicBanner) => {
-    openTelegramChannel(webApp, isLocalBrowser, banner.link);
     trackBannerClick(banner.id);
+    // 우리 광고문의 배너: 로그인 회원은 앱 안 광고문의 화면, 아니면 로그인 안내
+    if (isHouseAdBanner(banner.link)) {
+      if (authStatus === 'loading') return;
+      if (authStatus !== 'authenticated') {
+        openLoginPrompt({
+          reason: '광고문의는 로그인 후 할 수 있어요. 로그인해 주세요.',
+          onSuccess: () => navigate('/ad-inquiry'),
+        });
+        return;
+      }
+      navigate('/ad-inquiry');
+      return;
+    }
+    openTelegramChannel(webApp, isLocalBrowser, banner.link);
   };
 
   return (

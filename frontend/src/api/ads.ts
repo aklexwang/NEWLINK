@@ -263,3 +263,45 @@ export async function updateAdminTextAd(id: string, form: TextAdForm): Promise<v
 export async function deleteAdminTextAd(id: string): Promise<void> {
   await apiClient.delete(`/admin/text-ads/${id}`, { headers: getAdminAuthHeaders() });
 }
+
+/** 우리 텔레링크 광고문의 배너(@Kplay33 로 연결된 배너): 앱 안 광고문의 화면으로 */
+export function isHouseAdBanner(link: string | null | undefined): boolean {
+  return /t(elegram)?\.me\/kplay33\b/i.test(link ?? '');
+}
+
+export const AD_INQUIRY_PRODUCTS = ['홈 배너 광고', '카테고리 배너 광고', '카테고리 순위 광고', '한 줄 광고', '기타'] as const;
+
+export async function submitAdInquiry(input: {
+  products: string[];
+  channelLink: string;
+  contact: string;
+  message: string;
+}): Promise<void> {
+  await apiClient.post('/ad-inquiries', input);
+}
+
+export type AdminAdInquiry = {
+  id: string;
+  telegramId: string;
+  username: string | null;
+  displayName: string | null;
+  products: string[];
+  channelLink: string | null;
+  contact: string;
+  message: string;
+  status: 'new' | 'done';
+  createdAt: string;
+};
+
+export async function getAdminAdInquiries(): Promise<AdminAdInquiry[]> {
+  const { data } = await apiClient.get<AdminAdInquiry[]>('/admin/ad-inquiries', { headers: getAdminAuthHeaders() });
+  return data;
+}
+
+export async function setAdminAdInquiryStatus(id: string, status: 'new' | 'done'): Promise<void> {
+  await apiClient.patch(`/admin/ad-inquiries/${id}`, { status }, { headers: getAdminAuthHeaders() });
+}
+
+export async function deleteAdminAdInquiry(id: string): Promise<void> {
+  await apiClient.delete(`/admin/ad-inquiries/${id}`, { headers: getAdminAuthHeaders() });
+}

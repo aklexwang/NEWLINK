@@ -1,0 +1,110 @@
+import { randomUUID } from 'crypto';
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { MoreThan, Repository } from 'typeorm';
+import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
+import { AdInquiry } from './ad-inquiry.entity';
+
+export const AD_INQUIRY_PRODUCTS = [
+  '홈 배너 광고',
+  '카테고리 배너 광고',
+  '카테고리 순위 광고',
+  '한 줄 광고',
+  '기타',
+] as const;
+const DAILY_MAX = 5;
+
+function clean(raw: unknown, max: number): string {
+  if (typeof raw !== 'string') return '';
+  return [...raw.replace(/\r/g, '').trim()].slice(0, max).join('');
+}
+
+@Injectable()
+export class AdInquiriesService {
+  constructor(
+    @InjectRepository(AdInquiry)
+    private readonly repo: Repository<AdInquiry>,
+  ) {}
+
+  async create(user: TelegramUser, body: Record<string, unknown>) {
+    const products = Array.isArray(body.products)
+      ? [
+          ...new Set(
+            body.products.filter(
+              (p): p is string =>
+                typeof p === 'string' &&
+                (AD_INQUIRY_PRODUCTS as readonly string[]).includes(p),
+            ),
+          ),
+        ]
+      : [];
+    const contact = clean(body.contact, 100).replace(/\s+/g, ' ');
+    const message = clean(body.message, 1000);
+    const channelLink = clean(body.channelLink, 512) || null;
+    if (products.length === 0)
+      throw new BadRequestException('광고 종류를 하나 이상 골라 주세요.');
+    if (!contact)
+      throw new BadRequestException('연락받을 텔레그램 아이디를 적어 주세요.');
+    if (message.length < 2)
+      throw new BadRequestException('문의 내용을 적어 주세요.');
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const recent = await this.repo.count({
+      where: { telegramId: String(user.id), createdAt: MoreThan(since) },
+    });
+    if (recent >= DAILY_MAX)
+      throw new HttpException(
+        '하루에 5번까지 문의할 수 있어요. 내일 다시 남겨 주세요.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
+    const row = this.repo.create({
+      id: randomUUID(),
+      telegramId: String(user.id),
+      username: user.username ?? null,
+      displayName: name ? name.slice(0, 120) : null,
+      products: JSON.stringify(products),
+      channelLink,
+      contact,
+      message,
+      status: 'new',
+    });
+    await this.repo.save(row);
+    return { ok: true };
+  }
+
+  async listAdmin() {
+    const rows = await this.repo.find({
+      order: { createdAt: 'DESC' },
+      take: 300,
+    });
+    return rows.map((r) => ({
+      ...r,
+      products: (() => {
+        try {
+          return JSON.parse(r.products) as string[];
+        } catch {
+          return [];
+        }
+      })(),
+    }));
+  }
+
+  async setStatus(id: string, status: unknown) {
+    const row = await this.repo.findOne({ where: { id } });
+    if (!row) throw new NotFoundException();
+    row.status = status === 'done' ? 'done' : 'new';
+    await this.repo.save(row);
+    return { ok: true, status: row.status };
+  }
+
+  async remove(id: string) {
+    await this.repo.delete({ id });
+    return { ok: true };
+  }
+}

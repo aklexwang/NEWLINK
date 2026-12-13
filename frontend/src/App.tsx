@@ -22,6 +22,7 @@ const ChannelDetailPage = lazy(
 const FavoritesPage = lazy(importWithReload(() => import('./pages/FavoritesPage').then((m) => ({ default: m.FavoritesPage }))));
 const MyPage = lazy(importWithReload(() => import('./pages/MyPage').then((m) => ({ default: m.MyPage }))));
 const SubmitRoute = lazy(importWithReload(() => import('./pages/SubmitRoute')));
+const AdInquiryPage = lazy(importWithReload(() => import('./pages/AdInquiryPage').then((m) => ({ default: m.AdInquiryPage }))));
 const PrivacyPage = lazy(importWithReload(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -69,6 +70,7 @@ export default function App() {
                   <Route path="/submit" element={<Lazy><SubmitRoute /></Lazy>} />
                   <Route path="/my" element={<Lazy><MyPage /></Lazy>} />
                   <Route path="/privacy" element={<Lazy><PrivacyPage /></Lazy>} />
+                  <Route path="/ad-inquiry" element={<Lazy><AdInquiryPage /></Lazy>} />
                 </Route>
               </Routes>
               <NewVersionBanner />

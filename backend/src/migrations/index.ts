@@ -70,6 +70,7 @@ import { AddBannerSeconds1763900000000 } from './1763900000000-AddBannerSeconds'
 import { AddTextAds1764000000000 } from './1764000000000-AddTextAds';
 import { AddNoticeMedia1764100000000 } from './1764100000000-AddNoticeMedia';
 import { AddPostPreviewCache1764200000000 } from './1764200000000-AddPostPreviewCache';
+import { AddAdInquiries1764300000000 } from './1764300000000-AddAdInquiries';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -136,4 +137,5 @@ export const ALL_MIGRATIONS = [
   AddTextAds1764000000000,
   AddNoticeMedia1764100000000,
   AddPostPreviewCache1764200000000,
+  AddAdInquiries1764300000000,
 ];

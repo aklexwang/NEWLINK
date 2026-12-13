@@ -25,6 +25,12 @@ import { AdStatsService } from './ad-stats.service';
 import { AdsService, type BannerInput } from './ads.service';
 import { RankAdsService, type RankAdInput } from './rank-ads.service';
 import { TextAdsService, type TextAdInput } from './text-ads.service';
+import {
+  AD_INQUIRY_PRODUCTS,
+  AdInquiriesService,
+} from './ad-inquiries.service';
+import { TelegramUserParam } from '../auth/telegram-user.decorator';
+import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
 
 type UploadFile = { buffer?: Buffer; size?: number };
 
@@ -211,5 +217,50 @@ export class AdminTextAdsController {
   @Delete(':id')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.textAds.remove(id);
+  }
+}
+
+/** 회원 광고문의 (로그인 필요) */
+@Controller('ad-inquiries')
+@UseGuards(TelegramAuthGuard)
+export class AdInquiriesController {
+  constructor(private readonly inquiries: AdInquiriesService) {}
+
+  @Get('products')
+  products() {
+    return { products: AD_INQUIRY_PRODUCTS };
+  }
+
+  @Post()
+  create(
+    @TelegramUserParam() user: TelegramUser,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.inquiries.create(user, body ?? {});
+  }
+}
+
+/** 어드민 광고문의 목록 */
+@Controller('admin/ad-inquiries')
+@UseGuards(TelegramAuthGuard, TelegramAdminGuard)
+export class AdminAdInquiriesController {
+  constructor(private readonly inquiries: AdInquiriesService) {}
+
+  @Get()
+  list() {
+    return this.inquiries.listAdmin();
+  }
+
+  @Patch(':id')
+  setStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { status?: unknown },
+  ) {
+    return this.inquiries.setStatus(id, body?.status);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.inquiries.remove(id);
   }
 }
