@@ -21,6 +21,21 @@ function tmeOf(contact: string): string | null {
   return m ? `https://t.me/${m[1]}` : null;
 }
 
+/** 제휴할 곳: t.me·@아이디·웹사이트 주소를 열 수 있는 주소로 (http/https 만) */
+function linkOf(raw: string | null): string | null {
+  const v = (raw ?? '').trim();
+  if (!v) return null;
+  const at = v.match(/^@([A-Za-z][A-Za-z0-9_]{3,31})$/);
+  if (at) return `https://t.me/${at[1]}`;
+  const withScheme = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+  try {
+    const u = new URL(withScheme);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 const statusOf = (id: string) => AD_INQUIRY_STATUSES.find((s) => s.id === id) ?? AD_INQUIRY_STATUSES[0];
 
 /** 어드민 > 제휴문의: 회원이 앱 안에서 남긴 제휴문의 목록과 처리 상태 */
@@ -176,8 +191,14 @@ export function AdminAdInquiriesPage() {
                       </p>
                       {r.channelLink && (
                         <p className="break-all sm:col-span-2">
-                          <span className="text-subtle">제휴할 방 </span>
-                          <span className="font-semibold">{r.channelLink}</span>
+                          <span className="text-subtle">제휴할 곳 </span>
+                          {linkOf(r.channelLink) ? (
+                            <a href={linkOf(r.channelLink) ?? undefined} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+                              {r.channelLink}
+                            </a>
+                          ) : (
+                            <span className="font-semibold">{r.channelLink}</span>
+                          )}
                         </p>
                       )}
                     </div>

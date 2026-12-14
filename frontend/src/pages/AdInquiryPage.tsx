@@ -129,8 +129,8 @@ export function AdInquiryPage() {
           </div>
 
           <label className="block">
-            <span className="mb-2 block text-[15px] font-bold text-nl-text">제휴할 채널·그룹 (선택)</span>
-            <input value={channelLink} onChange={(e) => setChannelLink(e.target.value)} placeholder="https://t.me/채널아이디" className={fieldClass} />
+            <span className="mb-2 block text-[15px] font-bold text-nl-text">제휴할 곳 링크 (선택)</span>
+            <input value={channelLink} onChange={(e) => setChannelLink(e.target.value)} placeholder="텔레그램 링크 또는 웹사이트 주소" className={fieldClass} />
           </label>
 
           <label className="block">
