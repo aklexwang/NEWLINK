@@ -61,7 +61,7 @@ export class CreatedOnBackfillService {
         .andWhere('c.createdOn IS NULL')
         .orderBy('c.feedPicked', 'DESC')
         .addOrderBy('c.memberCount', 'DESC', 'NULLS LAST')
-        .take(300)
+        .take(4000)
         .getMany();
       this.lastCandidates = rows.length;
       let done = 0;
@@ -71,7 +71,11 @@ export class CreatedOnBackfillService {
         if (last && Date.now() - last < RETRY_AFTER_MS) continue;
         const r = await this.fillOne(c);
         out[r] += 1;
-        if (r === 'skipped') continue;
+        if (r === 'skipped') {
+          // 공개 아이디도 없고 수집 계정 한도도 없는 방: 이번 차례는 넘기고 다음 날 다시
+          this.tried.set(c.id, Date.now() - RETRY_AFTER_MS + 24 * 60 * 60 * 1000);
+          continue;
+        }
         this.tried.set(c.id, Date.now());
         done += 1;
         await new Promise((res) => setTimeout(res, GAP_MS));
