@@ -69,7 +69,20 @@ export function FeedPickSection({ categories }: { categories: CategoryItem[] }) 
       const data = await getAdminFeedRooms(
         view === 'picked' ? { picked: true, limit: 200 } : { q: query, category, limit: 80 },
       );
-      setRooms(data.items);
+      let items = data.items;
+      // 방 찾기는 아직 안 고른 방만 찾아서, 이미 고른 방을 검색하면 "없어요"로 보였음 (12/14)
+      // → 검색어가 있으면 이미 고른 방도 맨 위에 함께 보여 준다 ([빼기] 버튼으로 구분)
+      if (view === 'search' && query.trim()) {
+        const picked = await getAdminFeedRooms({ picked: true, limit: 200 }).catch(() => null);
+        const words = query.trim().toLowerCase().split(/\s+/);
+        const hit = (picked?.items ?? []).filter((r) => {
+          const hay = `${r.title} ${r.username ?? ''}`.toLowerCase();
+          return words.every((w) => hay.includes(w)) && (!category || r.category === category);
+        });
+        const seen = new Set(items.map((r) => r.id));
+        items = [...hit.filter((r) => !seen.has(r.id)), ...items];
+      }
+      setRooms(items);
       setTotal(data.total);
       setPickedTotal(data.pickedTotal);
     } catch (error) {
@@ -312,7 +325,7 @@ export function FeedPickSection({ categories }: { categories: CategoryItem[] }) 
                   room.feedPicked ? 'bg-muted text-destructive' : 'bg-primary text-white'
                 }`}
               >
-                {room.feedPicked ? '빼기' : '+ 피드에 넣기'}
+                {room.feedPicked ? (view === 'search' ? '이미 고름 · 빼기' : '빼기') : '+ 피드에 넣기'}
               </button>
             </div>
           ))
