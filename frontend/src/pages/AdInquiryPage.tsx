@@ -9,10 +9,10 @@ import { openLoginPrompt } from '../utils/loginPrompt';
 const BLUE = '#8774E0';
 
 const PRODUCT_DESC: Record<string, string> = {
-  '홈 배너': '홈 화면 맨 위 큰 배너',
-  '카테고리 배너': '카테고리 화면 맨 위 큰 배너',
-  '카테고리 상위 노출': '카테고리 목록 1~5위 자리에 내 방 노출',
-  '한 줄 문구': '홈 검색창 아래 흐르는 한 줄 글',
+  '홈 배너': '홈 맨 위 큰 배너',
+  '카테고리 배너': '카테고리 맨 위 배너',
+  '카테고리 상위 노출': '목록 1~5위에 내 방',
+  '한 줄 문구': '검색창 아래 흐르는 글',
   '기타 제휴': '그 밖의 제휴 제안',
 };
 
@@ -129,7 +129,7 @@ export function AdInquiryPage() {
                     </span>
                     <span className="min-w-0">
                       <span className="block text-[14px] font-semibold leading-tight text-nl-text">{p}</span>
-                      <span className="mt-0.5 block text-[11px] leading-snug text-nl-muted">{PRODUCT_DESC[p]}</span>
+                      <span className="mt-0.5 block truncate text-[11px] text-nl-muted">{PRODUCT_DESC[p]}</span>
                     </span>
                   </button>
                 );
