@@ -307,14 +307,14 @@ export function SubmitPage() {
             <span className="text-[14px] font-bold text-nl-text">소개</span>
             <span className="text-[12px] text-nl-muted">{form.description.length.toLocaleString('ko-KR')}자</span>
           </label>
-          <textarea
+          {/* 소개도 링크·이름처럼 한 줄 칸 (12/14) */}
+          <input
             id="submit-desc"
             required
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="어떤 내용을 올리는 곳인지 한두 줄로 적어 주세요"
-            rows={4}
-            className={`${fieldClass} resize-none leading-relaxed`}
+            placeholder="어떤 내용을 올리는 곳인지 짧게 적어 주세요"
+            className={fieldClass}
           />
         </div>
 
@@ -326,6 +326,15 @@ export function SubmitPage() {
           {isSubmitting ? '접수 중…' : '제보하기'}
         </button>
         <p className="-mt-2 text-center text-[12px] text-nl-muted">이미 등록된 방은 접수되지 않아요.</p>
+        {inDrawer && (
+          <button
+            type="button"
+            onClick={closeSideDrawer}
+            className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+          >
+            닫기
+          </button>
+        )}
       </form>
     </div>
   );

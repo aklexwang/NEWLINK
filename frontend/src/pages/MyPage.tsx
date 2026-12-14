@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { openSideDrawer } from '../utils/sideDrawer';
+import { closeSideDrawer, openSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
 import { getMySubmissions } from '../api/channels';
 import { getRewardPolicy } from '../api/rewards';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -45,6 +45,7 @@ export function MyPage() {
     useAuth();
   const { confirm } = useToast();
   const navigate = useNavigate();
+  const inDrawer = useInSideDrawer();
   /** 메뉴 목록에서 펼친 칸 */
   const [openSection, setOpenSection] = useState<'rewards' | 'submissions' | null>(null);
   /** 어드민 보상 설정이 꺼져 있으면(지갑 불필요) 지갑 표시·지갑 연결 메뉴를 숨긴다 */
@@ -437,13 +438,14 @@ export function MyPage() {
         </nav>
       )}
 
-      <div className="mt-6 text-center">
+      {/* 옆 판으로 열리니 맨 아래 [닫기] (개인정보 처리방침 자리, 12/14) */}
+      <div className="mx-4 mt-6">
         <button
           type="button"
-          onClick={() => navigate('/privacy')}
-          className="px-3 py-2 text-[12px] text-nl-muted underline underline-offset-2"
+          onClick={() => (inDrawer ? closeSideDrawer() : navigate('/'))}
+          className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
         >
-          개인정보 처리방침
+          닫기
         </button>
       </div>
     </div>
