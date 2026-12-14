@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { openSideDrawer } from '../utils/sideDrawer';
 import { useAuth } from '../providers/AuthProvider';
 import { useTelegram } from '../hooks/useTelegram';
 import { toastMessage } from '../providers/ToastProvider';
@@ -14,7 +14,6 @@ export function LoginPromptSheet() {
   const [busy, setBusy] = useState(false);
   const { loginWithInitData } = useAuth();
   const { isLocalBrowser } = useTelegram();
-  const navigate = useNavigate();
 
   useEffect(() => {
     const on = (event: Event) => setPrompt((event as CustomEvent<LoginPromptDetail>).detail);
@@ -31,7 +30,7 @@ export function LoginPromptSheet() {
   const login = async () => {
     if (isLocalBrowser) {
       setPrompt(null);
-      navigate('/my');
+      openSideDrawer('my');
       return;
     }
     setBusy(true);

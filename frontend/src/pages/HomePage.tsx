@@ -27,6 +27,7 @@ import { NewLinkLogo } from "../components/NewLinkLogo";
 import { FeedGearButton } from "../components/FeedGearButton";
 import { TextAdMarquee } from "../components/TextAdMarquee";
 import { onOpenFeedFilter, setFeedGear } from "../utils/feedGear";
+import { openSideDrawer } from "../utils/sideDrawer";
 import { NoticeButton } from "../components/NoticePanel";
 import {
   OwnPostPreview,
@@ -676,11 +677,7 @@ export function HomePage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() =>
-                    navigate("/submit", {
-                      state: { prefillLink: query.trim() },
-                    })
-                  }
+                  onClick={() => openSideDrawer("submit", { prefillLink: query.trim() })}
                   className="mt-4 h-11 w-full rounded-xl bg-[#229af0] text-[14px] font-bold text-white"
                 >
                   이 방 제보하기

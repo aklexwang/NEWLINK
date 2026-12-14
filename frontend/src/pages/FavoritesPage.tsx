@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { openSideDrawer } from '../utils/sideDrawer';
 import { Link } from 'react-router-dom';
 import { getMyFavorites } from '../api/channels';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
@@ -138,6 +139,10 @@ export function FavoritesPage() {
         </p>
         <Link
           to="/my"
+          onClick={(e) => {
+            e.preventDefault();
+            openSideDrawer('my');
+          }}
           className="mt-6 inline-flex items-center justify-center rounded-2xl bg-tg-button px-4 py-3 text-sm font-semibold text-tg-button-text"
         >
           MY에서 로그인하기

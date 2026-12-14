@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { openSideDrawer } from '../utils/sideDrawer';
 import { getMySubmissions } from '../api/channels';
 import { getRewardPolicy } from '../api/rewards';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -385,7 +386,7 @@ export function MyPage() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => navigate('/submit')}
+                    onClick={() => openSideDrawer('submit')}
                     className="mt-2.5 rounded-[10px] px-3.5 py-2 text-[13px] font-bold text-nl-text ring-1 ring-nl-line"
                   >
                     제보하러 가기
@@ -429,7 +430,7 @@ export function MyPage() {
               icon={<WalletIcon />}
               label="지갑 연결"
               value={walletShort ? `${walletShort} · TON/Gram` : '제보에서 연결'}
-              onClick={() => navigate('/submit', { state: { requireWallet: !walletShort } })}
+              onClick={() => openSideDrawer('submit', { requireWallet: !walletShort })}
               divider
             />
           )}

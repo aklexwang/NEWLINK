@@ -1,5 +1,6 @@
 import { NoticeButton, NoticePanel } from './NoticePanel';
 import { FeedGearButton } from './FeedGearButton';
+import { SideDrawerHost } from './SideDrawerHost';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import WebApp from '@twa-dev/sdk';
@@ -179,6 +180,7 @@ export function AppLayout() {
       <ScrollTopButton />
       <NoticePanel />
       <BottomNav />
+      <SideDrawerHost />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { closeSideDrawer, openSideDrawer, useInSideDrawer, useSideDrawerState } from '../utils/sideDrawer';
 import { isAxiosError } from 'axios';
 import { submitChannel } from '../api/channels';
 import { getRewardPolicy } from '../api/rewards';
@@ -25,6 +26,10 @@ function normalizeSubmitLink(raw: string): string {
 export function SubmitPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  // 옆 판에서 열리면 판이 넘겨준 값, 아니면 화면 이동 때 넘겨준 값
+  const drawerState = useSideDrawerState();
+  const inDrawer = useInSideDrawer();
+  const navState = (drawerState ?? location.state) as { prefillLink?: string; requireWallet?: boolean } | null;
   const { webApp, isLocalBrowser } = useTelegram();
   const { user, status: authStatus } = useAuth();
   const { isLinked, connect, savedAddress } = useTonWalletLink({ autoSync: false });
@@ -40,7 +45,7 @@ export function SubmitPage() {
   const [needLinkType, setNeedLinkType] = useState(false);
   // 검색에서 "이 방 제보하기"로 오면 검색어가 아이디·링크 모양일 때만 링크 칸에 미리 넣는다
   const prefillLink = (() => {
-    const raw = ((location.state as { prefillLink?: string } | null)?.prefillLink ?? '').trim();
+    const raw = (navState?.prefillLink ?? '').trim();
     return /^(@?[A-Za-z][A-Za-z0-9_]{3,31}|(https?:\/\/)?t\.me\/\S+)$/.test(raw) ? raw : '';
   })();
   const [form, setForm] = useState({
@@ -54,7 +59,7 @@ export function SubmitPage() {
   const hasWallet = Boolean((user?.isRegistered && user.tonWalletAddress) || isLinked || savedAddress);
   const requireWallet =
     requireWalletPolicy ||
-    Boolean((location.state as { requireWallet?: boolean } | null)?.requireWallet);
+    Boolean(navState?.requireWallet);
 
   const notify = useCallback(
     (message: string) => notifyUser(webApp, isLocalBrowser, message),
@@ -71,7 +76,8 @@ export function SubmitPage() {
         description: form.description.trim(),
       });
       notify('제보가 접수되었습니다. 관리자 승인 후 노출됩니다.');
-      navigate('/');
+      if (inDrawer) closeSideDrawer();
+      else navigate('/');
     } catch (error) {
       if (
         isAxiosError(error) &&
@@ -91,7 +97,7 @@ export function SubmitPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [form, needLinkType, notify, navigate]);
+  }, [form, needLinkType, notify, navigate, inDrawer]);
 
   useEffect(() => {
     void getRewardPolicy()
@@ -104,10 +110,10 @@ export function SubmitPage() {
   }, []);
 
   useEffect(() => {
-    if (requireWalletPolicy && isLoggedIn && !hasWallet) {
+    if (requireWalletPolicy && isLoggedIn && !hasWallet && !inDrawer) {
       navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [requireWalletPolicy, isLoggedIn, hasWallet, navigate, location.pathname]);
+  }, [requireWalletPolicy, isLoggedIn, hasWallet, navigate, location.pathname, inDrawer]);
 
   useEffect(() => {
     if (!pendingSubmitRef.current || !hasWallet) return;
@@ -133,7 +139,7 @@ export function SubmitPage() {
 
     if (!isLoggedIn) {
       notify('제보하기는 로그인후 가능합니다');
-      navigate('/my');
+      openSideDrawer('my');
       return;
     }
 
@@ -200,6 +206,10 @@ export function SubmitPage() {
           <p className="mt-1 text-[13px] text-nl-muted">제보는 텔레그램 로그인 후 할 수 있어요.</p>
           <Link
             to="/my"
+            onClick={(e) => {
+              e.preventDefault();
+              openSideDrawer('my');
+            }}
             className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-white"
             style={{ background: BLUE }}
           >

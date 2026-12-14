@@ -5,6 +5,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { MyAvatar } from './MyAvatarButton';
+import { openSideDrawer, useSideDrawer } from '../utils/sideDrawer';
 
 /** 아래 메뉴 한 칸: 아이콘 + 아래 글자. 고른 칸은 보라색 + 채운 아이콘 */
 const itemClass = (active: boolean) =>
@@ -74,30 +75,32 @@ export function BottomNav() {
       .then((policy) => setRequireWallet(policy.requireWallet))
       .catch(() => setRequireWallet(true));
   }, []);
-  const isHomeActive = location.pathname === '/';
-  const isSubmitActive = location.pathname === '/submit';
+  const drawer = useSideDrawer();
+  const isHomeActive = location.pathname === '/' && !drawer;
+  const isSubmitActive = drawer?.kind === 'submit' || (location.pathname === '/submit' && !drawer);
   const isFavoritesActive = location.pathname === '/favorites';
   const isCategoriesActive = location.pathname.startsWith('/categories');
-  const isMyActive = location.pathname.startsWith('/my');
+  const isMyActive = drawer?.kind === 'my' || (location.pathname.startsWith('/my') && !drawer);
 
   const handleSubmitClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
     if (authStatus === 'loading') return;
 
+    // 제보하기·내정보는 옆에서 펼쳐지는 판으로 (12/14)
     if (!isLoggedIn) {
       notify('제보하기는 로그인후 가능합니다');
-      navigate('/my');
+      openSideDrawer('my');
       return;
     }
 
     if (requireWallet && !hasWallet) {
       notify('제보하려면 텔레그램 Wallet 연결이 필요합니다.');
-      navigate('/submit', { state: { requireWallet: true } });
+      openSideDrawer('submit', { requireWallet: true });
       return;
     }
 
-    navigate('/submit');
+    openSideDrawer('submit');
   };
 
   const handleFavoritesClick = (e: React.MouseEvent) => {
@@ -160,12 +163,20 @@ export function BottomNav() {
           <NavIcon name="submit" active={isSubmitActive} />
           <NavLabel active={isSubmitActive}>제보하기</NavLabel>
         </a>
-        <NavLink to="/my" aria-label="내정보" className={() => itemClass(isMyActive)}>
+        <a
+          href="/my"
+          aria-label="내정보"
+          className={itemClass(isMyActive)}
+          onClick={(e) => {
+            e.preventDefault();
+            openSideDrawer('my');
+          }}
+        >
           <span className="flex h-[24px] items-center">
             <MyAvatar px={isMyActive ? 24 : 23} active={isMyActive} />
           </span>
           <NavLabel active={isMyActive}>내정보</NavLabel>
-        </NavLink>
+        </a>
       </div>
     </nav>
   );
