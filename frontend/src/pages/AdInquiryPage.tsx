@@ -118,10 +118,10 @@ export function AdInquiryPage() {
                     type="button"
                     onClick={() => toggle(p)}
                     aria-pressed={on}
-                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-left ${on ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
+                    className={`nl-glow flex items-center gap-3 rounded-2xl px-4 py-3 text-left ${on ? 'bg-[#229af0]/15' : ''}`}
                   >
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-black ${on ? 'text-white' : 'ring-1 ring-nl-line'}`}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-black ${on ? 'text-white' : 'ring-[1.5px] ring-[#229af0]'}`}
                       style={on ? { background: BLUE } : undefined}
                     >
                       {on ? '✓' : ''}
