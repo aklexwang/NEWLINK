@@ -5,7 +5,8 @@ type Photo = { data: Buffer; mime: string };
 type Cached = { photo: Photo | null; expiresAt: number };
 
 const HIT_MS = 6 * 3_600_000; // 사진이 있으면 6시간
-const MISS_MS = 3_600_000; // 없으면 1시간 뒤 다시 확인
+const MISS_MS = 3_600_000; // 사진이 정말 없으면(0장) 1시간 뒤 다시 확인
+const ERROR_MS = 60_000; // 텔레그램이 잠깐 안 줄 때는 1분 뒤 다시 (12/14: 오류도 1시간 '없음'으로 기억돼 A 로 보였음)
 const CACHE_MAX = 3000;
 const CALL_TIMEOUT_MS = 8000;
 
@@ -26,14 +27,19 @@ export class UserPhotoService {
     const hit = this.cache.get(key);
     if (hit && hit.expiresAt > Date.now()) return hit.photo;
     let photo: Photo | null = null;
+    let failed = false;
     try {
       photo = await this.fetchPhoto(key);
     } catch (error) {
+      failed = true;
       this.logger.warn(
         `프로필 사진 읽기 실패: ${error instanceof Error ? error.message : String(error)}`,
       );
       // 잠깐의 오류면 예전 사진을 그대로 쓴다
-      if (hit) return hit.photo;
+      if (hit?.photo) {
+        hit.expiresAt = Date.now() + ERROR_MS;
+        return hit.photo;
+      }
     }
     if (this.cache.size >= CACHE_MAX) {
       const oldest: string | undefined = this.cache.keys().next().value as
@@ -43,7 +49,7 @@ export class UserPhotoService {
     }
     this.cache.set(key, {
       photo,
-      expiresAt: Date.now() + (photo ? HIT_MS : MISS_MS),
+      expiresAt: Date.now() + (photo ? HIT_MS : failed ? ERROR_MS : MISS_MS),
     });
     return photo;
   }
@@ -108,6 +114,8 @@ export class UserPhotoService {
     trace.push(
       `photos total=${photos?.total_count ?? 'null'} sizes=${sizes?.length ?? 0}`,
     );
+    if (!photos) throw new Error('getUserProfilePhotos 응답 없음');
+    // 정말 사진이 없거나(0장) 비공개일 때만 "없음"
     if (!sizes?.length) return null;
     // 동그라미 32px 라서 160px 정도면 충분 (없으면 가장 큰 것)
     const pick =
@@ -120,7 +128,7 @@ export class UserPhotoService {
       `file_id=${encodeURIComponent(pick.file_id)}`,
     );
     trace.push(`getFile path=${file?.file_path ? 'yes' : 'no'}`);
-    if (!file?.file_path) return null;
+    if (!file?.file_path) throw new Error('getFile 응답 없음');
     const res = await fetch(
       `https://api.telegram.org/file/bot${token}/${file.file_path}`,
       { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) },
@@ -128,7 +136,7 @@ export class UserPhotoService {
     trace.push(
       `download ${res.status} ${res.headers.get('content-type') ?? ''}`,
     );
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error(`사진 받기 ${res.status}`);
     const data = Buffer.from(await res.arrayBuffer());
     trace.push(`bytes ${data.length}`);
     if (data.length === 0 || data.length > 1024 * 1024) return null;
