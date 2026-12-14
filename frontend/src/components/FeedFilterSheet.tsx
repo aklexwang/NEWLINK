@@ -164,6 +164,14 @@ export function FeedFilterSheet({
             {saving ? '저장 중…' : '적용하기'}
           </button>
         </div>
+        {/* [초기화][적용하기] 아래 닫기 */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-2.5 h-12 w-full shrink-0 rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+        >
+          닫기
+        </button>
       </div>
     </div>
   );
