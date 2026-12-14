@@ -51,7 +51,7 @@ export function FeedFilterSheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-[18px] font-bold text-nl-text">피드 필터</h2>
+          <h2 className="text-[18px] font-bold text-nl-text">피드 골라보기</h2>
           <button
             type="button"
             onClick={onClose}
@@ -66,7 +66,7 @@ export function FeedFilterSheet({
         <p className="mt-1 text-[13px] text-nl-muted">보고 싶은 것만 골라 두면 홈 피드에 그것만 나와요.</p>
 
         <div className="mt-5 flex items-center justify-between">
-          <p className="text-[15px] font-bold text-nl-text">분류</p>
+          <p className="text-[15px] font-bold text-nl-text">보고 싶은것만 골라 보기</p>
           <button
             type="button"
             onClick={() => setCats([])}

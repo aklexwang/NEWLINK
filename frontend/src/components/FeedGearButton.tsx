@@ -9,7 +9,7 @@ export function FeedGearButton({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={requestOpenFeedFilter}
-      aria-label={gear.on ? `피드 필터 켜짐: ${gear.label}` : '피드 설정'}
+      aria-label={gear.on ? `피드 골라보기 켜짐: ${gear.label}` : '피드 골라보기'}
       title={gear.on ? gear.label : '피드 설정'}
       className={`relative flex h-8 w-8 shrink-0 items-center justify-center active:scale-95 ${
         gear.on ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'

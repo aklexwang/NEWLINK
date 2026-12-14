@@ -763,7 +763,7 @@ export function HomePage() {
             ))}
         {!feedLoading && feed.length === 0 && (
           <p className="px-4 py-10 text-center text-[13px] text-nl-muted">
-            {filterOn ? "고른 조건에 맞는 글이 없어요. 피드 필터를 바꿔 보세요." : "최근 활동 기록이 있는 채널이 없습니다."}
+            {filterOn ? "고른 조건에 맞는 글이 없어요. 피드 골라보기를 바꿔 보세요." : "최근 활동 기록이 있는 채널이 없습니다."}
           </p>
         )}
         <div ref={sentinelRef} className="h-4" />
