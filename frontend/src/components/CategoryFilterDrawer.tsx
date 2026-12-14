@@ -35,12 +35,13 @@ export function CategoryFilterDrawer({
 
   // 서버에 있는 카테고리만. 큰 분류에 안 들어간 카테고리는 "그 밖의 분류"로 모은다
   const groups = useMemo<Group[]>(() => {
-    const names = new Set(categories.map((c) => c.name));
+    const real = categories.filter((c) => c.id !== 'all' && c.name !== '전체');
+    const names = new Set(real.map((c) => c.name));
     const base = FEED_GROUPS.map((g) => ({ ...g, categories: g.categories.filter((c) => names.has(c)) })).filter(
       (g) => g.categories.length > 0,
     );
     const used = new Set(base.flatMap((g) => g.categories));
-    const rest = categories.map((c) => c.name).filter((n) => !used.has(n));
+    const rest = real.map((c) => c.name).filter((n) => !used.has(n));
     return rest.length ? [...base, { id: 'etc', label: '그 밖의 분류', emoji: '🗂', categories: rest }] : base;
   }, [categories]);
 
@@ -87,7 +88,7 @@ export function CategoryFilterDrawer({
         {group ? (
           <>
             <div className="mt-5 flex items-center justify-between">
-              <p className="text-[15px] font-bold text-nl-text">보고 싶은 카테고리만 선택하세요</p>
+              <p className="text-[15px] font-bold text-nl-text">보고 싶은 카테고리를 고르세요</p>
               <button
                 type="button"
                 onClick={() => toggleGroup(group)}
@@ -95,7 +96,7 @@ export function CategoryFilterDrawer({
                   countIn(group) === group.categories.length ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'
                 }`}
               >
-                이 분류 전체
+                전체
               </button>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -189,15 +190,20 @@ export function CategoryFilterDrawer({
 
         <div className="mt-auto pt-7">
           <div className="flex gap-2">
+            {/* 분야 안(2단계)에서는 [초기화] 대신 [뒤로가기] */}
             <button
               type="button"
               onClick={() => {
+                if (group) {
+                  setInside(null);
+                  return;
+                }
                 onApply([]);
                 onClose();
               }}
               className="h-12 flex-1 rounded-2xl bg-nl-card text-[15px] font-bold text-nl-muted ring-1 ring-nl-line"
             >
-              초기화
+              {group ? '뒤로가기' : '초기화'}
             </button>
             <button
               type="button"
