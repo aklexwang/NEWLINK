@@ -159,23 +159,26 @@ export function AdInquiryPage() {
 
           {error && <p className="text-[13px] font-semibold text-red-400">{error}</p>}
 
-          <button
-            type="button"
-            disabled={sending}
-            onClick={() => void send()}
-            className="nl-glow-btn h-14 rounded-2xl text-[16px] font-bold text-white disabled:opacity-60"
-          >
-            {sending ? '보내는 중…' : '제휴문의 보내기'}
-          </button>
-          {inDrawer && (
+          {/* [제휴문의 보내기] 왼쪽 · [닫기] 오른쪽 */}
+          <div className="flex gap-2">
             <button
               type="button"
-              onClick={closeSideDrawer}
-              className="-mt-2 h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+              disabled={sending}
+              onClick={() => void send()}
+              className="nl-glow-btn h-14 flex-[2] rounded-2xl text-[16px] font-bold text-white disabled:opacity-60"
             >
-              닫기
+              {sending ? '보내는 중…' : '제휴문의 보내기'}
             </button>
-          )}
+            {inDrawer && (
+              <button
+                type="button"
+                onClick={closeSideDrawer}
+                className="h-14 flex-1 rounded-2xl bg-nl-card text-[16px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+              >
+                닫기
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
