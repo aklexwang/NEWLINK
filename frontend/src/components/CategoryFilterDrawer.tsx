@@ -1,0 +1,224 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { RankingCategoryItem } from '../types/ranking';
+import { FEED_GROUP_COLORS, FEED_GROUPS } from '../utils/feedGroups';
+import { CategoryIcon } from './CategoryIcon';
+
+type Group = { id: string; label: string; emoji: string; categories: string[] };
+
+/**
+ * 카테고리 화면 골라보기 (12/14): 오른쪽에서 펼쳐지는 판.
+ * 1단계: 큰 분류 카드(여러 개) 고르기 → 그 안 카테고리 방이 모두 나옴
+ * 2단계: 카드 옆 › → 그 분류 안 카테고리를 하나씩 고르기
+ */
+export function CategoryFilterDrawer({
+  open,
+  categories,
+  value,
+  onApply,
+  onClose,
+}: {
+  open: boolean;
+  categories: RankingCategoryItem[];
+  value: string[];
+  onApply: (next: string[]) => void;
+  onClose: () => void;
+}) {
+  const [picked, setPicked] = useState<string[]>(value);
+  const [inside, setInside] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setPicked(value);
+      setInside(null);
+    }
+  }, [open, value]);
+
+  // 서버에 있는 카테고리만. 큰 분류에 안 들어간 카테고리는 "그 밖의 분류"로 모은다
+  const groups = useMemo<Group[]>(() => {
+    const names = new Set(categories.map((c) => c.name));
+    const base = FEED_GROUPS.map((g) => ({ ...g, categories: g.categories.filter((c) => names.has(c)) })).filter(
+      (g) => g.categories.length > 0,
+    );
+    const used = new Set(base.flatMap((g) => g.categories));
+    const rest = categories.map((c) => c.name).filter((n) => !used.has(n));
+    return rest.length ? [...base, { id: 'etc', label: '그 밖의 분류', emoji: '🗂', categories: rest }] : base;
+  }, [categories]);
+
+  const byName = useMemo(() => new Map(categories.map((c) => [c.name, c])), [categories]);
+
+  if (!open) return null;
+
+  const set = new Set(picked);
+  const countIn = (g: Group) => g.categories.filter((c) => set.has(c)).length;
+  const toggleGroup = (g: Group) => {
+    const all = countIn(g) === g.categories.length;
+    setPicked((prev) => (all ? prev.filter((c) => !g.categories.includes(c)) : [...new Set([...prev, ...g.categories])]));
+  };
+  const toggleCat = (name: string) =>
+    setPicked((prev) => (prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]));
+
+  const group = inside ? groups.find((g) => g.id === inside) ?? null : null;
+  const colorOf = (id: string) => FEED_GROUP_COLORS[id] ?? '#8b93a7';
+
+  return (
+    <div className="nl-drawer-fade fixed inset-0 z-[80] flex justify-end bg-black/60" onClick={onClose}>
+      <div
+        className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-y-auto rounded-l-[24px] bg-nl-bg px-5 pb-[calc(var(--nl-sab,0px)+20px)] pt-[calc(var(--nl-safe-top,0px)+18px)] ring-1 ring-nl-line"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          {group ? (
+            <button type="button" onClick={() => setInside(null)} className="flex items-center gap-1 text-[18px] font-bold text-nl-text">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="m15 6-6 6 6 6" />
+              </svg>
+              {group.emoji} {group.label}
+            </button>
+          ) : (
+            <h2 className="text-[18px] font-bold text-nl-text">카테고리 골라보기</h2>
+          )}
+          <button type="button" onClick={onClose} aria-label="닫기" className="flex h-9 w-9 items-center justify-center rounded-full text-nl-muted active:scale-95">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+
+        {group ? (
+          <>
+            <div className="mt-5 flex items-center justify-between">
+              <p className="text-[15px] font-bold text-nl-text">보고 싶은 카테고리만 선택하세요</p>
+              <button
+                type="button"
+                onClick={() => toggleGroup(group)}
+                className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
+                  countIn(group) === group.categories.length ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'
+                }`}
+              >
+                이 분류 전체
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {group.categories.map((name) => {
+                const on = set.has(name);
+                const c = byName.get(name);
+                const color = colorOf(group.id);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleCat(name)}
+                    aria-pressed={on}
+                    className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left"
+                    style={{
+                      boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}${on ? '' : '88'}`,
+                      background: on ? `${color}26` : `${color}0d`,
+                    }}
+                  >
+                    <CategoryIcon emoji={c?.emoji ?? ''} iconUrl={c?.iconUrl} size="md" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-bold text-nl-text">{name}</span>
+                      {c && <span className="block text-[11px] text-nl-muted">{c.count.toLocaleString('ko-KR')}개</span>}
+                    </span>
+                    {on && <span className="text-[13px] font-bold" style={{ color }}>✓</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mt-5 flex items-center justify-between">
+              <p className="text-[15px] font-bold text-nl-text">보고 싶은 분야만 선택하세요</p>
+              <button
+                type="button"
+                onClick={() => setPicked([])}
+                className={`rounded-full px-3 py-1 text-[12px] font-semibold ${picked.length === 0 ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'}`}
+              >
+                전체 보기
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {groups.map((g) => {
+                const n = countIn(g);
+                const on = n > 0;
+                const full = n === g.categories.length;
+                const color = colorOf(g.id);
+                return (
+                  <div
+                    key={g.id}
+                    className="relative flex rounded-2xl transition"
+                    style={{
+                      boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}, 0 0 ${on ? 16 : 10}px ${color}${on ? '66' : '33'}`,
+                      background: on ? `${color}26` : `${color}0d`,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(g)}
+                      aria-pressed={full}
+                      className="flex min-w-0 flex-1 flex-col items-start py-3 pl-3.5 pr-1 text-left"
+                    >
+                      <span className="flex w-full items-center gap-1 text-[15px] font-bold" style={{ color: on ? color : undefined }}>
+                        <span className={`truncate ${on ? '' : 'text-nl-text/85'}`}>
+                          {g.emoji} {g.label}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 line-clamp-1 text-[11px] text-nl-muted">
+                        {on && !full ? `${n}개 고름` : g.categories.join(' · ')}
+                      </span>
+                    </button>
+                    {/* › 더 들어가 카테고리 하나씩 고르기 */}
+                    <button
+                      type="button"
+                      onClick={() => setInside(g.id)}
+                      aria-label={`${g.label} 안의 카테고리 고르기`}
+                      className="flex w-8 shrink-0 items-center justify-center rounded-r-2xl text-nl-muted active:scale-95"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-[12px] text-nl-muted">카드를 누르면 그 분야 전체, ›를 누르면 안의 카테고리를 하나씩 고를 수 있어요.</p>
+          </>
+        )}
+
+        <div className="mt-auto pt-7">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onApply([]);
+                onClose();
+              }}
+              className="h-12 flex-1 rounded-2xl bg-nl-card text-[15px] font-bold text-nl-muted ring-1 ring-nl-line"
+            >
+              초기화
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onApply(picked);
+                onClose();
+              }}
+              className="h-12 flex-[2] rounded-2xl bg-[#2AABEE] text-[15px] font-bold text-white"
+            >
+              적용하기
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-2.5 h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+          >
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

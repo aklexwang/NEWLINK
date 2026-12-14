@@ -7,7 +7,8 @@ import { useRankingInfiniteList } from '../hooks/useRankingInfiniteList';
 import { useRankAds } from '../hooks/useRankAds';
 import { mergeRankAds } from '../utils/mergeRankAds';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
-import { RankingCategoryPicker } from '../components/RankingCategoryPicker';
+import { CategoryFilterDrawer } from '../components/CategoryFilterDrawer';
+import { Settings } from 'lucide-react';
 import { ChannelCard } from '../components/ChannelCard';
 import { trackRankAdClick } from '../api/ranking';
 import { useMyFavorites } from '../hooks/useMyFavorites';
@@ -51,10 +52,19 @@ export function CategoriesPage() {
   const sort = parseSort(searchParams.get('sort'));
   const type = parseType(searchParams.get('type'));
   const category = searchParams.get('category') || 'all';
+  // 골라보기: 쉼표로 여러 카테고리 ("경제,대출"). 비어 있으면 전체
+  const picked = useMemo(
+    () => (category === 'all' ? [] : category.split(',').map((c) => c.trim()).filter(Boolean)),
+    [category],
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [pendingAdult, setPendingAdult] = useState<string[] | null>(null);
+  // 광고·관심 기록용: 하나만 고르면 그 카테고리, 여러 개면 전체
+  const adCategory = picked.length === 1 ? picked[0] : 'all';
   // 카테고리 광고: 고른 카테고리 광고 → 없으면 카테고리 메인 광고 → 없으면 홈 광고
   useEffect(() => {
     let cancelled = false;
-    getBanners({ place: 'category', category })
+    getBanners({ place: 'category', category: adCategory })
       .then((data) => {
         if (!cancelled) setBannerAds(data);
       })
@@ -62,7 +72,7 @@ export function CategoriesPage() {
     return () => {
       cancelled = true;
     };
-  }, [category]);
+  }, [adCategory]);
 
   const [categories, setCategories] = useState<RankingCategoryItem[]>([]);
   // 카테고리 화면 배너 광고(카테고리 선택 상자 바로 아래)
@@ -98,13 +108,15 @@ export function CategoriesPage() {
       .finally(() => setCategoriesLoading(false));
   }, []);
 
-  const listCategory = category === '성인' && !hasConfirmedAdult() ? 'all' : category;
+  // 성인은 확인 전엔 빼고 본다
+  const visiblePicked = hasConfirmedAdult() ? picked : picked.filter((c) => c !== '성인');
+  const listCategory = visiblePicked.length ? visiblePicked.join(',') : 'all';
   const { channels, isLoading, loadingMore, error, sentinelRef } = useRankingInfiniteList({
     category: listCategory,
     sort,
     type,
   });
-  const rankAds = useRankAds(listCategory, type);
+  const rankAds = useRankAds(visiblePicked.length === 1 ? visiblePicked[0] : 'all', type);
   const rows = useMemo(() => mergeRankAds(channels, rankAds), [channels, rankAds]);
   const { favoriteIds, toggleFavorite } = useMyFavorites();
   const { status: authStatus } = useAuth();
@@ -136,28 +148,8 @@ export function CategoriesPage() {
         <div className="pt-1" />
       )}
 
-      {categoriesLoading ? (
-        <div className="border-b border-nl-line bg-tg-bg px-4 py-3">
-          <div className="h-16 animate-pulse rounded-2xl bg-tg-secondary" />
-        </div>
-      ) : categories.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-tg-hint">표시할 카테고리가 없습니다.</p>
-      ) : (
-        <RankingCategoryPicker
-          categories={categories}
-          selected={category}
-          onSelect={(id) => {
-            if (id === '성인' && !hasConfirmedAdult()) {
-              setAdultOpen(true);
-              return;
-            }
-            patchParams({ category: id, sort: 'score' });
-          }}
-        />
-      )}
-
-      <div className="px-4 pt-3">
-        <div className="flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+      <div className="flex items-center gap-2 px-4 pt-3">
+        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
           {(
             [
               { id: '', label: '전체' },
@@ -180,13 +172,50 @@ export function CategoriesPage() {
             );
           })}
         </div>
+        {/* ⚙ 카테고리 골라보기 (고른 게 있으면 빨간 점) */}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          disabled={categoriesLoading}
+          aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
+          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-95 ${
+            picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
+          }`}
+        >
+          <Settings size={23} strokeWidth={2} />
+          {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
+        </button>
       </div>
+      <CategoryFilterDrawer
+        open={drawerOpen}
+        categories={categories}
+        value={picked}
+        onClose={() => setDrawerOpen(false)}
+        onApply={(next) => {
+          if (next.includes('성인') && !hasConfirmedAdult()) {
+            setPendingAdult(next);
+            setAdultOpen(true);
+            return;
+          }
+          patchParams({ category: next.length ? next.join(',') : 'all', sort: 'score' });
+        }}
+      />
       <AdultConfirmDialog
         open={adultOpen}
-        onCancel={() => setAdultOpen(false)}
+        onCancel={() => {
+          setAdultOpen(false);
+          // 성인 확인을 안 하면 성인만 빼고 적용
+          if (pendingAdult) {
+            const rest = pendingAdult.filter((c) => c !== '성인');
+            patchParams({ category: rest.length ? rest.join(',') : 'all', sort: 'score' });
+            setPendingAdult(null);
+          }
+        }}
         onConfirm={() => {
           setAdultOpen(false);
-          patchParams({ category: '성인', sort: 'score' });
+          const next = pendingAdult ?? ['성인'];
+          setPendingAdult(null);
+          patchParams({ category: next.join(','), sort: 'score' });
         }}
       />
 

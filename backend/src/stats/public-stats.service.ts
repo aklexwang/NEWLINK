@@ -1499,8 +1499,14 @@ export class PublicStatsService implements OnApplicationBootstrap {
       listable,
     );
 
-    if (query.category && query.category !== 'all') {
-      channels = channels.filter((c) => c.category === query.category);
+    // 카테고리: 하나 또는 쉼표로 여러 개 ("경제,대출" — 카테고리 화면 골라보기, 12/14)
+    const wanted = (query.category ?? '')
+      .split(',')
+      .map((c) => c.trim())
+      .filter((c) => c && c !== 'all');
+    if (wanted.length > 0) {
+      const set = new Set(wanted);
+      channels = channels.filter((c) => set.has(c.category));
     } else {
       channels = channels.filter(
         (c) => allowAdultInList(c.category) && !isPendingCategory(c.category),
