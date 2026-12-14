@@ -157,10 +157,10 @@ export function CategoryFilterDrawer({
                       type="button"
                       onClick={() => toggleGroup(g)}
                       aria-pressed={full}
-                      className="flex min-w-0 flex-1 flex-col items-start py-3 pl-3.5 pr-1 text-left"
+                      className="flex min-w-0 flex-1 flex-col items-start py-3 pl-3 pr-0.5 text-left"
                     >
-                      <span className="flex w-full items-center gap-1 text-[15px] font-bold" style={{ color: on ? color : undefined }}>
-                        <span className={`truncate ${on ? '' : 'text-nl-text/85'}`}>
+                      <span className="flex w-full items-center gap-1 text-[14px] font-bold leading-tight" style={{ color: on ? color : undefined }}>
+                        <span className={`break-keep ${on ? '' : 'text-nl-text/85'}`}>
                           {g.emoji} {g.label}
                         </span>
                       </span>
@@ -173,7 +173,7 @@ export function CategoryFilterDrawer({
                       type="button"
                       onClick={() => setInside(g.id)}
                       aria-label={`${g.label} 안의 카테고리 고르기`}
-                      className="flex w-8 shrink-0 items-center justify-center rounded-r-2xl text-nl-muted active:scale-95"
+                      className="flex w-7 shrink-0 items-center justify-center rounded-r-2xl text-nl-muted active:scale-95"
                     >
                       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                         <path d="m9 6 6 6-6 6" />
