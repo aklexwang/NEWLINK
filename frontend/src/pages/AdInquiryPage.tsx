@@ -109,7 +109,8 @@ export function AdInquiryPage() {
         <div className="mt-4 flex flex-col gap-5">
           <div>
             <p className="mb-2 text-[15px] font-bold text-nl-text">제휴 종류</p>
-            <div className="flex flex-col gap-2">
+            {/* 5개를 두 줄(2칸씩)로 */}
+            <div className="grid grid-cols-2 gap-2">
               {AD_INQUIRY_PRODUCTS.map((p) => {
                 const on = products.includes(p);
                 return (
@@ -118,7 +119,7 @@ export function AdInquiryPage() {
                     type="button"
                     onClick={() => toggle(p)}
                     aria-pressed={on}
-                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-left ${on ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
+                    className={`flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left ${on ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
                   >
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-black ${on ? 'text-white' : 'ring-[1.5px] ring-[#8774E0]'}`}
@@ -127,8 +128,8 @@ export function AdInquiryPage() {
                       {on ? '✓' : ''}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[14.5px] font-semibold text-nl-text">{p}</span>
-                      <span className="block text-[12px] text-nl-muted">{PRODUCT_DESC[p]}</span>
+                      <span className="block text-[14px] font-semibold leading-tight text-nl-text">{p}</span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-nl-muted">{PRODUCT_DESC[p]}</span>
                     </span>
                   </button>
                 );
