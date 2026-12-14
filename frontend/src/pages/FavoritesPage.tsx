@@ -3,7 +3,8 @@ import { openSideDrawer } from '../utils/sideDrawer';
 import { Link } from 'react-router-dom';
 import { getMyFavorites } from '../api/channels';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
-import { RankingCategoryPicker } from '../components/RankingCategoryPicker';
+import { CategoryFilterDrawer } from '../components/CategoryFilterDrawer';
+import { Settings } from 'lucide-react';
 import { getRankingCategories } from '../api/ranking';
 import type { RankingCategoryItem } from '../types/ranking';
 import { ChannelList } from '../components/ChannelList';
@@ -21,7 +22,10 @@ export function FavoritesPage() {
   const { recommendedIds, recommend, load: loadRecommended } = useMyRecommendations();
   const { favoriteIds, load: loadFavoriteIds, removeFromFavorites } = useMyFavorites();
 
-  const [selectedCategory, setSelectedCategory] = useState('');
+  // 골라보기: 여러 카테고리 (비어 있으면 전체)
+  const [picked, setPicked] = useState<string[]>([]);
+  const [pendingAdult, setPendingAdult] = useState<string[] | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [adultOpen, setAdultOpen] = useState(false);
   /** 즐겨찾기 전체 (카테고리는 화면에서 걸러 보여 준다) */
   const [allChannels, setAllChannels] = useState<Channel[]>([]);
@@ -85,14 +89,12 @@ export function FavoritesPage() {
     ];
   }, [allChannels, baseCategories]);
 
-  const selectedName = useMemo(
-    () => pickerCategories.find((c) => c.id === selectedCategory)?.name ?? selectedCategory,
-    [pickerCategories, selectedCategory],
-  );
-  const channels = useMemo(
-    () => (selectedCategory ? allChannels.filter((c) => (c.category || '기타') === selectedName) : allChannels),
-    [allChannels, selectedCategory, selectedName],
-  );
+  const channels = useMemo(() => {
+    if (!picked.length) return allChannels;
+    const set = new Set(picked);
+    return allChannels.filter((c) => set.has(c.category || '기타'));
+  }, [allChannels, picked]);
+  const title = !picked.length ? '전체' : picked.length === 1 ? picked[0] : `${picked[0]} 외 ${picked.length - 1}`;
 
   const handleRecommend = async (id: string) => {
     if (recommendedIds.has(id)) {
@@ -155,23 +157,31 @@ export function FavoritesPage() {
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
       <div className="pt-1" />
 
-      <RankingCategoryPicker
+      <CategoryFilterDrawer
+        open={drawerOpen}
         categories={pickerCategories}
-        selected={selectedCategory || 'all'}
-        onSelect={(id) => {
-          if (id === '성인' && !hasConfirmedAdult()) {
+        value={picked}
+        onClose={() => setDrawerOpen(false)}
+        onApply={(next) => {
+          if (next.includes('성인') && !hasConfirmedAdult()) {
+            setPendingAdult(next);
             setAdultOpen(true);
             return;
           }
-          setSelectedCategory(id === 'all' ? '' : id);
+          setPicked(next);
         }}
       />
       <AdultConfirmDialog
         open={adultOpen}
-        onCancel={() => setAdultOpen(false)}
+        onCancel={() => {
+          setAdultOpen(false);
+          if (pendingAdult) setPicked(pendingAdult.filter((c) => c !== '성인'));
+          setPendingAdult(null);
+        }}
         onConfirm={() => {
           setAdultOpen(false);
-          setSelectedCategory('성인');
+          setPicked(pendingAdult ?? ['성인']);
+          setPendingAdult(null);
         }}
       />
 
@@ -184,9 +194,22 @@ export function FavoritesPage() {
         onRecommend={handleRecommend}
         onToggleFavorite={handleToggleFavorite}
         removeMode
-        sectionTitle={selectedCategory ? selectedName : '전체'}
+        sectionTitle={title}
+        sectionRight={
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
+            className={`relative flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
+              picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
+            }`}
+          >
+            <Settings size={23} strokeWidth={2} />
+            {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
+          </button>
+        }
         emptyMessage={
-          selectedCategory
+          picked.length
             ? '이 카테고리에 저장한 항목이 없습니다.'
             : '아직 즐겨찾기가 없습니다. 검색 결과에서 ⭐를 눌러 추가해 보세요.'
         }

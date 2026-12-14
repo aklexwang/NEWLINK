@@ -24,6 +24,8 @@ interface ChannelListProps {
   onRecommend: (id: string) => void;
   onToggleFavorite?: (id: string) => void;
   sectionTitle: string;
+  /** 제목 줄 오른쪽 끝 */
+  sectionRight?: React.ReactNode;
   emptyMessage: string;
   /** 제목 옆에 보여 줄 전체 개수 (검색 결과 등) */
   totalCount?: number;
@@ -56,6 +58,7 @@ export function ChannelList({
   onRecommend,
   onToggleFavorite,
   sectionTitle,
+  sectionRight,
   emptyMessage,
   totalCount,
   footer,
@@ -108,7 +111,7 @@ export function ChannelList({
 
   return (
     <div className="pb-4">
-      <SectionHeader title={sectionTitle} showChevron={false} count={totalCount} />
+      <SectionHeader title={sectionTitle} showChevron={false} count={totalCount} right={sectionRight} />
       {channels.length === 0 ? (
         emptyBlocked ? (
           <div className="px-4 pb-8 pt-2">
