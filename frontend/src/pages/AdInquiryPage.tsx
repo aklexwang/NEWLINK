@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AD_INQUIRY_PRODUCTS, submitAdInquiry } from '../api/ads';
 import { useAuth } from '../providers/AuthProvider';
+import { closeSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
 import { getApiErrorMessage } from '../utils/apiError';
 import { openLoginPrompt } from '../utils/loginPrompt';
 
@@ -18,6 +19,7 @@ const PRODUCT_DESC: Record<string, string> = {
 /** 앱 안 제휴문의 (로그인 회원만) */
 export function AdInquiryPage() {
   const { status, user } = useAuth();
+  const inDrawer = useInSideDrawer();
   const isLoggedIn = status === 'authenticated';
   const [products, setProducts] = useState<string[]>([]);
   const [channelLink, setChannelLink] = useState('');
@@ -63,7 +65,7 @@ export function AdInquiryPage() {
     'nl-glow w-full rounded-2xl px-4 py-3.5 text-[15px] text-nl-text outline-none placeholder:text-nl-muted';
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg px-4 pb-8">
+    <div className={`flex flex-col bg-nl-bg px-4 pb-8 ${inDrawer ? "" : "min-h-[calc(100dvh-68px)]"}`}>
       <header className="pt-4 pb-1 text-center">
         <h1 className="text-[22px] font-black text-nl-text">제휴 문의</h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-nl-muted">
@@ -93,9 +95,15 @@ export function AdInquiryPage() {
           <p className="text-[17px] font-bold text-nl-text">제휴 문의를 보냈어요</p>
           <p className="mt-2 text-[14px] text-nl-text">관리자 확인 후 해당 아이디로 연락드립니다</p>
           <p className="mt-1 text-[13px] text-nl-muted">{contact}</p>
-          <Link to="/" className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
-            홈으로
-          </Link>
+          {inDrawer ? (
+            <button type="button" onClick={closeSideDrawer} className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
+              닫기
+            </button>
+          ) : (
+            <Link to="/" className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
+              홈으로
+            </Link>
+          )}
         </div>
       ) : (
         <div className="mt-4 flex flex-col gap-5">
@@ -163,6 +171,15 @@ export function AdInquiryPage() {
           >
             {sending ? '보내는 중…' : '제휴문의 보내기'}
           </button>
+          {inDrawer && (
+            <button
+              type="button"
+              onClick={closeSideDrawer}
+              className="-mt-2 h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+            >
+              닫기
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
 /** 제보하기·내정보를 옆에서 펼쳐지는 판으로 연다 (12/14 사장님 결정 A안) */
-export type SideDrawerKind = 'submit' | 'my';
+export type SideDrawerKind = 'submit' | 'my' | 'ad-inquiry';
 export type SideDrawerState = { kind: SideDrawerKind; state?: Record<string, unknown> } | null;
 
 let current: SideDrawerState = null;

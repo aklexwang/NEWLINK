@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
+import { MyAvatar } from '../components/MyAvatarButton';
 import { getMySubmissions } from '../api/channels';
 import { getRewardPolicy } from '../api/rewards';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -200,7 +201,9 @@ export function MyPage() {
   const toggleSection = (key: 'rewards' | 'submissions') =>
     setOpenSection((prev) => (prev === key ? null : key));
   // 제휴문의: 앱 안 제휴문의 화면으로 (12/13)
-  const openAdInquiry = () => navigate('/ad-inquiry');
+  // 제휴문의: 같은 판 안에서 다음 장으로 (‹ 내정보 로 돌아옴, 12/14)
+  const openAdInquiry = () =>
+    inDrawer ? openSideDrawer('ad-inquiry', { from: 'my' }) : navigate('/ad-inquiry');
   const walletShort = profile?.tonWalletAddress
     ? `${profile.tonWalletAddress.slice(0, 6)}…${profile.tonWalletAddress.slice(-4)}`
     : null;
@@ -248,9 +251,8 @@ export function MyPage() {
 
       {isLoggedIn && (
         <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card p-4 ring-1 ring-nl-line">
-          <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-[#2aabee] text-[24px] font-bold text-white">
-            {(profile?.firstName?.[0] ?? telegramUser?.first_name?.[0] ?? '?').toUpperCase()}
-          </div>
+          {/* 아래 메뉴와 같은 프로필 사진 (없으면 첫 글자) */}
+          <MyAvatar px={58} active={false} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-[18px] font-bold text-nl-text">{displayName}</h2>
             <p className="truncate text-[13px] text-nl-muted">{username}</p>

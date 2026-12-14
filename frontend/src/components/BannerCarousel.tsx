@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { isHouseAdBanner, trackAdImpressions, trackBannerClick, type PublicBanner } from '../api/ads';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../providers/AuthProvider';
 import { openLoginPrompt } from '../utils/loginPrompt';
+import { openSideDrawer } from '../utils/sideDrawer';
 import { openTelegramChannel, useTelegram } from '../hooks/useTelegram';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 
@@ -29,7 +29,6 @@ export function BannerCarousel({
   slim?: boolean;
 }) {
   const { webApp, isLocalBrowser } = useTelegram();
-  const navigate = useNavigate();
   const { status: authStatus } = useAuth();
   const count = banners.length;
   const loop = count > 1;
@@ -107,11 +106,11 @@ export function BannerCarousel({
       if (authStatus !== 'authenticated') {
         openLoginPrompt({
           reason: '제휴문의는 로그인 후 할 수 있어요. 로그인해 주세요.',
-          onSuccess: () => navigate('/ad-inquiry'),
+          onSuccess: () => openSideDrawer('ad-inquiry'),
         });
         return;
       }
-      navigate('/ad-inquiry');
+      openSideDrawer('ad-inquiry');
       return;
     }
     openTelegramChannel(webApp, isLocalBrowser, banner.link);
