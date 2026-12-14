@@ -84,6 +84,8 @@ function AdminPromoPageInner() {
   const [deleteAsk, setDeleteAsk] = useState<string | null>(null);
   const [forbidAsk, setForbidAsk] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'on' | 'off' | 'forbidden'>('all');
+  /** 계정별로 보기 (0 = 모든 계정) */
+  const [accountFilter, setAccountFilter] = useState<0 | 1 | 2>(0);
 
   const load = useCallback(async () => {
     try {
@@ -141,8 +143,10 @@ function AdminPromoPageInner() {
       return `홍보 글 ${res.copies.length}개를 만들었어요 (${res.source === 'ai' ? 'AI 문구' : '기본 문구'} + 이미지).`;
     });
 
-  const shown = targets.filter((t) =>
-    filter === 'on' ? t.enabled : filter === 'off' ? !t.enabled : filter === 'forbidden' ? t.ruleForbidden : true,
+  const shown = targets.filter(
+    (t) =>
+      (accountFilter === 0 || (t.account ?? 1) === accountFilter) &&
+      (filter === 'on' ? t.enabled : filter === 'off' ? !t.enabled : filter === 'forbidden' ? t.ruleForbidden : true),
   );
 
   return (
@@ -775,7 +779,24 @@ function AdminPromoPageInner() {
           새로 가져온 방은 꺼진 상태예요. 소개글에서 읽은 규칙(1일 N회·N시간 간격·홍보 금지)으로 하루 횟수·간격을 미리 채워 두니 확인하고 켜
           주세요.
         </p>
-        <div className="mt-3 flex gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {(
+            [
+              [0, '모든 계정'],
+              [1, '1번 계정'],
+              [2, '2번 계정'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setAccountFilter(k)}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${accountFilter === k ? 'bg-sky-600 text-white' : 'bg-sky-500/10 text-sky-700'}`}
+            >
+              {label} {k === 0 ? targets.length : targets.filter((t) => (t.account ?? 1) === k).length}
+            </button>
+          ))}
+          <span className="mx-1 w-px self-stretch bg-border" />
           {(
             [
               ['all', '전체'],
