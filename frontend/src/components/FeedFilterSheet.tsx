@@ -44,13 +44,25 @@ export function FeedFilterSheet({
     setCats((prev) => (prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]));
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60" onClick={onClose}>
+    // 오른쪽에서 왼쪽으로 펼쳐지는 판 (12/14). 바깥(왼쪽 어두운 곳)을 누르면 닫힘
+    <div className="nl-drawer-fade fixed inset-0 z-[80] flex justify-end bg-black/60" onClick={onClose}>
       <div
-        className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-nl-bg px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-4 ring-1 ring-nl-line"
+        className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-y-auto rounded-l-[24px] bg-nl-bg px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+18px)] ring-1 ring-nl-line"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-nl-line" />
-        <h2 className="text-[18px] font-bold text-nl-text">피드 필터</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-[18px] font-bold text-nl-text">피드 필터</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="닫기"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-nl-muted active:scale-95"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
         <p className="mt-1 text-[13px] text-nl-muted">보고 싶은 것만 골라 두면 홈 피드에 그것만 나와요.</p>
 
         <div className="mt-5 flex items-center justify-between">
