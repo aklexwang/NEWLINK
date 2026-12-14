@@ -6,7 +6,7 @@ import { closeSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
 import { getApiErrorMessage } from '../utils/apiError';
 import { openLoginPrompt } from '../utils/loginPrompt';
 
-const BLUE = '#229af0';
+const BLUE = '#8774E0';
 
 const PRODUCT_DESC: Record<string, string> = {
   '홈 배너': '홈 화면 맨 위 큰 배너',
@@ -121,7 +121,7 @@ export function AdInquiryPage() {
                     className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-left ${on ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
                   >
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-black ${on ? 'text-white' : 'ring-[1.5px] ring-[#229af0]'}`}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-black ${on ? 'text-white' : 'ring-[1.5px] ring-[#8774E0]'}`}
                       style={on ? { background: BLUE } : undefined}
                     >
                       {on ? '✓' : ''}

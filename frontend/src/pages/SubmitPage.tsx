@@ -11,7 +11,7 @@ import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import type { LinkType } from '../types/channel';
 
 /** 우리 파란색 (텔레그램 버튼 색) */
-const BLUE = '#229af0';
+const BLUE = '#8774E0';
 
 /** @아이디, t.me/아이디 처럼 적어도 https://t.me/… 로 맞춘다 */
 function normalizeSubmitLink(raw: string): string {

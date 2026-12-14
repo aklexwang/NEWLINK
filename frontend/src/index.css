@@ -170,12 +170,13 @@ html.nl-member *::-webkit-scrollbar { display: none; width: 0; height: 0; }
   border: 2px solid transparent;
   background:
     linear-gradient(var(--nl-glow-fill, var(--nl-card)), var(--nl-glow-fill, var(--nl-card))) padding-box,
-    linear-gradient(90deg, #2aabee, #38c6f4, #229af0) border-box;
-  box-shadow: 0 6px 22px rgba(42, 171, 238, 0.35);
+    linear-gradient(90deg, #8774e0, #a99cec, #8774e0) border-box;
+  box-shadow: 0 6px 22px rgba(135, 116, 224, 0.35);
 }
+/* 12/14: 파란색 → 텔레링크 보라색(#8774E0) */
 .nl-glow-btn {
-  background: linear-gradient(90deg, #2aabee, #229af0);
-  box-shadow: 0 6px 22px rgba(42, 171, 238, 0.45);
+  background: linear-gradient(90deg, #8774e0, #9b8aea);
+  box-shadow: 0 6px 22px rgba(135, 116, 224, 0.45);
 }
 
 /* 크리스마스(12/25까지): 검색창 테두리를 따라 도는 전구 색 */
