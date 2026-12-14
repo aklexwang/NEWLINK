@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RankingCategoryItem } from '../types/ranking';
 import { FEED_GROUP_COLORS, FEED_GROUPS } from '../utils/feedGroups';
 import { CategoryIcon } from './CategoryIcon';
@@ -16,7 +16,10 @@ export function CategoryFilterDrawer({
   value,
   onApply,
   onClose,
+  instant = false,
 }: {
+  /** true 면 고르는 즉시 적용 ([초기화]·[적용하기] 없이 [닫기]만) — 즐겨찾기 */
+  instant?: boolean;
   open: boolean;
   categories: RankingCategoryItem[];
   value: string[];
@@ -26,12 +29,14 @@ export function CategoryFilterDrawer({
   const [picked, setPicked] = useState<string[]>(value);
   const [inside, setInside] = useState<string | null>(null);
 
+  // 판을 열 때만 지금 값으로 맞춘다 (즉시 적용 중에 값이 바뀌어도 보던 화면 유지)
   useEffect(() => {
     if (open) {
       setPicked(value);
       setInside(null);
     }
-  }, [open, value]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // 서버에 있는 카테고리만. 큰 분류에 안 들어간 카테고리는 "그 밖의 분류"로 모은다
   const groups = useMemo<Group[]>(() => {
@@ -44,6 +49,21 @@ export function CategoryFilterDrawer({
     const rest = real.map((c) => c.name).filter((n) => !used.has(n));
     return rest.length ? [...base, { id: 'etc', label: '그 밖의 분류', emoji: '🗂', categories: rest }] : base;
   }, [categories]);
+
+  // 즉시 적용: 고를 때마다 바로 바깥 목록에 반영
+  const first = useRef(true);
+  useEffect(() => {
+    if (!open || !instant) return;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    onApply(picked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked]);
+  useEffect(() => {
+    if (!open) first.current = true;
+  }, [open]);
 
   const byName = useMemo(() => new Map(categories.map((c) => [c.name, c])), [categories]);
 
@@ -184,11 +204,24 @@ export function CategoryFilterDrawer({
                 );
               })}
             </div>
-            <p className="mt-3 text-[12px] text-nl-muted">카드를 누르면 그 분야 전체, ›를 누르면 안의 카테고리를 하나씩 고를 수 있어요.</p>
+            <p className="mt-3 text-[12px] text-nl-muted">
+              카드를 누르면 그 분야 전체, ›를 누르면 안의 카테고리를 하나씩 고를 수 있어요.{instant ? ' 고르면 바로 적용돼요.' : ''}
+            </p>
           </>
         )}
 
         <div className="mt-auto pt-7">
+          {instant ? (
+            group && (
+              <button
+                type="button"
+                onClick={() => setInside(null)}
+                className="mb-2.5 h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-muted ring-1 ring-nl-line"
+              >
+                뒤로가기
+              </button>
+            )
+          ) : (
           <div className="flex gap-2">
             {/* 분야 안(2단계)에서는 [초기화] 대신 [뒤로가기] */}
             <button
@@ -216,10 +249,11 @@ export function CategoryFilterDrawer({
               적용하기
             </button>
           </div>
+          )}
           <button
             type="button"
             onClick={onClose}
-            className="mt-2.5 h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+            className={`${instant ? '' : 'mt-2.5 '}h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]`}
           >
             닫기
           </button>

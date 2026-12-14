@@ -158,6 +158,7 @@ export function FavoritesPage() {
       <div className="pt-1" />
 
       <CategoryFilterDrawer
+        instant
         open={drawerOpen}
         // 즐겨찾기한 방이 있는 카테고리만 (없는 분야 카드는 아예 안 보임)
         categories={pickerCategories.filter((c) => c.id !== 'all' && c.count > 0)}
