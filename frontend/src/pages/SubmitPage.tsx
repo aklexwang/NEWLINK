@@ -318,23 +318,26 @@ export function SubmitPage() {
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={isSubmitting || !canSubmit}
-          className="nl-glow-btn mt-1 w-full rounded-2xl py-4 text-[16px] font-bold text-white transition-opacity disabled:opacity-40"
-        >
-          {isSubmitting ? '접수 중…' : '제보하기'}
-        </button>
-        <p className="-mt-2 text-center text-[12px] text-nl-muted">이미 등록된 방은 접수되지 않아요.</p>
-        {inDrawer && (
+        {/* [제보하기] 왼쪽 · [닫기] 오른쪽 (판으로 열렸을 때) */}
+        <div className="mt-1 flex gap-2">
           <button
-            type="button"
-            onClick={closeSideDrawer}
-            className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+            type="submit"
+            disabled={isSubmitting || !canSubmit}
+            className="nl-glow-btn flex-[2] rounded-2xl py-4 text-[16px] font-bold text-white transition-opacity disabled:opacity-40"
           >
-            닫기
+            {isSubmitting ? '접수 중…' : '제보하기'}
           </button>
-        )}
+          {inDrawer && (
+            <button
+              type="button"
+              onClick={closeSideDrawer}
+              className="flex-1 rounded-2xl bg-nl-card py-4 text-[16px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+            >
+              닫기
+            </button>
+          )}
+        </div>
+        <p className="-mt-2 text-center text-[12px] text-nl-muted">이미 등록된 방은 접수되지 않아요.</p>
       </form>
     </div>
   );
