@@ -68,11 +68,6 @@ export function AdInquiryPage() {
     <div className={`flex flex-col bg-nl-bg px-4 pb-8 ${inDrawer ? "" : "min-h-[calc(100dvh-68px)]"}`}>
       <header className="pt-4 pb-1 text-center">
         <h1 className="text-[22px] font-black text-nl-text">제휴 문의</h1>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-nl-muted">
-          원하는 제휴를 고르고 남겨 주세요.
-          <br />
-          확인 후 텔레그램으로 연락드려요.
-        </p>
       </header>
 
       {!isLoggedIn ? (
