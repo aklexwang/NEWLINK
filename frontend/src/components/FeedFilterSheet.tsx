@@ -65,7 +65,7 @@ export function FeedFilterSheet({
         </div>
 
         <div className="mt-5 flex items-center justify-between">
-          <p className="text-[15px] font-bold text-nl-text">보고 싶은것만 골라 보기</p>
+          <p className="text-[15px] font-bold text-nl-text">보고 싶은 분야만 선택하세요</p>
           <button
             type="button"
             onClick={() => setCats([])}
