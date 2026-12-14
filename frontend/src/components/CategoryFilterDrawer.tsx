@@ -96,7 +96,7 @@ export function CategoryFilterDrawer({
               {group.emoji} {group.label}
             </button>
           ) : (
-            <h2 className="text-[18px] font-bold text-nl-text">카테고리 골라보기</h2>
+            <h2 className="text-[18px] font-bold text-nl-text">{instant ? '즐겨찾은 카테고리' : '카테고리 골라보기'}</h2>
           )}
           <button type="button" onClick={onClose} aria-label="닫기" className="flex h-9 w-9 items-center justify-center rounded-full text-nl-muted active:scale-95">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
@@ -147,6 +147,37 @@ export function CategoryFilterDrawer({
               })}
             </div>
           </>
+        ) : instant ? (
+          // 즐겨찾기: 큰 분야 없이 즐겨찾기한 카테고리 칸만 바로 (누르면 바로 적용)
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            {groups.flatMap((g) =>
+              g.categories.map((name) => {
+                const on = set.has(name);
+                const c = byName.get(name);
+                const color = colorOf(g.id);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleCat(name)}
+                    aria-pressed={on}
+                    className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left"
+                    style={{
+                      boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}${on ? '' : '88'}`,
+                      background: on ? `${color}26` : `${color}0d`,
+                    }}
+                  >
+                    <CategoryIcon emoji={c?.emoji ?? ''} iconUrl={c?.iconUrl} size="md" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-bold text-nl-text">{name}</span>
+                      {c && <span className="block text-[11px] text-nl-muted">{c.count.toLocaleString('ko-KR')}개</span>}
+                    </span>
+                    {on && <span className="text-[13px] font-bold" style={{ color }}>✓</span>}
+                  </button>
+                );
+              }),
+            )}
+          </div>
         ) : (
           <>
             <div className="mt-5 flex items-center justify-between">
@@ -205,7 +236,7 @@ export function CategoryFilterDrawer({
               })}
             </div>
             <p className="mt-3 text-[12px] text-nl-muted">
-              카드를 누르면 그 분야 전체, ›를 누르면 안의 카테고리를 하나씩 고를 수 있어요.{instant ? ' 고르면 바로 적용돼요.' : ''}
+              카드를 누르면 그 분야 전체, ›를 누르면 안의 카테고리를 하나씩 고를 수 있어요.
             </p>
           </>
         )}
