@@ -51,11 +51,15 @@ export function MyPage() {
   const [openSection, setOpenSection] = useState<'rewards' | 'submissions' | null>(null);
   /** 어드민 보상 설정이 꺼져 있으면(지갑 불필요) 지갑 표시·지갑 연결 메뉴를 숨긴다 */
   const [walletEnabled, setWalletEnabled] = useState(false);
+  /** 어드민 [제보 보상]이 꺼져 있으면 "받은 보상 내역" 칸을 숨긴다 (12/14). 받기 전엔 숨김 */
+  const [rewardsOn, setRewardsOn] = useState(false);
   useEffect(() => {
     let alive = true;
     getRewardPolicy()
       .then((policy) => {
-        if (alive) setWalletEnabled(policy.requireWallet);
+        if (!alive) return;
+        setWalletEnabled(policy.requireWallet);
+        setRewardsOn(policy.rewardsEnabled);
       })
       .catch(() => undefined);
     return () => {
@@ -303,6 +307,8 @@ export function MyPage() {
 
       {isLoggedIn && (
         <nav aria-label="내 메뉴" className="mx-4 mt-[18px] overflow-hidden rounded-[18px] bg-nl-card ring-1 ring-nl-line">
+          {rewardsOn && (
+            <>
           <MenuRow
             icon={<RewardIcon />}
             label="받은 보상 내역"
@@ -372,13 +378,15 @@ export function MyPage() {
             </div>
           )}
 
+            </>
+          )}
           <MenuRow
             icon={<SubmitIcon />}
             label="내 제보 내역"
             value={submissionsLoading ? '…' : `${pendingSubmissions.length}건`}
             open={openSection === 'submissions'}
             onClick={() => toggleSection('submissions')}
-            divider
+            divider={rewardsOn}
           />
           {openSection === 'submissions' && (
             <div className="border-t border-nl-line px-4 py-3">
