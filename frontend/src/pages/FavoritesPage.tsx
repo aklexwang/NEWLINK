@@ -26,6 +26,8 @@ export function FavoritesPage() {
   const [picked, setPicked] = useState<string[]>([]);
   const [pendingAdult, setPendingAdult] = useState<string[] | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** 전체 · 채널 · 그룹 */
+  const [typeTab, setTypeTab] = useState<'' | 'channel' | 'group'>('');
   const [adultOpen, setAdultOpen] = useState(false);
   /** 즐겨찾기 전체 (카테고리는 화면에서 걸러 보여 준다) */
   const [allChannels, setAllChannels] = useState<Channel[]>([]);
@@ -90,10 +92,13 @@ export function FavoritesPage() {
   }, [allChannels, baseCategories]);
 
   const channels = useMemo(() => {
-    if (!picked.length) return allChannels;
     const set = new Set(picked);
-    return allChannels.filter((c) => set.has(c.category || '기타'));
-  }, [allChannels, picked]);
+    return allChannels.filter(
+      (c) =>
+        (!picked.length || set.has(c.category || '기타')) &&
+        (!typeTab || (c.linkType ?? 'channel') === typeTab),
+    );
+  }, [allChannels, picked, typeTab]);
   const title = !picked.length ? '전체' : picked.length === 1 ? picked[0] : `${picked[0]} 외 ${picked.length - 1}`;
 
   const handleRecommend = async (id: string) => {
@@ -186,6 +191,33 @@ export function FavoritesPage() {
           setPendingAdult(null);
         }}
       />
+
+      {/* 전체 · 채널 · 그룹 (카테고리 화면과 같은 모양) */}
+      <div className="px-4 pt-2">
+        <div className="flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+          {(
+            [
+              { id: '', label: '전체' },
+              { id: 'channel', label: '채널' },
+              { id: 'group', label: '그룹' },
+            ] as const
+          ).map((item) => {
+            const active = typeTab === item.id;
+            return (
+              <button
+                key={item.id || 'all'}
+                type="button"
+                onClick={() => setTypeTab(item.id)}
+                className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
+                  active ? 'bg-nl-card text-tg-text shadow-sm ring-1 ring-nl-line dark:bg-nl-elev dark:ring-white/10' : 'text-tg-hint'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <ChannelList
         channels={channels}
