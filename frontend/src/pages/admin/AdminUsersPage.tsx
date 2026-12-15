@@ -145,6 +145,14 @@ export function AdminUsersPage() {
 
   const advertiserCount = users.filter((u) => u.isAdvertiser).length;
   const normalCount = users.length - advertiserCount;
+  // 위 카드 이름 옆 숫자: 방문자(비회원 포함) 전체 · 오늘 접속자 (12/16)
+  const [visitorCounts, setVisitorCounts] = useState<{ total: number; today: number } | null>(null);
+  useEffect(() => {
+    getAdminVisitors()
+      .then((r) => setVisitorCounts({ total: r.total ?? 0, today: r.today ?? 0 }))
+      .catch(() => undefined);
+  }, []);
+  const countTag = (n: number | null | undefined) => (n == null ? '' : ` ${n.toLocaleString('ko-KR')}명`);
 
   const filtered = users.filter((user) => {
     if (kind === 'advertiser' ? !user.isAdvertiser : user.isAdvertiser) return false;
@@ -208,11 +216,11 @@ export function AdminUsersPage() {
         <div className={`mb-5 grid gap-3 ${isAdminOwner() ? 'max-w-6xl grid-cols-2 md:grid-cols-4' : 'max-w-5xl grid-cols-3'}`}>
           {(
             [
-              { id: 'normal', label: '👤 일반회원', desc: `가입해서 제보·즐겨찾기를 쓰는 회원 · ${normalCount}명` },
-              { id: 'advertiser', label: '📢 광고회원', desc: `광고문의로 텔레그램 광고를 하는 회원 · ${advertiserCount}명` },
-              { id: 'visitor', label: '👀 방문자(비회원 포함)', desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
-              { id: 'today', label: '🟢 금일접속자', desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
-            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; desc: string; ownerOnly?: boolean }[]
+              { id: 'normal', label: '👤 일반회원', count: normalCount, desc: '가입해서 제보·즐겨찾기를 쓰는 회원' },
+              { id: 'advertiser', label: '📢 광고회원', count: advertiserCount, desc: '광고문의로 텔레그램 광고를 하는 회원' },
+              { id: 'visitor', label: '👀 방문자(비회원 포함)', count: visitorCounts?.total, desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
+              { id: 'today', label: '🟢 금일접속자', count: visitorCounts?.today, desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
+            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; count?: number | null; desc: string; ownerOnly?: boolean }[]
           )
             .filter((item) => !item.ownerOnly || isAdminOwner())
             .map((item) => {
@@ -227,7 +235,10 @@ export function AdminUsersPage() {
                   active ? 'bg-primary text-white' : 'bg-card text-foreground hover:bg-muted'
                 }`}
               >
-                <p className="text-[17px] font-bold">{item.label}</p>
+                <p className="text-[17px] font-bold">
+                  {item.label}
+                  <span className={active ? 'text-white' : 'text-primary'}>{countTag(item.count)}</span>
+                </p>
                 <p className={`mt-1 text-sm ${active ? 'text-white/80' : 'text-subtle'}`}>{item.desc}</p>
               </button>
             );
