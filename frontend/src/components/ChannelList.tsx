@@ -111,7 +111,7 @@ export function ChannelList({
 
   return (
     <div className="pb-4">
-      <SectionHeader title={sectionTitle} showChevron={false} count={totalCount} right={sectionRight} />
+      {sectionTitle && <SectionHeader title={sectionTitle} showChevron={false} count={totalCount} right={sectionRight} />}
       {channels.length === 0 ? (
         emptyBlocked ? (
           <div className="px-4 pb-8 pt-2">

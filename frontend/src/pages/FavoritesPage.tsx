@@ -99,8 +99,6 @@ export function FavoritesPage() {
         (!typeTab || (c.linkType ?? 'channel') === typeTab),
     );
   }, [allChannels, picked, typeTab]);
-  // 위 [전체|채널|그룹] 과 겹치지 않게: 고른 카테고리가 없으면 "즐겨찾기"
-  const title = !picked.length ? '즐겨찾기' : picked.length === 1 ? picked[0] : `${picked[0]} 외 ${picked.length - 1}`;
 
   const handleRecommend = async (id: string) => {
     if (recommendedIds.has(id)) {
@@ -194,8 +192,9 @@ export function FavoritesPage() {
       />
 
       {/* 전체 · 채널 · 그룹 (카테고리 화면과 같은 모양) */}
-      <div className="px-4 pt-2">
-        <div className="flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+      {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
+      <div className="flex items-center gap-2 px-4 pt-2 pb-2">
+        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
           {(
             [
               { id: '', label: '전체' },
@@ -218,6 +217,17 @@ export function FavoritesPage() {
             );
           })}
         </div>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
+          className={`relative flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
+            picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
+          }`}
+        >
+          <Settings size={23} strokeWidth={2} />
+          {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
+        </button>
       </div>
 
       <ChannelList
@@ -229,20 +239,7 @@ export function FavoritesPage() {
         onRecommend={handleRecommend}
         onToggleFavorite={handleToggleFavorite}
         removeMode
-        sectionTitle={title}
-        sectionRight={
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
-            className={`relative flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
-              picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
-            }`}
-          >
-            <Settings size={23} strokeWidth={2} />
-            {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
-          </button>
-        }
+        sectionTitle=""
         emptyMessage={
           picked.length
             ? '이 카테고리에 저장한 항목이 없습니다.'
