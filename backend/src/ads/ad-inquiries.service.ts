@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import {
+  Optional,
   BadRequestException,
   HttpException,
   HttpStatus,
@@ -10,6 +11,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
 import { AdInquiry } from './ad-inquiry.entity';
+import { AlertBotService } from '../alert-bot/alert-bot.service';
 
 /** 제휴 종류 (회원 화면엔 "광고" 대신 "제휴", 12/13) */
 export const AD_INQUIRY_PRODUCTS = [
@@ -41,6 +43,7 @@ export class AdInquiriesService {
   constructor(
     @InjectRepository(AdInquiry)
     private readonly repo: Repository<AdInquiry>,
+    @Optional() private readonly alert?: AlertBotService,
   ) {}
 
   async create(user: TelegramUser, body: Record<string, unknown>) {
@@ -86,6 +89,22 @@ export class AdInquiriesService {
       status: 'new',
     });
     await this.repo.save(row);
+    // 12/15 사장님 요청: 제휴문의도 알림 봇으로 @Kplay33 에게 바로 알림 (회원 알림과 같은 봇, 다른 곳엔 안 보냄)
+    void this.alert
+      ?.send(
+        [
+          '🤝 새 제휴문의',
+          `· 회원: ${name || '이름 없음'}${row.username ? ` (@${row.username})` : ''} · ID ${row.telegramId}`,
+          `· 종류: ${products.join(', ')}`,
+          `· 연락처: ${contact}`,
+          channelLink ? `· 제휴할 곳: ${channelLink}` : null,
+          `· 내용: ${message.slice(0, 500)}`,
+          '어드민 [제휴문의]에서 확인하세요.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      )
+      .catch(() => undefined);
     return { ok: true };
   }
 
