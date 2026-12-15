@@ -32,7 +32,7 @@ export function setFeedView(next: FeedView) {
 }
 
 type VTDoc = Document & {
-  startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+  startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> };
 };
 
 /** 화면에 보이는 글(과 그 사진)에 이름표를 달아, 바뀌는 동안 같은 글끼리 이어서 움직이게 */
@@ -69,11 +69,16 @@ function untagAll() {
  * 바꾸기 전 화면 위쪽에 보이던 글(data-feed-anchor)을 기억해 두고, 바뀐 뒤 같은 높이에 오게 맞춘다.
  */
 export function toggleFeedView() {
-  const line = 120; // 위쪽 줄·검색창 아래쯤
+  // 위에 고정된 줄(로고·배너·검색창) 바로 아래에서 처음 보이는 글을 기준으로 잡는다
+  // (예전엔 120px로 고정해서, 배너가 있으면 검색창 뒤에 숨은 글을 잡아 화면이 미끄러졌음)
+  const topBar = document.querySelector<HTMLElement>('[data-feed-top]');
+  const barBottom = topBar ? topBar.getBoundingClientRect().bottom : 96;
+  const line = barBottom + 24;
   const items = Array.from(document.querySelectorAll<HTMLElement>('[data-feed-anchor]'));
   const anchor = items.find((el) => el.getBoundingClientRect().bottom > line) ?? null;
   const id = anchor?.dataset.feedAnchor ?? null;
-  const top = anchor ? anchor.getBoundingClientRect().top : 0;
+  // 글 윗부분이 검색창 뒤에 숨어 있었으면, 바뀐 뒤에는 그 글 첫머리(방 이름)부터 보이게
+  const top = anchor ? Math.max(anchor.getBoundingClientRect().top, barBottom) : 0;
   const next: FeedView = current === 'full' ? 'compact' : 'full';
 
   const fix = () => {
@@ -81,7 +86,23 @@ export function toggleFeedView() {
     const el = document.querySelector<HTMLElement>(`[data-feed-anchor="${CSS.escape(id)}"]`);
     if (!el) return;
     const delta = el.getBoundingClientRect().top - top;
-    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+    if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+  };
+
+  // 바뀐 뒤 화면에 보이는 사진이 다 그려질 때까지 잠깐(최대 0.25초) 기다려, 빈칸에서 사진이 '툭' 튀어나오지 않게
+  const waitImages = async () => {
+    const h = window.innerHeight;
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('[data-feed-anchor] img')).filter((img) => {
+      const r = img.getBoundingClientRect();
+      return r.bottom > -h && r.top < h * 2;
+    });
+    imgs.forEach((img) => {
+      img.loading = 'eager';
+    });
+    await Promise.race([
+      Promise.all(imgs.map((img) => img.decode().catch(() => undefined))),
+      new Promise((r) => setTimeout(r, 250)),
+    ]);
   };
 
   const doc = document as VTDoc;
@@ -96,9 +117,11 @@ export function toggleFeedView() {
     // 지원하는 기기: 바뀌기 전·후 모습을 찍어 그 사이를 부드럽게 이어 준다
     try {
       const shown = tagVisible();
-      const vt = doc.startViewTransition(() => {
+      const vt = doc.startViewTransition(async () => {
         untagAll();
         flushSync(() => setFeedView(next));
+        fix();
+        await waitImages();
         fix();
         tagVisible(shown);
       });
@@ -113,17 +136,19 @@ export function toggleFeedView() {
   }
 
   if (!id) return;
-  requestAnimationFrame(() => {
-    fix();
-    requestAnimationFrame(fix);
-  });
-  // 사진·카드가 늦게 그려져 위 글 높이가 바뀌어도 0.8초 동안은 계속 그 글에 붙어 있게
+  // 늦게 그려진 사진 때문에 높이가 바뀌어도 1초 동안은 그 글에 붙어 있게.
+  // 매 화면 그리기 직전에 맞춰서 눈에 보이는 '툭' 움직임이 없게 (예전엔 0.1초마다라 미끄러져 보였음)
   const started = Date.now();
-  const timer = setInterval(() => {
+  let stopped = false;
+  const loop = () => {
+    if (stopped) return;
     fix();
-    if (Date.now() - started > 800) clearInterval(timer);
-  }, 100);
-  const stop = () => clearInterval(timer);
+    if (Date.now() - started < 1000) requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  const stop = () => {
+    stopped = true;
+  };
   window.addEventListener('touchstart', stop, { once: true, passive: true });
   window.addEventListener('wheel', stop, { once: true, passive: true });
 }
