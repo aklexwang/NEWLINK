@@ -1,6 +1,5 @@
 import { NoticeButton, NoticePanel } from './NoticePanel';
 import { FeedGearButton } from './FeedGearButton';
-import { FeedViewButton } from './FeedViewButton';
 import { SideDrawerHost } from './SideDrawerHost';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
@@ -155,7 +154,6 @@ function TelegramBarContent() {
       <div className="ml-2 flex shrink-0 items-center gap-1.5">
         {/* 공지 종 · 피드 설정 톱니(홈에서만) (MY 는 아래 메뉴 "내정보") */}
         <NoticeButton />
-        <FeedViewButton />
         <FeedGearButton />
       </div>
     </div>

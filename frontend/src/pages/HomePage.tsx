@@ -29,6 +29,7 @@ import { TextAdMarquee } from "../components/TextAdMarquee";
 import { onOpenFeedFilter, setFeedGear } from "../utils/feedGear";
 import { openSideDrawer } from "../utils/sideDrawer";
 import { useFeedView } from "../utils/feedView";
+import { FeedViewButton } from "../components/FeedViewButton";
 import { NoticeButton } from "../components/NoticePanel";
 import {
   OwnPostPreview,
@@ -710,8 +711,12 @@ export function HomePage() {
         {header}
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}
-        <div className="px-4 pt-1 pb-3">
-          <SearchBar {...searchBarProps} />
+        {/* 검색창 오른쪽 끝: 보기 방식 버튼 (크게 ⇄ 간단히) */}
+        <div className="flex items-center gap-2 px-4 pt-1 pb-3">
+          <div className="min-w-0 flex-1">
+            <SearchBar {...searchBarProps} />
+          </div>
+          <FeedViewButton />
         </div>
       </div>
 
