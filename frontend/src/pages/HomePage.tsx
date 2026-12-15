@@ -858,10 +858,7 @@ function ThreadItem({
             {item.bumped ? "방금" : formatRelativeKo(post?.postedAt ?? item.lastPostAt)}
           </span>
         </button>
-        <p className="truncate text-[12px] text-nl-muted">
-          {item.username ? `@${item.username} · ` : ""}
-          {item.category}
-        </p>
+        {/* @아이디 · 카테고리 줄은 빼고 그만큼 글을 한 줄 더 (12/15) */}
         </div>
         {/* 간단히 보기: 텔레그램 이동은 방 이름 줄 오른쪽에 */}
         {compact && (
@@ -906,7 +903,7 @@ function ThreadItem({
         ) : post ? (
           <div className="mt-1">
             {post.text ? (
-              <p className={`${compact ? "line-clamp-3 text-nl-text/85" : "line-clamp-6 text-nl-text"} whitespace-pre-line break-words text-[15px] leading-[1.5]`}>
+              <p className={`${compact ? "line-clamp-4 text-nl-text/85" : "line-clamp-7 text-nl-text"} whitespace-pre-line break-words text-[15px] leading-[1.5]`}>
                 {post.text.replace(/\n{2,}/g, "\n").trim()}
               </p>
             ) : (

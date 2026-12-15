@@ -76,14 +76,14 @@ export function OwnPostPreview({
 
   const text = (preview?.text || post.text || '').replace(/\n{3,}/g, '\n\n').trim();
   const images = (preview?.images ?? []).map(resolveMediaUrl).filter((src) => !brokenImages.has(src)).slice(0, 4);
-  const long = text.length > 220 || text.split('\n').length > 6;
+  const long = text.length > 260 || text.split('\n').length > 7;
 
   if (compact) {
     const thumb = images[0] ?? (preview?.linkPreview?.image ? resolveMediaUrl(preview.linkPreview.image) : null);
     const oneLine = text.replace(/\s*\n+\s*/g, ' ').trim();
     return (
       <div ref={boxRef} className="mt-1 flex select-none items-start gap-3">
-        <p className="line-clamp-3 min-w-0 flex-1 break-words text-[14.5px] leading-[1.45] text-nl-text/85">
+        <p className="line-clamp-4 min-w-0 flex-1 break-words text-[14.5px] leading-[1.45] text-nl-text/85">
           {oneLine || (preview !== undefined ? MEDIA_ONLY_LABEL[post.mediaType] ?? '글 내용 없는 게시글' : '')}
         </p>
         {thumb ? (
@@ -117,7 +117,7 @@ export function OwnPostPreview({
       {text ? (
         <p
           className={`whitespace-pre-line break-words text-[15px] leading-[1.5] text-nl-text ${
-            expanded ? '' : 'line-clamp-6'
+            expanded ? '' : 'line-clamp-7'
           }`}
         >
           {text}
