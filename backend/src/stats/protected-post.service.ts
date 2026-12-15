@@ -12,7 +12,8 @@ import { MtprotoCollectorService } from './mtproto-collector.service';
 export const KEY_PROTECTED_ROOMS = 'feed:protected-media-rooms';
 const DEFAULT_ROOMS = ['raison777'];
 /** 사장님이 콕 집어 허용한 방 (어드민 목록과 별도로 항상 허용). 12/15: 표검사 채널·공익채널 (광고주, 채널 주인 허락) */
-const OWNER_APPROVED_ROOMS = ['pyo1104', 'pyo_1004'];
+// 12/16: 표검사 공익채널 비공개 초대링크(+5OlDaniE9MBiMDc1)도 사장님이 채널 운영자와 이야기 끝냄
+const OWNER_APPROVED_ROOMS = ['pyo1104', 'pyo_1004', 'cae8bb380dcb54f938d621e48'];
 const DIR = join(tmpdir(), 'feed-protected');
 const HIT_MS = 6 * 60 * 60 * 1000;
 const MISS_MS = 5 * 60 * 1000;
