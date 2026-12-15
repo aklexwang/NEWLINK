@@ -141,7 +141,7 @@ export function FeedFilterSheet({
                 await onSave({ categories: [], days: 0 }, { keepOpen: true });
                 // 초기화만 하고 판은 그대로 (닫기는 [닫기] 버튼으로, 12/16)
                 setNotice('필터를 초기화했어요');
-                setAppliedKey('#0');
+                setAppliedKey(null); // 초기화하면 버튼은 다시 [적용하기]
               } finally {
                 setSaving(false);
               }
