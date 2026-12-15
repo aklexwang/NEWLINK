@@ -28,6 +28,7 @@ import { FeedGearButton } from "../components/FeedGearButton";
 import { TextAdMarquee } from "../components/TextAdMarquee";
 import { onOpenFeedFilter, setFeedGear } from "../utils/feedGear";
 import { openSideDrawer } from "../utils/sideDrawer";
+import { useFeedView } from "../utils/feedView";
 import { NoticeButton } from "../components/NoticePanel";
 import {
   OwnPostPreview,
@@ -821,6 +822,8 @@ function ThreadItem({
   const postUrl: string | null = null;
   // 비공개 방도 서버가 허용 목록이면 회원 계정으로 읽어 준다 (아니면 저장된 글로)
   const ownPreview = Boolean(post && !isGroupItem);
+  // 간단히 보기: 방 이름 · 글 3줄 · 작은 사진만 (아래 별·이동 줄 없음)
+  const compact = useFeedView() === "compact";
   const mediaLabel = post ? MEDIA_LABEL[post.mediaType] : undefined;
 
   return (
@@ -877,11 +880,12 @@ function ThreadItem({
             messageId={post!.messageId}
             fallbackText={post!.text}
             mediaType={post!.mediaType}
+            compact={compact}
           />
         ) : post ? (
           <div className="mt-1">
             {post.text ? (
-              <p className="line-clamp-6 whitespace-pre-line break-words text-[15px] leading-[1.5] text-nl-text">
+              <p className={`${compact ? "line-clamp-3 text-nl-text/85" : "line-clamp-6 text-nl-text"} whitespace-pre-line break-words text-[15px] leading-[1.5]`}>
                 {post.text.replace(/\n{2,}/g, "\n").trim()}
               </p>
             ) : (
@@ -901,6 +905,7 @@ function ThreadItem({
           </p>
         )}
 
+        {!compact && (
         <div className="mt-3 flex items-center gap-4 text-[13px] text-nl-muted">
           <button
             type="button"
@@ -948,6 +953,7 @@ function ThreadItem({
             </button>
           )}
         </div>
+        )}
       </div>
     </article>
   );
