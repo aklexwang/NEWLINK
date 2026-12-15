@@ -262,8 +262,9 @@ export function CategoryFilterDrawer({
                   setInside(null);
                   return;
                 }
+                // 초기화는 고른 것만 비우고 판은 그대로 (닫기는 [닫기] 버튼으로, 12/16)
+                setPicked([]);
                 onApply([]);
-                onClose();
               }}
               className="h-12 flex-1 rounded-2xl bg-nl-card text-[15px] font-bold text-nl-muted ring-1 ring-nl-line"
             >
