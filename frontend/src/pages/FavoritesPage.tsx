@@ -99,7 +99,8 @@ export function FavoritesPage() {
         (!typeTab || (c.linkType ?? 'channel') === typeTab),
     );
   }, [allChannels, picked, typeTab]);
-  const title = !picked.length ? '전체' : picked.length === 1 ? picked[0] : `${picked[0]} 외 ${picked.length - 1}`;
+  // 위 [전체|채널|그룹] 과 겹치지 않게: 고른 카테고리가 없으면 "즐겨찾기"
+  const title = !picked.length ? '즐겨찾기' : picked.length === 1 ? picked[0] : `${picked[0]} 외 ${picked.length - 1}`;
 
   const handleRecommend = async (id: string) => {
     if (recommendedIds.has(id)) {
