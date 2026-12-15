@@ -87,7 +87,7 @@ export function OwnPostPreview({
           {oneLine || (preview !== undefined ? MEDIA_ONLY_LABEL[post.mediaType] ?? '글 내용 없는 게시글' : '')}
         </p>
         {thumb ? (
-          <span className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl bg-nl-elev">
+          <span data-feed-media className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl bg-nl-elev">
             <img
               src={thumb}
               alt=""
@@ -98,7 +98,7 @@ export function OwnPostPreview({
             />
           </span>
         ) : preview?.videoUrl ? (
-          <span className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-xl bg-nl-elev text-[22px] text-nl-muted">▶</span>
+          <span data-feed-media className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-xl bg-nl-elev text-[22px] text-nl-muted">▶</span>
         ) : null}
       </div>
     );
@@ -144,7 +144,7 @@ export function OwnPostPreview({
         <AutoPlayVideo src={preview.videoUrl} poster={images[0]} />
       ) : images.length === 0 && preview?.linkPreview ? (
         // 기사 링크만 있는 글: 텔레그램 앱처럼 기사 대표 사진·제목 카드 (사진 없으면 제목·요약만)
-        <div className="mt-2.5 overflow-hidden rounded-xl border-l-[3px] border-[var(--nl-day)] bg-nl-elev ring-1 ring-nl-line">
+        <div data-feed-media className="mt-2.5 overflow-hidden rounded-xl border-l-[3px] border-[var(--nl-day)] bg-nl-elev ring-1 ring-nl-line">
           {preview.linkPreview.image && !brokenImages.has(preview.linkPreview.image) && (
           <img
             src={preview.linkPreview.image}
@@ -172,6 +172,7 @@ export function OwnPostPreview({
         </div>
       ) : images.length > 0 ? (
         <div
+          data-feed-media
           className={`mt-2.5 grid gap-0.5 overflow-hidden rounded-xl ring-1 ring-nl-line ${
             images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
           }`}
@@ -333,11 +334,12 @@ function AutoPlayVideo({ src, poster }: { src: string; poster?: string }) {
   }, [src]);
   if (failed) {
     return poster ? (
-      <img src={poster} alt="" referrerPolicy="no-referrer" className="mt-2.5 block max-h-[420px] w-full rounded-xl object-cover ring-1 ring-nl-line" />
+      <img data-feed-media src={poster} alt="" referrerPolicy="no-referrer" className="mt-2.5 block max-h-[420px] w-full rounded-xl object-cover ring-1 ring-nl-line" />
     ) : null;
   }
   return (
     <video
+      data-feed-media
       ref={ref}
       src={src}
       poster={poster}

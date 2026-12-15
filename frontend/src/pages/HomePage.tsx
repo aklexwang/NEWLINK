@@ -707,7 +707,7 @@ export function HomePage() {
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-4">
       {/* 로고·배너·검색창만 위에 고정. 탭 줄과 이번 주 순위 줄은 피드와 같이 올라간다 */}
-      <div className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+      <div data-feed-top className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
         {header}
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}

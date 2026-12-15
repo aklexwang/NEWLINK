@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 
 /**
  * 홈 피드 보기 방식 (12/15, 텔레그램 "소식" 처럼)
@@ -30,10 +31,42 @@ export function setFeedView(next: FeedView) {
   listeners.forEach((fn) => fn());
 }
 
+type VTDoc = Document & {
+  startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+};
+
+/** 화면에 보이는 글(과 그 사진)에 이름표를 달아, 바뀌는 동안 같은 글끼리 이어서 움직이게 */
+function tagVisible(only?: Set<string>): Set<string> {
+  const ids = new Set<string>();
+  const h = window.innerHeight;
+  // 위 고정 줄(로고·검색창)과 아래 메뉴는 움직이는 글보다 늘 위에 그대로
+  document.querySelector<HTMLElement>('[data-feed-top]')?.style.setProperty('view-transition-name', 'nl-feed-top');
+  document.querySelector<HTMLElement>('[data-bottom-nav]')?.style.setProperty('view-transition-name', 'nl-bottom-nav');
+  document.querySelectorAll<HTMLElement>('[data-feed-anchor]').forEach((el) => {
+    const id = el.dataset.feedAnchor;
+    if (!id) return;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > h) return;
+    if (only && !only.has(id)) return;
+    const key = id.replace(/[^a-zA-Z0-9_-]/g, '');
+    el.style.setProperty('view-transition-name', `nla-${key}`);
+    const media = el.querySelector<HTMLElement>('[data-feed-media]');
+    if (media) media.style.setProperty('view-transition-name', `nlm-${key}`);
+    ids.add(id);
+  });
+  return ids;
+}
+
+function untagAll() {
+  document
+    .querySelectorAll<HTMLElement>('[data-feed-anchor], [data-feed-media], [data-feed-top], [data-bottom-nav]')
+    .forEach((el) => el.style.removeProperty('view-transition-name'));
+}
+
 /**
  * 보기 방식 바꾸기 — 보고 있던 글이 그 자리에 그대로 있게 (12/15)
- * 바꾸기 전 화면 위쪽에 보이던 글(data-feed-anchor)을 기억해 두고,
- * 바뀐 뒤 그 글이 같은 높이에 오도록 화면을 맞춘다. 사진이 늦게 떠서 높이가 바뀌면 잠시 더 맞춘다.
+ * 텔레그램 "소식"처럼 글·사진이 작은 모양 ↔ 큰 모양으로 부드럽게 커지고 줄어든다 (12/15 밤).
+ * 바꾸기 전 화면 위쪽에 보이던 글(data-feed-anchor)을 기억해 두고, 바뀐 뒤 같은 높이에 오게 맞춘다.
  */
 export function toggleFeedView() {
   const line = 120; // 위쪽 줄·검색창 아래쯤
@@ -41,16 +74,45 @@ export function toggleFeedView() {
   const anchor = items.find((el) => el.getBoundingClientRect().bottom > line) ?? null;
   const id = anchor?.dataset.feedAnchor ?? null;
   const top = anchor ? anchor.getBoundingClientRect().top : 0;
+  const next: FeedView = current === 'full' ? 'compact' : 'full';
 
-  setFeedView(current === 'full' ? 'compact' : 'full');
-
-  if (!id) return;
   const fix = () => {
+    if (!id) return;
     const el = document.querySelector<HTMLElement>(`[data-feed-anchor="${CSS.escape(id)}"]`);
     if (!el) return;
     const delta = el.getBoundingClientRect().top - top;
     if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
   };
+
+  const doc = document as VTDoc;
+  let reduce = false;
+  try {
+    reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    /* 모르면 움직임 켜 둠 */
+  }
+
+  if (doc.startViewTransition && !reduce) {
+    // 지원하는 기기: 바뀌기 전·후 모습을 찍어 그 사이를 부드럽게 이어 준다
+    try {
+      const shown = tagVisible();
+      const vt = doc.startViewTransition(() => {
+        untagAll();
+        flushSync(() => setFeedView(next));
+        fix();
+        tagVisible(shown);
+      });
+      vt.finished.finally(untagAll).catch(() => undefined);
+    } catch {
+      untagAll();
+      setFeedView(next);
+    }
+  } else {
+    // 지원 안 하는 기기: 예전처럼 바로 바뀜
+    setFeedView(next);
+  }
+
+  if (!id) return;
   requestAnimationFrame(() => {
     fix();
     requestAnimationFrame(fix);

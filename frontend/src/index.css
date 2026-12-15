@@ -295,3 +295,31 @@ html.nl-member *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 }
 .nl-page-in { animation: nl-page-in 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) { .nl-page-in { animation: none; } }
+
+/* 홈 피드 보기 방식 바꿀 때 (12/15 밤): 텔레그램 "소식"처럼 글·사진이 부드럽게 커지고 줄어들게 */
+::view-transition-group(*) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+/* 위 고정 줄·아래 메뉴는 움직이는 글 위에, 깜빡이지 않게 */
+::view-transition-group(nl-feed-top),
+::view-transition-group(nl-bottom-nav) {
+  z-index: 10;
+  animation: none;
+}
+::view-transition-old(nl-feed-top),
+::view-transition-old(nl-bottom-nav) {
+  display: none;
+}
+::view-transition-new(nl-feed-top),
+::view-transition-new(nl-bottom-nav) {
+  animation: none;
+}
+::view-transition-image-pair(*) {
+  /* 커지고 줄어드는 동안 글이 옆 글 위로 삐져나오지 않게 */
+  overflow: clip;
+}
