@@ -149,6 +149,29 @@ type SearchSnapshot = {
   scrollY: number;
 };
 let searchSnapshot: SearchSnapshot | null = null;
+/** 새로고침(새 버전 받기 등)이 지나가도 남게 이 탭 저장소에도 같이 둔다 (12/16) */
+const SNAP_KEY = "nl.homeSearchSnapshot";
+function saveSearchSnapshot(snap: SearchSnapshot | null) {
+  searchSnapshot = snap;
+  try {
+    if (snap) sessionStorage.setItem(SNAP_KEY, JSON.stringify(snap));
+    else sessionStorage.removeItem(SNAP_KEY);
+  } catch {
+    /* 못 남겨도 메모리에는 있음 */
+  }
+}
+function takeSearchSnapshot(): SearchSnapshot | null {
+  let snap = searchSnapshot;
+  if (!snap) {
+    try {
+      const raw = sessionStorage.getItem(SNAP_KEY);
+      snap = raw ? (JSON.parse(raw) as SearchSnapshot) : null;
+    } catch {
+      snap = null;
+    }
+  }
+  return snap;
+}
 
 export function HomePage() {
   const location = useLocation();
@@ -156,8 +179,8 @@ export function HomePage() {
   const navigationType = useNavigationType();
   // 뒤로 돌아온 경우에만 기억해 둔 검색 화면을 꺼낸다 (홈 버튼 등으로 새로 오면 버림)
   const [restored] = useState<SearchSnapshot | null>(() => {
-    const snap = navigationType === "POP" ? searchSnapshot : null;
-    searchSnapshot = null;
+    const snap = navigationType === "POP" ? takeSearchSnapshot() : null;
+    saveSearchSnapshot(null);
     return snap;
   });
   const { webApp, isLocalBrowser } = useTelegram();
@@ -603,7 +626,7 @@ export function HomePage() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       const snap = latestSearch.current;
-      searchSnapshot = snap ? { ...snap, scrollY: searchScrollY.current } : null;
+      saveSearchSnapshot(snap ? { ...snap, scrollY: searchScrollY.current } : null);
     };
   }, []);
 
