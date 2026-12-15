@@ -27,6 +27,10 @@ export function FeedFilterSheet({
   const [days, setDays] = useState(value.days);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // [적용하기]를 누른 그대로면 "적용완료" (다시 바꾸면 다시 "적용하기")
+  const currentKey = `${[...cats].sort().join('|')}#${days}`;
+  const [appliedKey, setAppliedKey] = useState<string | null>(null);
+  const applied = appliedKey === currentKey;
 
   useEffect(() => {
     if (!open) return;
@@ -87,8 +91,9 @@ export function FeedFilterSheet({
                 className="flex flex-col items-start rounded-2xl px-3.5 py-3 text-left transition"
                 style={{
                   // 분류 색 테두리 (검색 결과 카드와 같은 색). 고르면 두껍게 + 옅은 바탕
-                  boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}, 0 0 ${on ? 16 : 10}px ${color}${on ? '66' : '33'}`,
-                  background: on ? `${color}26` : `${color}0d`,
+                  // 고른 칸만 색, 안 고른 칸은 회색 테두리만 (12/16)
+                  boxShadow: on ? `inset 0 0 0 2.5px ${color}, 0 0 16px ${color}66` : 'inset 0 0 0 1.5px var(--nl-line)',
+                  background: on ? `${color}26` : 'var(--nl-card)',
                 }}
               >
                 <span className="flex w-full items-center gap-1.5 text-[15px] font-bold" style={{ color: on ? color : undefined }}>
@@ -136,6 +141,7 @@ export function FeedFilterSheet({
                 await onSave({ categories: [], days: 0 }, { keepOpen: true });
                 // 초기화만 하고 판은 그대로 (닫기는 [닫기] 버튼으로, 12/16)
                 setNotice('필터를 초기화했어요');
+                setAppliedKey('#0');
               } finally {
                 setSaving(false);
               }
@@ -150,14 +156,19 @@ export function FeedFilterSheet({
             onClick={async () => {
               setSaving(true);
               try {
-                await onSave({ categories: groupsToCategories(cats), days });
+                // 적용만 하고 판은 그대로 (닫기는 [닫기] 버튼으로만, 12/16)
+                await onSave({ categories: groupsToCategories(cats), days }, { keepOpen: true });
+                setAppliedKey(currentKey);
+                setNotice(null);
               } finally {
                 setSaving(false);
               }
             }}
-            className="h-12 flex-[2] rounded-2xl bg-[#2AABEE] text-[15px] font-bold text-white disabled:opacity-60"
+            className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-white transition-colors disabled:opacity-60 ${
+              applied ? 'bg-[var(--nl-day)]' : 'bg-[#2AABEE]'
+            }`}
           >
-            {saving ? '저장 중…' : '적용하기'}
+            {saving ? '저장 중…' : applied ? '적용완료 ✓' : '적용하기'}
           </button>
         </div>
         {/* [초기화][적용하기] 아래 닫기 */}

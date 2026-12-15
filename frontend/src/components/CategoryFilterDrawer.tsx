@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { RankingCategoryItem } from '../types/ranking';
 import { FEED_GROUP_COLORS, FEED_GROUPS } from '../utils/feedGroups';
 import { CategoryIcon } from './CategoryIcon';
@@ -27,6 +27,10 @@ export function CategoryFilterDrawer({
   onClose: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>(value);
+  // [적용하기]를 누른 그 고름 그대로면 "적용완료" (다시 고르면 다시 "적용하기")
+  const pickedKey = [...picked].sort().join('|');
+  const [appliedKey, setAppliedKey] = useState<string | null>(null);
+  const applied = appliedKey === pickedKey;
   const [inside, setInside] = useState<string | null>(null);
 
   // 판을 열 때만 지금 값으로 맞춘다 (즉시 적용 중에 값이 바뀌어도 보던 화면 유지)
@@ -34,6 +38,7 @@ export function CategoryFilterDrawer({
     if (open) {
       setPicked(value);
       setInside(null);
+      setAppliedKey(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -131,10 +136,7 @@ export function CategoryFilterDrawer({
                     onClick={() => toggleCat(name)}
                     aria-pressed={on}
                     className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left"
-                    style={{
-                      boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}${on ? '' : '88'}`,
-                      background: on ? `${color}26` : `${color}0d`,
-                    }}
+                    style={cardStyle(on, color)}
                   >
                     <CategoryIcon emoji={c?.emoji ?? ''} iconUrl={c?.iconUrl} size="md" />
                     <span className="min-w-0 flex-1">
@@ -162,10 +164,7 @@ export function CategoryFilterDrawer({
                     onClick={() => toggleCat(name)}
                     aria-pressed={on}
                     className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left"
-                    style={{
-                      boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}${on ? '' : '88'}`,
-                      background: on ? `${color}26` : `${color}0d`,
-                    }}
+                    style={cardStyle(on, color)}
                   >
                     <CategoryIcon emoji={c?.emoji ?? ''} iconUrl={c?.iconUrl} size="md" />
                     <span className="min-w-0 flex-1">
@@ -200,10 +199,7 @@ export function CategoryFilterDrawer({
                   <div
                     key={g.id}
                     className="relative flex rounded-2xl transition"
-                    style={{
-                      boxShadow: `inset 0 0 0 ${on ? 2.5 : 1.5}px ${color}, 0 0 ${on ? 16 : 10}px ${color}${on ? '66' : '33'}`,
-                      background: on ? `${color}26` : `${color}0d`,
-                    }}
+                    style={cardStyle(on, color, true)}
                   >
                     <button
                       type="button"
@@ -265,6 +261,7 @@ export function CategoryFilterDrawer({
                 // 초기화는 고른 것만 비우고 판은 그대로 (닫기는 [닫기] 버튼으로, 12/16)
                 setPicked([]);
                 onApply([]);
+                setAppliedKey('');
               }}
               className="h-12 flex-1 rounded-2xl bg-nl-card text-[15px] font-bold text-nl-muted ring-1 ring-nl-line"
             >
@@ -273,12 +270,15 @@ export function CategoryFilterDrawer({
             <button
               type="button"
               onClick={() => {
+                // 적용만 하고 판은 그대로 (닫기는 [닫기] 버튼으로만, 12/16)
                 onApply(picked);
-                onClose();
+                setAppliedKey(pickedKey);
               }}
-              className="h-12 flex-[2] rounded-2xl bg-[#2AABEE] text-[15px] font-bold text-white"
+              className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-white transition-colors ${
+                applied ? 'bg-[var(--nl-day)]' : 'bg-[#2AABEE]'
+              }`}
             >
-              적용하기
+              {applied ? '적용완료 ✓' : '적용하기'}
             </button>
           </div>
           )}
@@ -293,4 +293,13 @@ export function CategoryFilterDrawer({
       </div>
     </div>
   );
+}
+
+/** 고른 칸만 색이 들어오고, 안 고른 칸은 회색 테두리만 (12/16) */
+function cardStyle(on: boolean, color: string, glow = false): CSSProperties {
+  if (!on) return { boxShadow: 'inset 0 0 0 1.5px var(--nl-line)', background: 'var(--nl-card)' };
+  return {
+    boxShadow: `inset 0 0 0 2.5px ${color}${glow ? `, 0 0 16px ${color}66` : ''}`,
+    background: `${color}26`,
+  };
 }
