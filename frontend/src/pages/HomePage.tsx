@@ -10,7 +10,7 @@ import {
 } from "react";
 import { InitialAvatar } from "../components/InitialAvatar";
 import { isBlankAvatarImage } from "../utils/avatarFallback";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { searchChannels } from "../api/channels";
 import { PostSearchResults } from "../components/PostSearchResults";
 import { countPosts } from "../api/postSearch";
@@ -132,9 +132,34 @@ function Avatar({
   );
 }
 
+/**
+ * 검색 결과에서 방에 들어갔다가 [뒤로]를 누르면 홈이 아니라 그 검색 결과로 돌아오게 (12/16).
+ * 방에 들어갈 때 검색 화면을 기억해 두고, 뒤로(POP)로 돌아오면 그대로 꺼내 쓴다.
+ */
+type SearchSnapshot = {
+  query: string;
+  searchType: SearchType;
+  keyword: string;
+  list: Channel[];
+  total: number | null;
+  page: number;
+  totalPages: number;
+  resultTab: "rooms" | "posts";
+  blockedMessage: string | null;
+  scrollY: number;
+};
+let searchSnapshot: SearchSnapshot | null = null;
+
 export function HomePage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
+  // 뒤로 돌아온 경우에만 기억해 둔 검색 화면을 꺼낸다 (홈 버튼 등으로 새로 오면 버림)
+  const [restored] = useState<SearchSnapshot | null>(() => {
+    const snap = navigationType === "POP" ? searchSnapshot : null;
+    searchSnapshot = null;
+    return snap;
+  });
   const { webApp, isLocalBrowser } = useTelegram();
   const { user, status: authStatus } = useAuth();
   const { searchCategories } = useCategories();
@@ -165,26 +190,26 @@ export function HomePage() {
     };
   }, []);
 
-  const [query, setQuery] = useState("");
-  const [searchType, setSearchType] = useState<SearchType>("all");
-  const [view, setView] = useState<HomeView>("dash");
-  const [searchChannelsList, setSearchChannelsList] = useState<Channel[]>([]);
+  const [query, setQuery] = useState(restored?.query ?? "");
+  const [searchType, setSearchType] = useState<SearchType>(restored?.searchType ?? "all");
+  const [view, setView] = useState<HomeView>(restored ? "search" : "dash");
+  const [searchChannelsList, setSearchChannelsList] = useState<Channel[]>(restored?.list ?? []);
   /** 검색 결과 전체 개수와 더 보기용 다음 페이지 */
-  const [searchTotal, setSearchTotal] = useState<number | null>(null);
-  const [searchPage, setSearchPage] = useState(1);
-  const [searchTotalPages, setSearchTotalPages] = useState(1);
-  const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchTotal, setSearchTotal] = useState<number | null>(restored?.total ?? null);
+  const [searchPage, setSearchPage] = useState(restored?.page ?? 1);
+  const [searchTotalPages, setSearchTotalPages] = useState(restored?.totalPages ?? 1);
+  const [searchKeyword, setSearchKeyword] = useState(restored?.keyword ?? "");
   const [searchMoreLoading, setSearchMoreLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   /** 검색 결과: 방 / 글(방 안 글 속 이름·단어 — 로그인 회원만) */
-  const [resultTab, setResultTab] = useState<"rooms" | "posts">("rooms");
+  const [resultTab, setResultTab] = useState<"rooms" | "posts">(restored?.resultTab ?? "rooms");
   /** "글내용" 탭 숫자 (null = 2글자 미만이라 안 셈) */
   const [postCount, setPostCount] = useState<{ count: number | null; cap: number } | null>(null);
   const [suggestions, setSuggestions] = useState<Channel[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   /** 금지어로 막힌 검색일 때 서버가 준 안내 문구 (검색 결과 화면) */
-  const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
+  const [blockedMessage, setBlockedMessage] = useState<string | null>(restored?.blockedMessage ?? null);
   /** 입력 중 자동완성이 금지어에 걸렸을 때 안내 문구 */
   const [suggestBlockedMessage, setSuggestBlockedMessage] = useState<
     string | null
@@ -550,6 +575,47 @@ export function HomePage() {
     });
     if (path) navigate(path);
   };
+
+  // 검색 화면에서 다른 화면(방 상세 등)으로 나갈 때 그 모습을 기억해 둔다
+  const latestSearch = useRef<Omit<SearchSnapshot, "scrollY"> | null>(null);
+  const searchScrollY = useRef(0);
+  useEffect(() => {
+    latestSearch.current =
+      view === "search"
+        ? {
+            query,
+            searchType,
+            keyword: searchKeyword,
+            list: searchChannelsList,
+            total: searchTotal,
+            page: searchPage,
+            totalPages: searchTotalPages,
+            resultTab,
+            blockedMessage,
+          }
+        : null;
+  });
+  useEffect(() => {
+    const onScroll = () => {
+      searchScrollY.current = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      const snap = latestSearch.current;
+      searchSnapshot = snap ? { ...snap, scrollY: searchScrollY.current } : null;
+    };
+  }, []);
+
+  // 검색 결과로 돌아왔으면 보던 자리까지 내려 준다
+  useEffect(() => {
+    if (!restored) return;
+    const y = restored.scrollY;
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior }));
+    });
+  }, [restored]);
 
   const searchBarProps = {
     value: query,
