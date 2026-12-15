@@ -11,8 +11,8 @@ import { MtprotoCollectorService } from './mtproto-collector.service';
 /** 어드민이 허용한 콘텐츠 보호 방 (기본: 아시아뉴스 — 12/13 사장님 결정, 운영자가 반대하면 뺀다) */
 export const KEY_PROTECTED_ROOMS = 'feed:protected-media-rooms';
 const DEFAULT_ROOMS = ['raison777'];
-/** 사장님이 콕 집어 허용한 방 (어드민 목록과 별도로 항상 허용). 12/15: 표검사 채널 */
-const OWNER_APPROVED_ROOMS = ['pyo1104'];
+/** 사장님이 콕 집어 허용한 방 (어드민 목록과 별도로 항상 허용). 12/15: 표검사 채널·공익채널 (광고주, 채널 주인 허락) */
+const OWNER_APPROVED_ROOMS = ['pyo1104', 'pyo_1004'];
 const DIR = join(tmpdir(), 'feed-protected');
 const HIT_MS = 6 * 60 * 60 * 1000;
 const MISS_MS = 5 * 60 * 1000;
