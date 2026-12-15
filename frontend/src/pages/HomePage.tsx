@@ -832,7 +832,7 @@ function ThreadItem({
   const mediaLabel = post ? MEDIA_LABEL[post.mediaType] : undefined;
 
   return (
-    <article className="px-4 pt-3.5">
+    <article data-feed-anchor={item.id} className="px-4 pt-3.5">
       <div className="border-b border-nl-line pb-3.5">
       {/* 로고 + 방 이름 줄. 글 내용은 그 아래 왼쪽 끝부터 넓게 */}
       <div className="flex items-center gap-3">
