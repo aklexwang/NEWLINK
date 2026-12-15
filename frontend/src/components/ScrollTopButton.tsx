@@ -32,7 +32,7 @@ export function ScrollTopButton() {
       type="button"
       aria-label="맨 위로"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className={`fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/85 bg-gradient-to-b from-[#5ccbf7] to-[#1d8fd6] text-white shadow-[0_6px_16px_rgba(0,0,0,0.45),0_2px_0_#16609a,inset_0_1px_0_rgba(255,255,255,0.55)] transition-all duration-150 active:translate-y-[2px] active:scale-95 active:shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.4)] ${
+      className={`fixed right-4 z-40 flex h-[38px] w-[38px] items-center justify-center rounded-full border-2 border-white/85 bg-gradient-to-b from-[#a090f0] to-[#7360d6] text-white shadow-[0_6px_16px_rgba(0,0,0,0.45),0_2px_0_#4e3fa8,inset_0_1px_0_rgba(255,255,255,0.55)] transition-all duration-150 active:translate-y-[2px] active:scale-95 active:shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.4)] ${
         show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
       }`}
       style={{
@@ -41,7 +41,7 @@ export function ScrollTopButton() {
           : 'calc(57px + 16px + var(--nl-sab))',
       }}
     >
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M12 19V5" />
         <path d="M5 12l7-7 7 7" />
       </svg>
