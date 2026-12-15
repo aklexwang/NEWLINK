@@ -79,7 +79,9 @@ export function OwnPostPreview({
   const long = text.length > 260 || text.split('\n').length > 7;
 
   if (compact) {
-    const thumb = images[0] ?? (preview?.linkPreview?.image ? resolveMediaUrl(preview.linkPreview.image) : null);
+    // 기사 사진이 막혀 못 그리면(깨진 그림) 칸을 아예 빼고 글만 넓게 (12/16)
+    const linkThumb = preview?.linkPreview?.image ? resolveMediaUrl(preview.linkPreview.image) : null;
+    const thumb = images[0] ?? (linkThumb && !brokenImages.has(linkThumb) ? linkThumb : null);
     const oneLine = text.replace(/\s*\n+\s*/g, ' ').trim();
     return (
       <div ref={boxRef} className="mt-1 flex select-none items-start gap-3">
@@ -92,6 +94,8 @@ export function OwnPostPreview({
               src={thumb}
               alt=""
               loading="lazy"
+              referrerPolicy="no-referrer"
+              draggable={false}
               decoding="async"
               onError={() => setBrokenImages((prev) => new Set(prev).add(thumb))}
               className="pointer-events-none h-full w-full object-cover"
@@ -145,14 +149,14 @@ export function OwnPostPreview({
       ) : images.length === 0 && preview?.linkPreview ? (
         // 기사 링크만 있는 글: 텔레그램 앱처럼 기사 대표 사진·제목 카드 (사진 없으면 제목·요약만)
         <div data-feed-media className="mt-2.5 overflow-hidden rounded-xl border-l-[3px] border-[var(--nl-day)] bg-nl-elev ring-1 ring-nl-line">
-          {preview.linkPreview.image && !brokenImages.has(preview.linkPreview.image) && (
+          {preview.linkPreview.image && !brokenImages.has(resolveMediaUrl(preview.linkPreview.image)) && (
           <img
-            src={preview.linkPreview.image}
+            src={resolveMediaUrl(preview.linkPreview.image)}
             alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
             draggable={false}
-            onError={() => setBrokenImages((prev) => new Set(prev).add(preview.linkPreview!.image))}
+            onError={() => setBrokenImages((prev) => new Set(prev).add(resolveMediaUrl(preview.linkPreview!.image)))}
             className="pointer-events-none block max-h-[260px] w-full object-cover"
           />
           )}

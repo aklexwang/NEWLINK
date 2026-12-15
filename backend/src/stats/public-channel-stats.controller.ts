@@ -16,12 +16,14 @@ import {
 } from './dto/public-stats.dto';
 import { PublicStatsService } from './public-stats.service';
 import { PostPreviewService } from './post-preview.service';
+import { LinkImageService } from './link-image.service';
 
 @Controller('channels')
 export class PublicChannelStatsController {
   constructor(
     private readonly publicStatsService: PublicStatsService,
     private readonly postPreview: PostPreviewService,
+    private readonly linkImages: LinkImageService,
     @Optional() private readonly memberActivity?: MemberActivityService,
   ) {}
 
@@ -46,8 +48,22 @@ export class PublicChannelStatsController {
 
   /** 홈 피드: 텔레그램 글 하나를 직접 그릴 정보(글·사진·조회수) */
   @Get(':id/post-preview')
-  postPreviewOf(@Param('id', ParseUUIDPipe) id: string, @Query('m') m: string) {
-    return this.postPreview.get(id, Number(m));
+  async postPreviewOf(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('m') m: string,
+  ) {
+    const data = await this.postPreview.get(id, Number(m));
+    // 기사 사진은 우리 서버를 거쳐서 (다른 사이트가 바로 부르는 걸 막아 깨지는 문제, 12/16)
+    if (data?.linkPreview?.image) {
+      return {
+        ...data,
+        linkPreview: {
+          ...data.linkPreview,
+          image: this.linkImages.proxied(data.linkPreview.image),
+        },
+      };
+    }
+    return data;
   }
 
   @Get(':id/stats')

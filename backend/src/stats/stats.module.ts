@@ -17,6 +17,8 @@ import { PostPreviewCache } from './post-preview-cache.entity';
 import { CreatedOnBackfillService } from './created-on-backfill.service';
 import { ProtectedPostService } from './protected-post.service';
 import { FeedMediaController } from './feed-media.controller';
+import { LinkImageController } from './link-image.controller';
+import { LinkImageService } from './link-image.service';
 import { LinkPreviewService } from './link-preview.service';
 import { CategoryEntity } from '../categories/category.entity';
 import { ChannelImportCandidate } from '../auto-manage/channel-import-candidate.entity';
@@ -85,6 +87,7 @@ import { StatsService } from './stats.service';
   ],
   controllers: [
     FeedMediaController,
+    LinkImageController,
     PostSearchController,
     AdminFeedFilterController,
     InternalStatsController,
@@ -92,6 +95,7 @@ import { StatsService } from './stats.service';
     PublicStatsController,
   ],
   providers: [
+    LinkImageService,
     PostPreviewService,
     ProtectedPostService,
     CreatedOnBackfillService,
