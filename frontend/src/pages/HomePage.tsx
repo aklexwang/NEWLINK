@@ -349,7 +349,8 @@ export function HomePage() {
 
   const closeSuggestions = useCallback(() => setShowSuggestions(false), []);
   /** 자동완성에서 고른 글자는 다시 자동완성을 띄우지 않는다 */
-  const skipSuggestFor = useRef<string | null>(null);
+  // 뒤로 돌아와 검색어를 다시 채운 경우엔 자동완성 목록을 띄우지 않는다 (12/16)
+  const skipSuggestFor = useRef<string | null>(restored?.query.trim() || null);
 
   const loadSearch = useCallback(
     // record=false 는 추천 후 목록 새로고침처럼 사용자가 새로 검색한 게 아닌 경우
