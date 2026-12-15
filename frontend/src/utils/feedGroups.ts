@@ -35,10 +35,12 @@ export const FEED_GROUP_COLORS: Record<string, string> = {
   fun: '#a970ff',
   community: '#22c55e',
   adult: '#ff4d6d',
+  // 그 밖의 분류: 회색이면 "안 고른 칸"과 헷갈려서 민트색 (12/16)
+  etc: '#19d3c5',
 };
 
-/** 카테고리 → 큰 분류 색 (모르는 카테고리는 회색) */
+/** 카테고리 → 큰 분류 색 (큰 분류에 없는 카테고리는 '그 밖의 분류' 민트색) */
 export function categoryGroupColor(category: string | null | undefined): string {
   const g = FEED_GROUPS.find((x) => x.categories.includes(category ?? ''));
-  return g ? FEED_GROUP_COLORS[g.id] : '#8b93a7';
+  return g ? FEED_GROUP_COLORS[g.id] : FEED_GROUP_COLORS.etc;
 }
