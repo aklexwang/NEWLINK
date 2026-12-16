@@ -21,6 +21,7 @@ import { ProtectedPostService } from './protected-post.service';
 import { CreatedOnBackfillService } from './created-on-backfill.service';
 import { ChannelMetricsService } from './channel-metrics.service';
 import { RecommendDiscoveryService } from './recommend-discovery.service';
+import { MtprotoCollectorService } from './mtproto-collector.service';
 
 /** 홈 "최근 활발한 채널" 광고 거르기 설정 */
 @Controller('admin/feed-filter')
@@ -35,6 +36,7 @@ export class AdminFeedFilterController {
     private readonly createdOn: CreatedOnBackfillService,
     private readonly metrics: ChannelMetricsService,
     private readonly recommend: RecommendDiscoveryService,
+    private readonly mtproto: MtprotoCollectorService,
   ) {}
 
   /**
@@ -45,6 +47,12 @@ export class AdminFeedFilterController {
   async restoreUnknownInvalid() {
     const result = await this.publicStats.restoreUnknownInvalid();
     return result;
+  }
+
+  /** 진단 (12/16): 초대 링크 방에 수집 계정마다 회원인지 (?link=t.me/+…) */
+  @Get('invite-membership')
+  inviteMembership(@Query('link') link?: string) {
+    return this.mtproto.inviteMembership(String(link ?? '').slice(0, 300));
   }
 
   /** 텔레그램 "비슷한 채널 추천"으로 새 방 찾기 현황 (run=1 이면 지금 한 번, 백그라운드) */

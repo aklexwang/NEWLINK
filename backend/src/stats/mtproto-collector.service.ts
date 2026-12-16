@@ -1653,6 +1653,57 @@ export class MtprotoCollectorService implements OnModuleInit {
   }
 
   /**
+   * 진단 (12/16): 초대 링크 방을 수집 계정마다 "회원인지" 확인 (CheckChatInvite, 읽기만·가입 안 함).
+   * 계정마다 1번씩 초대 확인 횟수를 쓴다.
+   */
+  inviteMembership(link: string) {
+    return this.exclusive(async () => {
+      const hash = inviteHashFromLink(link);
+      if (!hash || !this.canUseMtproto())
+        return { ok: false, items: [] as unknown[] };
+      const Api = await this.api();
+      const prevPin = this.pinnedAccountIndex;
+      const items: Array<Record<string, unknown>> = [];
+      try {
+        for (const slot of this.accounts) {
+          this.pinnedAccountIndex = slot.index;
+          try {
+            const r = (await this.call(
+              'messages.CheckChatInvite',
+              new Api.messages.CheckChatInvite({ hash }),
+            )) as {
+              className?: string;
+              title?: string;
+              participantsCount?: number;
+              requestNeeded?: boolean;
+              chat?: { title?: string; className?: string; id?: unknown };
+            };
+            items.push({
+              slot: slot.index + 1,
+              result: r.className,
+              member:
+                r.className === 'ChatInviteAlready' ||
+                r.className === 'ChatInvitePeek',
+              title: r.title ?? r.chat?.title ?? null,
+              participants: r.participantsCount ?? null,
+              requestNeeded: r.requestNeeded ?? null,
+              chatId: r.chat?.id != null ? String(r.chat.id) : null,
+            });
+          } catch (error) {
+            items.push({
+              slot: slot.index + 1,
+              error: mtprotoErrorCode(error),
+            });
+          }
+        }
+      } finally {
+        this.pinnedAccountIndex = prevPin;
+      }
+      return { ok: true, items };
+    });
+  }
+
+  /**
    * 텔레그램 "비슷한 채널 추천" 읽기 (12/16). 저장된 접근 정보가 있는 채널만 —
    * 아이디 찾기(ResolveUsername) 한도를 쓰지 않는다. 가입·메시지 없이 읽기만.
    */
