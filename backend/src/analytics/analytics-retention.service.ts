@@ -11,7 +11,8 @@ import {
 } from './analytics.entities';
 
 /** search_logs 기본 보관 일수 */
-export const SEARCH_LOG_RETENTION_DEFAULT_DAYS = 30;
+/** 12/16 사장님 결정: 누가 검색했는지 90일 보관 (30 → 90) */
+export const SEARCH_LOG_RETENTION_DEFAULT_DAYS = 90;
 /** 일별 집계 중 "딱 1번 검색 + 막히지 않음" 행을 지우는 기준 일수 */
 export const SEARCH_DAILY_SINGLE_RETENTION_DAYS = 90;
 /** telegram_open_recent 보관 시간(1시간 중복 판정에는 충분한 여유) */
@@ -36,7 +37,7 @@ export interface RetentionResult {
 
 /**
  * 검색·이동 기록 정리.
- * - search_logs: SEARCH_LOG_RETENTION_DAYS(기본 30일) 지난 원본 삭제
+ * - search_logs: SEARCH_LOG_RETENTION_DAYS(기본 90일) 지난 원본 삭제 (검색한 회원 ID 포함)
  * - search_daily_stats: 90일 지난 날짜 중 search_count=1 이고 blocked_count=0 인 행 삭제
  * - telegram_open_recent: 48시간 지난 행 삭제
  * - channel_open_daily: 삭제된 채널의 행 삭제

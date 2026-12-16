@@ -46,6 +46,69 @@ export class SearchInsightsService {
     private readonly logs: Repository<SearchLog>,
   ) {}
 
+  /**
+   * 이 검색어를 누가 검색했는지 (12/16). 기간(range) 안의 원본 기록에서, 최근 순 최대 200건.
+   * 이름·@아이디는 저장하지 않고 회원 표(users)에서 그때그때 붙인다.
+   */
+  async searchers(
+    queryNormalized: string,
+    range: AnalyticsRange,
+    now: Date = new Date(),
+  ) {
+    const { from, to } = analyticsRangeDates(range, now);
+    const q = (queryNormalized ?? '').trim().slice(0, 100);
+    if (!q) return { query: q, items: [], members: 0, guests: 0 };
+    const rows: Array<{
+      at: Date | string;
+      telegramId: string | number | null;
+      resultCount: number;
+      blocked: boolean;
+      firstName: string | null;
+      username: string | null;
+    }> = await this.logs.query(
+      `SELECT l.created_at AS "at", l.telegram_id AS "telegramId", l.result_count AS "resultCount",
+              l.blocked AS "blocked", u.first_name AS "firstName", u.username AS "username"
+         FROM search_logs l
+         LEFT JOIN users u ON u.telegram_id = l.telegram_id
+        WHERE l.query_normalized = $1 AND l.searched_on >= $2 AND l.searched_on <= $3
+        ORDER BY l.created_at DESC
+        LIMIT 200`,
+      [q, from, to],
+    );
+    const items = rows.map((r) => ({
+      at: new Date(r.at).toISOString(),
+      telegramId: r.telegramId == null ? null : Number(r.telegramId),
+      name: r.firstName,
+      username: r.username,
+      resultCount: Number(r.resultCount) || 0,
+      blocked: Boolean(r.blocked),
+    }));
+    const memberIds = new Set(
+      items.filter((i) => i.telegramId != null).map((i) => i.telegramId),
+    );
+    return {
+      query: q,
+      items,
+      members: memberIds.size,
+      guests: items.filter((i) => i.telegramId == null).length,
+    };
+  }
+
+  /** 검색 통계 초기화 (12/16): 검색 원본·일별 집계를 모두 지운다. 되돌릴 수 없음 */
+  async resetAll(): Promise<{ logs: number; daily: number }> {
+    const logs = await this.logs
+      .createQueryBuilder()
+      .delete()
+      .from(SearchLog)
+      .execute();
+    const daily = await this.stats
+      .createQueryBuilder()
+      .delete()
+      .from(SearchDailyStat)
+      .execute();
+    return { logs: logs.affected ?? 0, daily: daily.affected ?? 0 };
+  }
+
   async getInsights(
     range: AnalyticsRange,
     now: Date = new Date(),

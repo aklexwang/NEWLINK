@@ -70,4 +70,18 @@ export class AdminSearchController {
   getInsights(@Query('range') range?: string) {
     return this.insights.getInsights(parseAnalyticsRange(range));
   }
+
+  /** 이 검색어를 누가 검색했는지 (12/16) */
+  @Get('insights/searchers')
+  searchers(@Query('q') q?: string, @Query('range') range?: string) {
+    return this.insights.searchers(q ?? '', parseAnalyticsRange(range));
+  }
+
+  /** 검색 인사이트 초기화 (12/16): 검색어 통계·원본·글 검색 기록 모두 삭제 */
+  @Delete('insights')
+  async resetInsights() {
+    const r = await this.insights.resetAll();
+    const posts = this.postSearch ? await this.postSearch.resetLogs() : 0;
+    return { ok: true, ...r, posts };
+  }
 }

@@ -163,7 +163,7 @@ describe('analytics (SQLite 메모리 DB)', () => {
   });
 
   describe('검색 기록', () => {
-    it('원본과 일별 집계를 저장하고 회원 ID·IP 는 저장하지 않는다', async () => {
+    it('원본과 일별 집계를 저장하고 IP 는 저장하지 않는다 (회원 ID 는 12/16 부터 저장, 비로그인은 null)', async () => {
       await logService.recordFromRequest(fakeReq(), {
         query: '  코인 톡 ',
         resultCount: 3,
@@ -193,8 +193,10 @@ describe('analytics (SQLite 메모리 DB)', () => {
           'queryRaw',
           'resultCount',
           'searchedOn',
+          'telegramId',
         ].sort(),
       );
+      expect(logs[0].telegramId ?? null).toBeNull();
       const stats = await statRepo.find();
       expect(stats).toHaveLength(1);
       expect(stats[0]).toMatchObject({
@@ -470,10 +472,10 @@ describe('analytics (SQLite 메모리 DB)', () => {
       });
     }
 
-    it('search_logs 는 기본 30일 지난 것만 지운다', async () => {
-      await seedLog('old-1', daysAgo(31));
-      await seedLog('old-2', daysAgo(45));
-      await seedLog('new-1', daysAgo(29));
+    it('search_logs 는 기본 90일 지난 것만 지운다', async () => {
+      await seedLog('old-1', daysAgo(91));
+      await seedLog('old-2', daysAgo(120));
+      await seedLog('new-1', daysAgo(89));
       await seedLog('new-2', daysAgo(1));
 
       const result = await retention.cleanup(NOW);
@@ -482,20 +484,20 @@ describe('analytics (SQLite 메모리 DB)', () => {
       expect(ids).toEqual(['new-1', 'new-2']);
     });
 
-    it('SEARCH_LOG_RETENTION_DAYS 로 보관 기간을 바꿀 수 있고 잘못된 값은 30일', async () => {
+    it('SEARCH_LOG_RETENTION_DAYS 로 보관 기간을 바꿀 수 있고 잘못된 값은 90일', async () => {
       build({ SEARCH_LOG_RETENTION_DAYS: '7' });
       await seedLog('a', daysAgo(8));
       await seedLog('b', daysAgo(6));
       expect((await retention.cleanup(NOW)).searchLogs).toBe(1);
 
       build({ SEARCH_LOG_RETENTION_DAYS: 'abc' });
-      await seedLog('c', daysAgo(31));
-      await seedLog('d', daysAgo(20));
-      expect((await retention.cleanup(NOW)).searchLogs).toBe(1); // c(31일 전)만 삭제
+      await seedLog('c', daysAgo(91));
+      await seedLog('d', daysAgo(60));
+      expect((await retention.cleanup(NOW)).searchLogs).toBe(1); // c(91일 전)만 삭제
     });
 
     it('배치로 나눠서 모두 지운다', async () => {
-      for (let i = 0; i < 25; i += 1) await seedLog(`o${i}`, daysAgo(40));
+      for (let i = 0; i < 25; i += 1) await seedLog(`o${i}`, daysAgo(100));
       await seedLog('keep', daysAgo(1));
       const result = await retention.cleanup(NOW, 10);
       expect(result.searchLogs).toBe(25);

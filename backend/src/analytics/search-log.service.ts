@@ -16,10 +16,13 @@ export interface SearchRecordInput {
   query: string | null | undefined;
   resultCount: number;
   blocked: boolean;
+  /** 검색한 회원 (비로그인 null) */
+  telegramId?: number | null;
 }
 
 /**
- * 회원 검색 기록(익명). 회원 ID·IP 는 저장하지 않는다.
+ * 회원 검색 기록. IP 는 저장하지 않는다.
+ * 12/16 사장님 결정: 어드민에서 "누가 검색했는지" 보려고 텔레그램 ID 를 함께 저장 (90일 지나면 원본째 삭제)
  * 기록 실패는 검색 응답에 영향을 주지 않는다.
  */
 @Injectable()
@@ -52,7 +55,10 @@ export class SearchLogService {
       if (actor.isAdmin) return false;
       if (isBotUserAgent(actor.userAgent)) return false;
       if (!this.limiter.allow(actor.ip || 'unknown')) return false;
-      return await this.record(input);
+      return await this.record({
+        ...input,
+        telegramId: actor.memberId ?? null,
+      });
     } catch (error) {
       this.logger.warn(
         `검색 기록 저장 실패: ${error instanceof Error ? error.message : String(error)}`,
@@ -76,6 +82,7 @@ export class SearchLogService {
       queryRaw: text.raw,
       resultCount: Math.max(0, Math.floor(input.resultCount)),
       blocked: input.blocked,
+      telegramId: input.telegramId ?? null,
       searchedOn,
       createdAt: now,
     });

@@ -51,6 +51,18 @@ export class SearchLog {
   @Column({ type: 'boolean', default: false })
   blocked: boolean;
 
+  /** 검색한 회원 텔레그램 ID (비로그인은 null). 12/16 사장님 결정, 90일 보관 */
+  @Column({
+    name: 'telegram_id',
+    type: 'bigint',
+    nullable: true,
+    transformer: {
+      to: (v: number | null | undefined) => (v == null ? null : v),
+      from: (v: string | number | null) => (v == null ? null : Number(v)),
+    },
+  })
+  telegramId: number | null;
+
   /** 한국시간 기준 날짜 (YYYY-MM-DD) */
   @Column({ name: 'searched_on', type: 'varchar', length: 10 })
   searchedOn: string;

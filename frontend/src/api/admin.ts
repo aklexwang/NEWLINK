@@ -1296,6 +1296,32 @@ export async function getSearchInsights(range: AnalyticsRange): Promise<SearchIn
   return data;
 }
 
+/** 이 검색어를 누가 검색했는지 (12/16, 그 전 검색은 기록 없음) */
+export interface SearchSearcher {
+  at: string;
+  telegramId: number | null;
+  name: string | null;
+  username: string | null;
+  resultCount: number;
+  blocked: boolean;
+}
+export async function getSearchSearchers(q: string, range: AnalyticsRange) {
+  const { data } = await apiClient.get<{ query: string; items: SearchSearcher[]; members: number; guests: number }>(
+    '/admin/search/insights/searchers',
+    { headers: getAdminAuthHeaders(), params: { q, range } },
+  );
+  return data;
+}
+
+/** 검색 인사이트 초기화: 검색어 통계·원본·글 검색 기록 모두 삭제 */
+export async function resetSearchInsights() {
+  const { data } = await apiClient.delete<{ ok: boolean; logs: number; daily: number; posts: number }>(
+    '/admin/search/insights',
+    { headers: getAdminAuthHeaders() },
+  );
+  return data;
+}
+
 export async function getOpenRanking(range: AnalyticsRange, limit = 50): Promise<OpenRanking> {
   const { data } = await apiClient.get<OpenRanking>('/admin/opens/ranking', {
     headers: getAdminAuthHeaders(),

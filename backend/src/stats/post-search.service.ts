@@ -226,6 +226,12 @@ export class PostSearchService {
   }
 
   /** 어드민 검색 인사이트: 최근 n일 글 검색 통계 */
+  /** 검색 인사이트 초기화 (12/16): 글 검색 기록 전부 삭제 */
+  async resetLogs(): Promise<number> {
+    const r = await this.logs.createQueryBuilder().delete().execute();
+    return r.affected ?? 0;
+  }
+
   async insights(days = 7) {
     const n = Math.min(Math.max(Math.floor(days) || 7, 1), 90);
     const since = new Date(Date.now() - n * 86_400_000);
