@@ -315,7 +315,7 @@ export function SubmitPage() {
             required
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="어떤 내용을 올리는 곳인지 짧게 적어 주세요"
+            placeholder="어떤 방인지 짧게 적어 주세요"
             className={fieldClass}
           />
         </div>
