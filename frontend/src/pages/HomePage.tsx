@@ -976,7 +976,7 @@ function ThreadItem({
             type="button"
             onClick={openRoom}
             aria-label={`${item.title} 텔레그램으로 이동`}
-            className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
+            className={`inline-flex shrink-0 items-center gap-1 self-center rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
               linkDead ? "bg-nl-card text-nl-muted ring-1 ring-nl-line" : "bg-[#2AABEE] text-white"
             }`}
           >
