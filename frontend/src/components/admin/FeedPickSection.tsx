@@ -29,7 +29,7 @@ function ago(iso: string): string {
   return `${Math.round(h / 24)}일 전`;
 }
 
-/** 홈 피드 방 고르기 (tele.wiki 방식: 고른 방의 최신 글 1개씩, 새 글 순) */
+/** 홈 피드 방 고르기 (고른 방의 최근 글 3개까지 글 하나당 한 줄, 새 글 순 — 12/16) */
 export function FeedPickSection({ categories }: { categories: CategoryItem[] }) {
   const [view, setView] = useState<'search' | 'picked'>('search');
   const [q, setQ] = useState('');
@@ -118,7 +118,7 @@ export function FeedPickSection({ categories }: { categories: CategoryItem[] }) 
         <div>
           <p className="text-[17px] font-bold">홈 피드 방 고르기</p>
           <p className="mt-1 text-sm text-subtle">
-            고른 방의 <b>최신 글 1개씩</b>이 새 글 순으로 회원 홈 피드에 나와요.{' '}
+            고른 방의 <b>최근 글 3개까지</b> 글 하나당 한 줄로, 새 글 순으로 회원 홈 피드에 나와요.{' '}
             {pickedTotal > 0
               ? '고른 방이 먼저 나오고, 그 아래로 자동 피드(전체 방 새 글 순)가 이어져요.'
               : '아직 고른 방이 없어서 지금은 아래 "광고 거르기" 자동 피드가 나와요.'}
