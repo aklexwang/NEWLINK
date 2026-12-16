@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { getPostPreview, type PostPreview } from '../api/stats';
-import { MEDIA_ONLY_LABEL } from '../utils/telegramPost';
-import { resolveMediaUrl } from '../utils/mediaUrl';
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { getPostPreview, type PostPreview } from "../api/stats";
+import { MEDIA_ONLY_LABEL } from "../utils/telegramPost";
+import { resolveMediaUrl } from "../utils/mediaUrl";
 
 /**
  * 텔레그램 게시글 보여 주기 (홈 피드·채널 상세 공용).
  * - 안드로이드·PC: 텔레그램 공식 게시글 상자(iframe). 회원 기기가 텔레그램에서 직접 받는다
  * - 아이폰: iframe 이 터치를 가로채서, 서버가 공개 글을 읽어 우리가 그린다(메모리 30분, 저장 안 함)
  */
-
 
 /**
  * 아이폰용 게시글 미리보기: 서버가 텔레그램 공개 글에서 읽은 글·사진을 우리 화면에 그린다.
@@ -20,6 +19,7 @@ export function OwnPostPreview({
   fallbackText,
   mediaType,
   compact = false,
+  action,
 }: {
   channelId: string;
   messageId: number;
@@ -27,13 +27,21 @@ export function OwnPostPreview({
   mediaType: string;
   /** 간단히 보기: 글 3줄 + 오른쪽 작은 사진 */
   compact?: boolean;
+  /** 간단히 보기: 작은 사진 아래에 둘 버튼 (텔레그램 이동, 12/16) */
+  action?: ReactNode;
 }) {
   const post = { messageId, text: fallbackText, mediaType };
   const boxRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
-  const [preview, setPreview] = useState<PostPreview | null | undefined>(undefined);
+  const [visible, setVisible] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+  const [preview, setPreview] = useState<PostPreview | null | undefined>(
+    undefined,
+  );
   const [expanded, setExpanded] = useState(false);
-  const [brokenImages, setBrokenImages] = useState<Set<string>>(() => new Set());
+  const [brokenImages, setBrokenImages] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   useEffect(() => {
     const el = boxRef.current;
@@ -45,7 +53,7 @@ export function OwnPostPreview({
           io.disconnect();
         }
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: "600px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -74,36 +82,63 @@ export function OwnPostPreview({
     };
   }, [visible, channelId, post.messageId]);
 
-  const text = (preview?.text || post.text || '').replace(/\n{3,}/g, '\n\n').trim();
-  const images = (preview?.images ?? []).map(resolveMediaUrl).filter((src) => !brokenImages.has(src)).slice(0, 4);
-  const long = text.length > 260 || text.split('\n').length > 7;
+  const text = (preview?.text || post.text || "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const images = (preview?.images ?? [])
+    .map(resolveMediaUrl)
+    .filter((src) => !brokenImages.has(src))
+    .slice(0, 4);
+  const long = text.length > 260 || text.split("\n").length > 7;
 
   if (compact) {
     // 기사 사진이 막혀 못 그리면(깨진 그림) 칸을 아예 빼고 글만 넓게 (12/16)
-    const linkThumb = preview?.linkPreview?.image ? resolveMediaUrl(preview.linkPreview.image) : null;
-    const thumb = images[0] ?? (linkThumb && !brokenImages.has(linkThumb) ? linkThumb : null);
-    const oneLine = text.replace(/\s*\n+\s*/g, ' ').trim();
+    const linkThumb = preview?.linkPreview?.image
+      ? resolveMediaUrl(preview.linkPreview.image)
+      : null;
+    const thumb =
+      images[0] ??
+      (linkThumb && !brokenImages.has(linkThumb) ? linkThumb : null);
+    const oneLine = text.replace(/\s*\n+\s*/g, " ").trim();
     return (
       <div ref={boxRef} className="mt-1 flex select-none items-start gap-3">
         <p className="line-clamp-4 min-w-0 flex-1 break-words text-[14.5px] leading-[1.45] text-nl-text/85">
-          {oneLine || (preview !== undefined ? MEDIA_ONLY_LABEL[post.mediaType] ?? '글 내용 없는 게시글' : '')}
+          {oneLine ||
+            (preview !== undefined
+              ? (MEDIA_ONLY_LABEL[post.mediaType] ?? "글 내용 없는 게시글")
+              : "")}
         </p>
-        {thumb ? (
-          <span data-feed-media className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl bg-nl-elev">
-            <img
-              src={thumb}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              draggable={false}
-              decoding="async"
-              onError={() => setBrokenImages((prev) => new Set(prev).add(thumb))}
-              className="pointer-events-none h-full w-full object-cover"
-            />
+        {(thumb || preview?.videoUrl || action) && (
+          <span className="flex shrink-0 flex-col items-center gap-1.5">
+            {thumb ? (
+              <span
+                data-feed-media
+                className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl bg-nl-elev"
+              >
+                <img
+                  src={thumb}
+                  alt=""
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  decoding="async"
+                  onError={() =>
+                    setBrokenImages((prev) => new Set(prev).add(thumb))
+                  }
+                  className="pointer-events-none h-full w-full object-cover"
+                />
+              </span>
+            ) : preview?.videoUrl ? (
+              <span
+                data-feed-media
+                className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-xl bg-nl-elev text-[22px] text-nl-muted"
+              >
+                ▶
+              </span>
+            ) : null}
+            {action}
           </span>
-        ) : preview?.videoUrl ? (
-          <span data-feed-media className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-xl bg-nl-elev text-[22px] text-nl-muted">▶</span>
-        ) : null}
+        )}
       </div>
     );
   }
@@ -121,13 +156,15 @@ export function OwnPostPreview({
       {text ? (
         <p
           className={`whitespace-pre-line break-words text-[15px] leading-[1.5] text-nl-text ${
-            expanded ? '' : 'line-clamp-7'
+            expanded ? "" : "line-clamp-7"
           }`}
         >
           {text}
         </p>
       ) : preview !== undefined && images.length === 0 ? (
-        <p className="text-[14px] text-nl-muted">{MEDIA_ONLY_LABEL[post.mediaType] ?? '글 내용 없는 게시글'}</p>
+        <p className="text-[14px] text-nl-muted">
+          {MEDIA_ONLY_LABEL[post.mediaType] ?? "글 내용 없는 게시글"}
+        </p>
       ) : null}
       {long && (
         <button
@@ -138,30 +175,42 @@ export function OwnPostPreview({
           }}
           className="mt-0.5 text-[13px] font-semibold text-nl-muted"
         >
-          {expanded ? '접기' : '더 보기'}
+          {expanded ? "접기" : "더 보기"}
         </button>
       )}
 
-      {preview === undefined && post.mediaType !== 'text' ? (
+      {preview === undefined && post.mediaType !== "text" ? (
         <div className="mt-2.5 h-48 w-full animate-pulse rounded-xl bg-nl-elev" />
       ) : preview?.videoUrl ? (
         <AutoPlayVideo src={preview.videoUrl} poster={images[0]} />
       ) : images.length === 0 && preview?.linkPreview ? (
         // 기사 링크만 있는 글: 텔레그램 앱처럼 기사 대표 사진·제목 카드 (사진 없으면 제목·요약만)
-        <div data-feed-media className="mt-2.5 overflow-hidden rounded-xl border-l-[3px] border-[var(--nl-day)] bg-nl-elev ring-1 ring-nl-line">
-          {preview.linkPreview.image && !brokenImages.has(resolveMediaUrl(preview.linkPreview.image)) && (
-          <img
-            src={resolveMediaUrl(preview.linkPreview.image)}
-            alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            onError={() => setBrokenImages((prev) => new Set(prev).add(resolveMediaUrl(preview.linkPreview!.image)))}
-            className="pointer-events-none block max-h-[260px] w-full object-cover"
-          />
-          )}
+        <div
+          data-feed-media
+          className="mt-2.5 overflow-hidden rounded-xl border-l-[3px] border-[var(--nl-day)] bg-nl-elev ring-1 ring-nl-line"
+        >
+          {preview.linkPreview.image &&
+            !brokenImages.has(resolveMediaUrl(preview.linkPreview.image)) && (
+              <img
+                src={resolveMediaUrl(preview.linkPreview.image)}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                onError={() =>
+                  setBrokenImages((prev) =>
+                    new Set(prev).add(
+                      resolveMediaUrl(preview.linkPreview!.image),
+                    ),
+                  )
+                }
+                className="pointer-events-none block max-h-[260px] w-full object-cover"
+              />
+            )}
           <div className="px-3 py-2">
-            <p className="text-[12px] font-semibold text-[var(--nl-day)]">{preview.linkPreview.site}</p>
+            <p className="text-[12px] font-semibold text-[var(--nl-day)]">
+              {preview.linkPreview.site}
+            </p>
             {preview.linkPreview.title && (
               <p className="mt-0.5 line-clamp-2 text-[13.5px] font-semibold leading-snug text-nl-text">
                 {preview.linkPreview.title}
@@ -178,26 +227,40 @@ export function OwnPostPreview({
         <div
           data-feed-media
           className={`mt-2.5 grid gap-0.5 overflow-hidden rounded-xl ring-1 ring-nl-line ${
-            images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+            images.length > 1 ? "grid-cols-2" : "grid-cols-1"
           }`}
         >
           {images.map((src, i) => (
-            <div key={src} className={`relative ${images.length === 3 && i === 0 ? 'col-span-2' : ''}`}>
+            <div
+              key={src}
+              className={`relative ${images.length === 3 && i === 0 ? "col-span-2" : ""}`}
+            >
               <img
                 src={src}
                 alt=""
                 loading="lazy"
                 referrerPolicy="no-referrer"
                 draggable={false}
-                onError={() => setBrokenImages((prev) => new Set(prev).add(src))}
+                onError={() =>
+                  setBrokenImages((prev) => new Set(prev).add(src))
+                }
                 className={`pointer-events-none block w-full object-cover ${
-                  images.length === 1 ? 'max-h-[420px]' : images.length === 3 && i === 0 ? 'h-48' : 'h-36'
+                  images.length === 1
+                    ? "max-h-[420px]"
+                    : images.length === 3 && i === 0
+                      ? "h-48"
+                      : "h-36"
                 }`}
               />
               {preview?.hasVideo && i === 0 && (
                 <span className="absolute inset-0 flex items-center justify-center">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-white">
-                    <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5" fill="currentColor" aria-hidden>
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="ml-0.5 h-5 w-5"
+                      fill="currentColor"
+                      aria-hidden
+                    >
                       <path d="M7 4v16l13-8z" />
                     </svg>
                   </span>
@@ -229,7 +292,9 @@ export function TelegramPostEmbed({
   const ref = useRef<HTMLIFrameElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(240);
-  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [near, setNear] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -242,7 +307,7 @@ export function TelegramPostEmbed({
           io.disconnect();
         }
       },
-      { rootMargin: '500px 0px' },
+      { rootMargin: "500px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -250,10 +315,17 @@ export function TelegramPostEmbed({
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://t.me' || event.source !== ref.current?.contentWindow) return;
+      if (
+        event.origin !== "https://t.me" ||
+        event.source !== ref.current?.contentWindow
+      )
+        return;
       try {
-        const data = typeof event.data === 'string' ? (JSON.parse(event.data) as { event?: string; height?: number }) : null;
-        if (data?.event === 'resize' && data.height) {
+        const data =
+          typeof event.data === "string"
+            ? (JSON.parse(event.data) as { event?: string; height?: number })
+            : null;
+        if (data?.event === "resize" && data.height) {
           setHeight(Math.min(2000, Math.max(120, data.height)));
           setReady(true);
         }
@@ -261,59 +333,71 @@ export function TelegramPostEmbed({
         // 다른 메시지는 무시
       }
     };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
   }, []);
-  const dark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const dark =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark");
   return (
     // 텔레그램 말풍선은 왼쪽 위가 각지고 꼬리(7px)가 튀어나와 어색해서, 꼬리만큼 왼쪽으로 밀고 둥근 틀로 잘라 낸다
-    <div ref={boxRef} className="relative" onClick={(event) => event.stopPropagation()}>
-      {!ready && (fallback ?? <div className="h-40 w-full animate-pulse rounded-[15px] bg-nl-elev" />)}
-      {near && (
     <div
-      className={ready ? 'relative overflow-hidden rounded-[15px]' : 'pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden opacity-0'}
-      aria-hidden={!ready}
+      ref={boxRef}
+      className="relative"
+      onClick={(event) => event.stopPropagation()}
     >
-      <iframe
-        ref={ref}
-        title="텔레그램 원본 게시글"
-        src={`${url}?embed=1&userpic=false${dark ? '&dark=1' : ''}`}
-        tabIndex={-1}
-        // 스크롤바 절대 금지(사용자 요청): 상자 안에서 스크롤되지 않게 하고, 높이는 텔레그램이 알려 주는 값으로 맞춘다
-        scrolling="no"
-        // 상자 안(로고·이름·링크)은 눌리지 않게: 텔레그램 웹으로 튀어 나가는 것 방지
-        className="pointer-events-none -ml-[7px] block w-[calc(100%+7px)] max-w-none overflow-hidden border-0"
-        style={{ height }}
-        // 높이 알림이 안 와도 다 받아졌으면 1.5초 뒤 상자로 바꾼다
-        onLoad={() => window.setTimeout(() => setReady(true), 1500)}
-      />
-      {/* 투명 덮개: 아이폰은 iframe 에 pointer-events-none 이 안 먹어 상자 어디를 눌러도 텔레그램 글로 이동했다.
+      {!ready &&
+        (fallback ?? (
+          <div className="h-40 w-full animate-pulse rounded-[15px] bg-nl-elev" />
+        ))}
+      {near && (
+        <div
+          className={
+            ready
+              ? "relative overflow-hidden rounded-[15px]"
+              : "pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden opacity-0"
+          }
+          aria-hidden={!ready}
+        >
+          <iframe
+            ref={ref}
+            title="텔레그램 원본 게시글"
+            src={`${url}?embed=1&userpic=false${dark ? "&dark=1" : ""}`}
+            tabIndex={-1}
+            // 스크롤바 절대 금지(사용자 요청): 상자 안에서 스크롤되지 않게 하고, 높이는 텔레그램이 알려 주는 값으로 맞춘다
+            scrolling="no"
+            // 상자 안(로고·이름·링크)은 눌리지 않게: 텔레그램 웹으로 튀어 나가는 것 방지
+            className="pointer-events-none -ml-[7px] block w-[calc(100%+7px)] max-w-none overflow-hidden border-0"
+            style={{ height }}
+            // 높이 알림이 안 와도 다 받아졌으면 1.5초 뒤 상자로 바꾼다
+            onLoad={() => window.setTimeout(() => setReady(true), 1500)}
+          />
+          {/* 투명 덮개: 아이폰은 iframe 에 pointer-events-none 이 안 먹어 상자 어디를 눌러도 텔레그램 글로 이동했다.
           덮개가 터치를 먼저 받아 아무 일도 하지 않는다(로고 자리만 아래 버튼으로 연다) */}
-      <div
-        aria-hidden
-        className="absolute inset-0 z-10 rounded-xl"
-        onClick={(event) => {
-          event.stopPropagation();
-          event.preventDefault();
-        }}
-        onTouchEnd={(event) => event.stopPropagation()}
-      />
-      {/* 상자 오른쪽 위 텔레그램 로고 자리: 누르면 이 방을 텔레그램 앱으로 연다 */}
-      <button
-        type="button"
-        aria-label={`${title} 텔레그램에서 열기`}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpenRoom();
-        }}
-        className="absolute top-0 right-0 z-20 h-12 w-14 rounded-tr-xl"
-      />
-    </div>
+          <div
+            aria-hidden
+            className="absolute inset-0 z-10 rounded-xl"
+            onClick={(event) => {
+              event.stopPropagation();
+              event.preventDefault();
+            }}
+            onTouchEnd={(event) => event.stopPropagation()}
+          />
+          {/* 상자 오른쪽 위 텔레그램 로고 자리: 누르면 이 방을 텔레그램 앱으로 연다 */}
+          <button
+            type="button"
+            aria-label={`${title} 텔레그램에서 열기`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenRoom();
+            }}
+            className="absolute top-0 right-0 z-20 h-12 w-14 rounded-tr-xl"
+          />
+        </div>
       )}
     </div>
   );
 }
-
 
 /**
  * 피드 영상: 화면에 절반 이상 보이면 소리 없이 자동 재생(반복), 벗어나면 멈춘다.
@@ -324,10 +408,12 @@ function AutoPlayVideo({ src, poster }: { src: string; poster?: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const v = ref.current;
-    if (!v || typeof IntersectionObserver === 'undefined') return;
+    if (!v || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       (entries) => {
-        const on = entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.5);
+        const on = entries.some(
+          (e) => e.isIntersecting && e.intersectionRatio >= 0.5,
+        );
         if (on) void v.play().catch(() => undefined);
         else v.pause();
       },
@@ -338,7 +424,13 @@ function AutoPlayVideo({ src, poster }: { src: string; poster?: string }) {
   }, [src]);
   if (failed) {
     return poster ? (
-      <img data-feed-media src={poster} alt="" referrerPolicy="no-referrer" className="mt-2.5 block max-h-[420px] w-full rounded-xl object-cover ring-1 ring-nl-line" />
+      <img
+        data-feed-media
+        src={poster}
+        alt=""
+        referrerPolicy="no-referrer"
+        className="mt-2.5 block max-h-[420px] w-full rounded-xl object-cover ring-1 ring-nl-line"
+      />
     ) : null;
   }
   return (
