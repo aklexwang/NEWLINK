@@ -3,7 +3,7 @@ export const FEED_GROUPS: { id: string; label: string; emoji: string; categories
   { id: 'money', label: '돈·투자', emoji: '💰', categories: ['암호화폐', '경제', '대출'] },
   { id: 'trade', label: '거래·홍보', emoji: '🛒', categories: ['홍보', '계정거래', '계정매입', '쇼핑', '구인구직'] },
   { id: 'info', label: '정보·지식', emoji: '📰', categories: ['뉴스', '기술', '교육', '육아'] },
-  { id: 'fun', label: '취미·즐길거리', emoji: '🎮', categories: ['엔터테인먼트', '음악', '게임', '웹툰', '스포츠'] },
+  { id: 'fun', label: '취미·즐길거리', emoji: '🎮', categories: ['엔터테인먼트', '엔터', '음악', '게임', '웹툰', '스포츠'] },
   { id: 'community', label: '커뮤니티·소통', emoji: '💬', categories: ['커뮤니티', '소통방', '박제방', '기타'] },
   { id: 'adult', label: '성인·베팅', emoji: '🔞', categories: ['카지노', '유흥', '성인'] },
 ];
