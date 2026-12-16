@@ -108,6 +108,8 @@ export interface HomeDashboard {
 
 export interface HomeFeedItem {
   id: string;
+  /** 피드 줄 고유 키 (방 id:글 번호). 같은 방 글이 여러 줄로 나올 수 있다 (12/16) */
+  key?: string;
   title: string;
   username: string | null;
   link: string;

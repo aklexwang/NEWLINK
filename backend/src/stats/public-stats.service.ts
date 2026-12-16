@@ -721,7 +721,6 @@ export class PublicStatsService implements OnApplicationBootstrap {
       (!filterSince || (row.lastPostAt as Date) >= filterSince);
 
     const slice: FeedRow[] = [];
-    const latestPosts = new Map<string, LatestFeedPost>();
     let nextCursor: string | null = null;
 
     if (pickMode && !autoPhase) {
@@ -733,9 +732,9 @@ export class PublicStatsService implements OnApplicationBootstrap {
         limit,
         (await this.feedFilter?.get()) ?? null,
         true,
+        filterSince,
       );
       slice.push(...r.items);
-      r.posts.forEach((v, k) => latestPosts.set(k, v));
       nextCursor = r.nextCursor;
     }
 
@@ -769,9 +768,10 @@ export class PublicStatsService implements OnApplicationBootstrap {
         pickMode && !autoPhase ? undefined : innerCursor,
         limit - slice.length,
         filter,
+        false,
+        filterSince,
       );
       slice.push(...r.items);
-      r.posts.forEach((v, k) => latestPosts.set(k, v));
       nextCursor = r.nextCursor
         ? pickMode
           ? `${FEED_AUTO_CURSOR}${r.nextCursor}`
@@ -780,31 +780,35 @@ export class PublicStatsService implements OnApplicationBootstrap {
     }
 
     const data = {
-      items: slice.map(({ channel, lastPostAt, activityKind, bumped }) => ({
-        id: channel.id,
-        title: channel.title,
-        username:
-          channel.username ?? extractTelegramUsernameFromLink(channel.link),
-        link: channel.link,
-        avatarUrl: this.channelsService.getListAvatarUrl(channel),
-        category: channel.category,
-        linkType: channel.linkType,
-        memberCount: channel.memberCount,
-        growth7d: channel.growth7d,
-        memberDelta7d: channel.memberDelta7d ?? null,
-        grade: channel.grade,
-        score: channel.score,
-        // 방 개설일 (피드에 조회수 대신, 12/14)
-        createdOn: channel.createdOn
-          ? new Date(channel.createdOn).toISOString()
-          : null,
-        lastPostAt: (lastPostAt as Date).toISOString(),
-        activityKind,
-        // 다시 올린 글이면 시간은 lastPostAt(방금)으로 보여 준다
-        bumped: Boolean(bumped),
-        // 채널의 최근 글 하나 (앞부분 200자만 저장돼 있음, 그룹은 글을 저장하지 않음)
-        latestPost: latestPosts.get(channel.id) ?? null,
-      })),
+      items: slice.map(
+        ({ channel, lastPostAt, activityKind, bumped, post }) => ({
+          id: channel.id,
+          // 피드 줄 고유 키 (같은 방 글이 여러 줄로 나올 수 있어서, 12/16)
+          key: post ? `${channel.id}:${post.messageId}` : channel.id,
+          title: channel.title,
+          username:
+            channel.username ?? extractTelegramUsernameFromLink(channel.link),
+          link: channel.link,
+          avatarUrl: this.channelsService.getListAvatarUrl(channel),
+          category: channel.category,
+          linkType: channel.linkType,
+          memberCount: channel.memberCount,
+          growth7d: channel.growth7d,
+          memberDelta7d: channel.memberDelta7d ?? null,
+          grade: channel.grade,
+          score: channel.score,
+          // 방 개설일 (피드에 조회수 대신, 12/14)
+          createdOn: channel.createdOn
+            ? new Date(channel.createdOn).toISOString()
+            : null,
+          lastPostAt: (lastPostAt as Date).toISOString(),
+          activityKind,
+          // 다시 올린 글이면 시간은 lastPostAt(방금)으로 보여 준다
+          bumped: Boolean(bumped),
+          // 채널의 최근 글 하나 (앞부분 200자만 저장돼 있음, 그룹은 글을 저장하지 않음)
+          latestPost: post ?? null,
+        }),
+      ),
       nextCursor,
     };
     this.feedCache.set(cacheKey, {
@@ -896,68 +900,108 @@ export class PublicStatsService implements OnApplicationBootstrap {
     });
   }
 
-  /** 커서 다음부터 limit 개. filter 가 있으면 제외 카테고리·광고 글은 건너뛴다 */
+  /**
+   * 커서 다음부터 limit 개. filter 가 있으면 제외 카테고리·광고 글은 건너뛴다.
+   * 12/16: 방 하나당 한 줄 → "글 하나당 한 줄"(방마다 최근 글 FEED_POSTS_PER_ROOM 개까지).
+   *  새 글이 올라와도 예전 글이 피드에서 사라지지 않는다.
+   *  방들은 최근 글 시각 순이고, 방의 다른 글은 그보다 늦을 수 없으므로
+   *  "아직 안 읽은 방의 최근 글 시각"보다 새 글만 순서대로 내보낸다.
+   */
   private async scanFeedRows(
     rows: FeedRow[],
     rawCursor: string | undefined,
     limit: number,
     filter: Awaited<ReturnType<FeedFilterService['get']>> | null,
     blockOnly = false,
-  ): Promise<{
-    items: FeedRow[];
-    posts: Map<string, LatestFeedPost>;
-    nextCursor: string | null;
-  }> {
-    const posts = new Map<string, LatestFeedPost>();
+    since: Date | null = null,
+  ): Promise<{ items: FeedRow[]; nextCursor: string | null }> {
     const items: FeedRow[] = [];
-    if (limit <= 0) return { items, posts, nextCursor: null };
+    if (limit <= 0) return { items, nextCursor: null };
     const cursor = parseFeedCursor(rawCursor);
-    let start = 0;
-    if (cursor) {
-      start = rows.findIndex((row) => {
-        const at = (row.lastPostAt as Date).getTime();
-        if (at < cursor.at) return true;
-        if (at === cursor.at && row.channel.id < cursor.id) return true;
-        return false;
-      });
-      if (start < 0) start = rows.length;
-    }
     const excluded = new Set(
       blockOnly ? [] : (filter?.excludeCategories ?? []),
     );
     const blockWords = filter?.blockWords ?? [];
-    let i = start;
+    const pool: FeedRow[] = [];
+    const after = (x: FeedRow) => {
+      if (!cursor) return true;
+      const at = (x.lastPostAt as Date).getTime();
+      if (at !== cursor.at) return at < cursor.at;
+      return feedItemKey(x) < cursor.id;
+    };
+    const emit = (bound: number | null) => {
+      pool.sort(compareFeedRows);
+      while (pool.length && items.length < limit) {
+        const top = pool[0];
+        if (bound != null && (top.lastPostAt as Date).getTime() < bound) break;
+        pool.shift();
+        items.push(top);
+      }
+    };
+    let i = 0;
     while (items.length < limit && i < rows.length) {
       const chunk = rows.slice(i, i + Math.max(limit * 2, 30));
       i += chunk.length;
-      const latest = await this.latestPostsFor(
+      const recent = await this.recentPostsFor(
         chunk
           .filter((r) => r.channel.linkType === LinkType.CHANNEL)
           .map((r) => r.channel.id),
+        FEED_POSTS_PER_ROOM,
       );
       for (const row of chunk) {
         if (excluded.has(row.channel.category)) continue;
-        const post = latest.get(row.channel.id);
-        if (
-          hasBlockWord(
-            [post?.text, row.channel.title, row.channel.username],
-            blockWords,
+        if (row.channel.linkType !== LinkType.CHANNEL) {
+          // 그룹은 글을 저장하지 않으니 방 하나당 한 줄 그대로
+          if (
+            hasBlockWord([row.channel.title, row.channel.username], blockWords)
           )
-        )
+            continue;
+          if (after(row)) pool.push(row);
           continue;
-        if (!blockOnly && filter && post && isAdPost(post.text, filter))
+        }
+        const list = recent.get(row.channel.id) ?? [];
+        if (list.length === 0) {
+          // 최근 30일 글을 못 읽은 방(고른 방): 예전처럼 한 줄
+          if (
+            !hasBlockWord(
+              [row.channel.title, row.channel.username],
+              blockWords,
+            ) &&
+            after(row)
+          )
+            pool.push(row);
           continue;
-        if (post) posts.set(row.channel.id, post);
-        items.push(row);
-        if (items.length >= limit) break;
+        }
+        list.forEach((post, idx) => {
+          if (
+            hasBlockWord(
+              [post.text, row.channel.title, row.channel.username],
+              blockWords,
+            )
+          )
+            return;
+          if (!blockOnly && filter && isAdPost(post.text, filter)) return;
+          // 다시 올리기(bump)는 가장 최근 글에만 ("방금")
+          const bumped = idx === 0 && Boolean(row.bumped);
+          const at = bumped
+            ? (row.lastPostAt as Date)
+            : new Date(post.postedAt);
+          if (since && at < since) return;
+          const item: FeedRow = { ...row, lastPostAt: at, bumped, post };
+          if (after(item)) pool.push(item);
+        });
       }
+      // 아직 안 읽은 방들의 글은 이 시각보다 새로울 수 없다
+      const next = rows[i];
+      emit(next ? (next.lastPostAt as Date).getTime() : null);
     }
+    emit(null);
     const last = items[items.length - 1];
     const nextCursor =
       items.length >= limit && last?.lastPostAt
-        ? `${last.lastPostAt.toISOString()}::${last.channel.id}`
+        ? `${last.lastPostAt.toISOString()}::${feedItemKey(last)}`
         : null;
-    return { items, posts, nextCursor };
+    return { items, nextCursor };
   }
 
   /** 어드민 홈 피드 방 고르기: 회원에게 보이는 채널을 검색·카테고리로 찾는다 */
@@ -1160,18 +1204,19 @@ export class PublicStatsService implements OnApplicationBootstrap {
 
   /** 채널마다 지워지지 않은 가장 최근 글 하나 */
   private async latestPostsFor(channelIds: string[]) {
-    const map = new Map<
-      string,
-      {
-        messageId: number;
-        text: string | null;
-        mediaType: string;
-        views: number | null;
-        postedAt: string;
-      }
-    >();
+    const lists = await this.recentPostsFor(channelIds, 1);
+    const map = new Map<string, LatestFeedPost>();
+    lists.forEach((list, id) => {
+      if (list[0]) map.set(id, list[0]);
+    });
+    return map;
+  }
+
+  /** 채널마다 지워지지 않은 최근 글 n개 (새 글 먼저) — 홈 피드 "글 하나당 한 줄" (12/16) */
+  private async recentPostsFor(channelIds: string[], n: number) {
+    const map = new Map<string, LatestFeedPost[]>();
     if (channelIds.length === 0) return map;
-    // 방마다 최근 8개만 가져온다 (예전엔 30일치 글을 전부 읽어서 방 고르기가 7~9초 걸렸다)
+    // 방마다 최근 16개만 가져온다 (앨범 사진이 여러 줄이라 넉넉히) (예전엔 30일치 글을 전부 읽어서 방 고르기가 7~9초 걸렸다)
     const ranked = this.postRepository
       .createQueryBuilder('p')
       .select('p.channel_id', 'channelId')
@@ -1193,7 +1238,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
       .createQueryBuilder()
       .select('t.*')
       .from(`(${ranked.getQuery()})`, 't')
-      .where('t.rn <= 8')
+      .where('t.rn <= 16')
       .setParameters(ranked.getParameters())
       .getRawMany<{
         channelId: string;
@@ -1219,19 +1264,40 @@ export class PublicStatsService implements OnApplicationBootstrap {
           y.messageId - x.messageId,
       );
     for (const post of posts) {
-      if (map.has(post.channelId)) continue;
+      const list = map.get(post.channelId) ?? [];
       // 고정·사진 변경 같은 "Service message"(글도 사진도 없는 알림)는 건너뛰고 그 전 글을 쓴다
       if (post.mediaType === 'service') continue;
       if (post.mediaType === 'text' && !post.textExcerpt?.trim()) continue;
       if (post.textExcerpt && SERVICE_TEXT_RE.test(post.textExcerpt.trim()))
         continue;
-      map.set(post.channelId, {
+      // 사진·영상 묶음(앨범)은 같은 시각에 글 번호만 달리 여러 개로 저장됨 → 한 줄로 (글 있는 쪽·앞 번호를 남김)
+      const prev = list[list.length - 1];
+      if (
+        prev &&
+        Math.abs(
+          new Date(prev.postedAt).getTime() - new Date(post.postedAt).getTime(),
+        ) < 1000
+      ) {
+        if (!prev.text?.trim() || post.textExcerpt?.trim()) {
+          list[list.length - 1] = {
+            messageId: post.messageId,
+            text: post.textExcerpt?.trim() ? post.textExcerpt : prev.text,
+            mediaType: post.mediaType,
+            views: post.views,
+            postedAt: new Date(post.postedAt).toISOString(),
+          };
+        }
+        continue;
+      }
+      if (list.length >= n) continue;
+      list.push({
         messageId: post.messageId,
         text: post.textExcerpt,
         mediaType: post.mediaType,
         views: post.views,
         postedAt: new Date(post.postedAt).toISOString(),
       });
+      map.set(post.channelId, list);
     }
     return map;
   }
@@ -1875,7 +1941,29 @@ type FeedRow = {
   lastPostAt: Date | null;
   activityKind: 'post' | 'members';
   bumped?: boolean;
+  /** 이 줄에 보여 줄 글 (글 하나당 한 줄) */
+  post?: LatestFeedPost;
 };
+
+/** 홈 피드에서 방 하나가 보여 줄 최근 글 수 (12/16 사장님: 우선 3개) */
+const FEED_POSTS_PER_ROOM = 3;
+
+/** 피드 줄 키: 방 id + 글 번호 (커서·같은 시각 정렬용, 글 번호는 0을 채워 글자순 = 숫자순) */
+function feedItemKey(row: FeedRow): string {
+  const m = row.post
+    ? String(row.post.messageId).padStart(10, '0')
+    : '0000000000';
+  return `${row.channel.id}:${m}`;
+}
+
+function compareFeedRows(a: FeedRow, b: FeedRow): number {
+  const dt =
+    (b.lastPostAt as Date).getTime() - (a.lastPostAt as Date).getTime();
+  if (dt !== 0) return dt;
+  const ka = feedItemKey(a);
+  const kb = feedItemKey(b);
+  return ka < kb ? 1 : ka > kb ? -1 : 0;
+}
 
 function parseFeedCursor(
   raw: string | undefined,
