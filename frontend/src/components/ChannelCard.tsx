@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ImpersonationWatermark } from './ImpersonationWatermark';
+import { ImpersonationTape } from './ImpersonationTape';
 import { useNavigate } from 'react-router-dom';
 import { trackTelegramOpen } from '../api/opens';
 import { openRoomLink, useTelegram } from '../hooks/useTelegram';
@@ -88,6 +88,7 @@ export function ChannelCard({
 
   return (
     <article className="relative border-b border-nl-line py-1">
+      {(channel as { impersonation?: boolean }).impersonation && <ImpersonationTape />}
       <div className="flex items-center gap-3 pt-3 pb-2.5">
         <div
           role="link"
@@ -99,7 +100,6 @@ export function ChannelCard({
           }}
           className="relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
         >
-          {(channel as { impersonation?: boolean }).impersonation && <ImpersonationWatermark />}
           {showChannelAvatar ? (
             <img
               src={avatarSrc}
@@ -164,7 +164,7 @@ export function ChannelCard({
         </div>
 
         {/* 오른쪽 칸: 즐겨찾기(☆/해제). 아래 줄 [이동]과 같은 세로줄 */}
-        <div className="flex w-[78px] shrink-0 items-center justify-center">
+        <div className="relative z-[2] flex w-[78px] shrink-0 items-center justify-center">
           {showFavorite && onToggleFavorite && removeMode && (
             <button
               type="button"
@@ -212,7 +212,7 @@ export function ChannelCard({
         </span>
         </div>
         {/* 텔레그램으로 이동: 숫자 줄 오른쪽 (위 즐겨찾기와 같은 세로줄) */}
-        <div className="flex w-[78px] shrink-0 justify-center">
+        <div className="relative z-[2] flex w-[78px] shrink-0 justify-center">
           <button
             type="button"
             onClick={() => {
