@@ -1,7 +1,11 @@
 /** 홈 피드에 고른 방 빠른 새 글 확인 간격 */
 
-/** 웹 미리보기로 읽히는 공개 채널: 수집 계정을 안 쓰므로 자주 */
-export const FEED_PUBLIC_REFRESH_MS = 15 * 60 * 1000;
+/**
+ * 웹 미리보기로 읽히는 공개 채널: 수집 계정을 안 쓰므로 자주.
+ * 12/16 사장님: 15분 → 5분. 확인은 5분마다 도는데 지난 확인 시각이 몇 초 늦게 찍히므로
+ * 4분 30초로 두어 매 회차(5분)마다 확인되게 한다 (5분으로 두면 실제로는 10분마다가 됨)
+ */
+export const FEED_PUBLIC_REFRESH_MS = 4.5 * 60 * 1000;
 /** 수집 계정으로만 읽히는 방(비공개·미리보기 막힘): 하루 이 요청 수 안에서 나눠 쓴다 */
 export const FEED_MTPROTO_DAILY_CALLS = 400;
 export const FEED_MTPROTO_MIN_INTERVAL_MS = 30 * 60 * 1000;
