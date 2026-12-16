@@ -945,6 +945,42 @@ export class MtprotoCollectorService implements OnModuleInit {
         }
         if (invite != null) await this.noteInviteRequestNeeded(channel, invite);
         let chat = invite == null ? null : memberChatFromInvite(invite);
+        if (
+          !chat &&
+          invite != null &&
+          opts.manual &&
+          this.accounts.length > 1
+        ) {
+          // 12/16: 사장님이 다른 수집 계정(예: 아라)으로 직접 들어간 방은, 정해진 계정이 회원이 아니어도
+          // 어드민 [지금 수집]이면 나머지 수집 계정 중 회원인 계정을 찾아 그 계정으로 읽는다 (가입·메시지 없음)
+          for (const slot of this.accounts) {
+            if (slot.index === memberIdx || slot.authStopped) continue;
+            if (this.invitesToday >= inviteCap) break;
+            this.pinnedAccountIndex = slot.index;
+            try {
+              const other = await this.call(
+                'messages.CheckChatInvite',
+                new Api.messages.CheckChatInvite({ hash }),
+              );
+              const found = memberChatFromInvite(other);
+              if (found) {
+                chat = found;
+                invite = other;
+                this.logger.log(
+                  `초대 링크 방: 수집 계정 ${slot.index + 1}번이 회원이라 그 계정으로 읽음 (${channel.id})`,
+                );
+                break;
+              }
+            } catch (error) {
+              if (
+                isMtprotoAuthFatal(error) ||
+                error instanceof FloodWaitTooLongError
+              )
+                throw error;
+            }
+          }
+          if (!chat) this.pinnedAccountIndex = memberIdx;
+        }
         if (invite == null) {
           // 위에서 저장 접근 정보로 읽는다
         } else if (chat) {
