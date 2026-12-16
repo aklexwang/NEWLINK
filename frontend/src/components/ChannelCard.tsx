@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ImpersonationBadge } from './ImpersonationBadge';
+import { ImpersonationWatermark } from './ImpersonationWatermark';
 import { useNavigate } from 'react-router-dom';
 import { trackTelegramOpen } from '../api/opens';
 import { openRoomLink, useTelegram } from '../hooks/useTelegram';
@@ -97,8 +98,9 @@ export function ChannelCard({
             if (event.target !== event.currentTarget) return;
             if (event.key === 'Enter') openDetail();
           }}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+          className="relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
         >
+          {(channel as { impersonation?: boolean }).impersonation && <ImpersonationWatermark />}
           {showChannelAvatar ? (
             <img
               src={avatarSrc}

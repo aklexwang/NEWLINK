@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ImpersonationBadge } from '../components/ImpersonationBadge';
+import { ImpersonationWatermark } from '../components/ImpersonationWatermark';
 import { InitialAvatar } from '../components/InitialAvatar';
 import { isBlankAvatarImage } from '../utils/avatarFallback';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -513,7 +514,8 @@ export function ChannelDetailPage() {
   return (
     <div className="pb-40">
       <header className="px-4 pb-4 pt-5">
-        <div className="flex items-start gap-3">
+        <div className="relative flex items-start gap-3">
+          {detail.impersonation && <ImpersonationWatermark size="md" />}
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-tg-secondary ring-1 ring-black/5">
             {avatarSrc && !avatarFailed ? (
               <img

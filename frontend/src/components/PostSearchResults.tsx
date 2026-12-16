@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImpersonationBadge } from './ImpersonationBadge';
+import { ImpersonationWatermark } from './ImpersonationWatermark';
 import { useNavigate } from 'react-router-dom';
 import { POST_SEARCH_MIN_CHARS, postQueryLength, searchPosts, type PostSearchItem } from '../api/postSearch';
 import { useTelegram, openRoomLink } from '../hooks/useTelegram';
@@ -137,8 +138,9 @@ export function PostSearchResults({ keyword }: { keyword: string }) {
             <button
               type="button"
               onClick={() => detail && navigate(detail)}
-              className="flex w-full items-center gap-2.5 text-left"
+              className="relative flex w-full items-center gap-2.5 text-left"
             >
+              {item.channel.impersonation && <ImpersonationWatermark />}
               <Avatar item={item} />
               <div className="min-w-0 flex-1">
                 <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-bold text-nl-text">

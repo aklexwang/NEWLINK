@@ -1,5 +1,6 @@
 import { useIsDeadLink } from "../utils/deadLinks";
 import { ImpersonationBadge } from "../components/ImpersonationBadge";
+import { ImpersonationWatermark } from "../components/ImpersonationWatermark";
 import { reportFeedReady } from "../utils/rum";
 import {
   Fragment,
@@ -944,7 +945,8 @@ function ThreadItem({
     <article data-feed-anchor={item.key ?? item.id} className="px-4 pt-3.5">
       <div className="border-b border-nl-line pb-3.5">
       {/* 로고 + 방 이름 줄. 글 내용은 그 아래 왼쪽 끝부터 넓게 */}
-      <div className="flex items-center gap-3">
+      <div className="relative flex items-center gap-3">
+        {item.impersonation && <ImpersonationWatermark />}
         <button
           type="button"
           onClick={onOpen}
