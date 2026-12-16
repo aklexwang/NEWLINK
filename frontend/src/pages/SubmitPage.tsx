@@ -171,10 +171,11 @@ export function SubmitPage() {
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6">
       <header className="px-4 pt-4 pb-1 text-center">
         <h1 className="text-[22px] font-black text-nl-text">제보하기</h1>
-        <p className="mt-1 text-[13px] text-nl-muted">
-          {policyLoaded && rewardsEnabled
-            ? '좋은 채널·그룹을 알려 주세요. 승인되면 보상을 받아요'
-            : '좋은 채널·그룹을 알려 주세요. 확인 후 TeleLink에 노출돼요'}
+        {/* 12/16: 두 줄로 (1줄 알려 주세요 · 2줄 확인 후 노출/보상) */}
+        <p className="mt-1 text-[13px] leading-relaxed text-nl-muted">
+          좋은 채널·그룹을 알려 주세요.
+          <br />
+          {policyLoaded && rewardsEnabled ? '승인되면 보상을 받아요' : '확인 후 TeleLink에 노출돼요'}
         </p>
       </header>
 
