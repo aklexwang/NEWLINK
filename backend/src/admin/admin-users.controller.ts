@@ -1,5 +1,7 @@
+import { setWatched, watchedLog, watchedIds } from '../security/request-watch';
 import {
   Body,
+  Put,
   Controller,
   Delete,
   Get,
@@ -53,6 +55,22 @@ export class AdminUsersController {
   ) {}
 
   /** 회원 프로필 사진을 봇이 읽을 수 있는지 확인 (MY 버튼 사진) */
+  /** 수상한 방문자 요청 기록 보기 (12/16) */
+  @Get('visitors/:telegramId/requests')
+  watchedRequests(@Param('telegramId') telegramId: string) {
+    const id = Number(telegramId);
+    return { watching: watchedIds.has(id), items: watchedLog(id) };
+  }
+
+  /** 요청 기록 켜기/끄기 */
+  @Put('visitors/:telegramId/watch')
+  watch(
+    @Param('telegramId') telegramId: string,
+    @Body() body: { on?: boolean },
+  ) {
+    return { ids: setWatched(Number(telegramId), body?.on !== false) };
+  }
+
   @Get(':telegramId/photo-check')
   photoCheck(@Param('telegramId', ParseIntPipe) telegramId: number) {
     return (

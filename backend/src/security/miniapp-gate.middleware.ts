@@ -1,3 +1,4 @@
+import { noteWatched, watchedIds } from './request-watch';
 import { Injectable, Logger, NestMiddleware, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
@@ -98,6 +99,28 @@ export class MiniAppGateMiddleware implements NestMiddleware {
     if (telegramId != null && tgUser) {
       // 미니앱 방문자 기록(비회원 포함, 하루 한 번). 전화번호는 받지 않는다
       this.visitors?.noteVisit(tgUser, req.ip);
+      if (watchedIds.has(telegramId)) {
+        let authDate: string | null = null;
+        try {
+          const raw = req.headers['x-telegram-init-data'];
+          const initData = Array.isArray(raw) ? raw[0] : raw;
+          const ad = Number(
+            new URLSearchParams(initData ?? '').get('auth_date'),
+          );
+          if (Number.isFinite(ad) && ad > 0)
+            authDate = new Date(ad * 1000).toISOString();
+        } catch {
+          /* 무시 */
+        }
+        noteWatched(telegramId, {
+          at: new Date().toISOString(),
+          method: req.method,
+          path: path.slice(0, 300),
+          ip: String(req.ip ?? ''),
+          ua: String(req.headers['user-agent'] ?? '').slice(0, 200),
+          authDate,
+        });
+      }
     }
     if (telegramId != null) {
       void this.refreshBlocked();
