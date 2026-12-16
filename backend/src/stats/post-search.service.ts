@@ -43,6 +43,8 @@ export type PostSearchItem = {
     category: string;
     avatarUrl: string | null;
     memberCount: number | null;
+    /** 사칭 주의 (12/16) */
+    impersonation: boolean;
   };
   messageId: number;
   postedAt: string;
@@ -164,6 +166,7 @@ export class PostSearchService {
           category: c.category,
           avatarUrl: c.avatarUrl ?? null,
           memberCount: c.memberCount ?? null,
+          impersonation: Boolean(c.impersonation),
         },
         messageId: Number(r.message_id),
         postedAt: new Date(r.posted_at).toISOString(),

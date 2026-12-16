@@ -5,6 +5,8 @@ export type PostSearchItem = {
   channel: {
     id: string;
     title: string;
+    /** 사칭 주의 (12/16) */
+    impersonation?: boolean;
     username: string | null;
     link: string;
     linkType: string;
