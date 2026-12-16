@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ImpersonationBadge } from './ImpersonationBadge';
 import { ImpersonationWatermark } from './ImpersonationWatermark';
 import { useNavigate } from 'react-router-dom';
 import { trackTelegramOpen } from '../api/opens';
@@ -141,11 +140,6 @@ export function ChannelCard({
               {channel.isVerified && (
                 <span className="ml-1 inline-flex align-[-2px]">
                   <VerifiedBadge size="sm" />
-                </span>
-              )}
-              {(channel as { impersonation?: boolean }).impersonation && (
-                <span className="ml-1.5 inline-flex align-[2px]">
-                  <ImpersonationBadge />
                 </span>
               )}
             </p>

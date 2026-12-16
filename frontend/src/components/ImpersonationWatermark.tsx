@@ -11,13 +11,13 @@ export function ImpersonationWatermark({ size = 'sm' }: { size?: 'sm' | 'md' }) 
     <span aria-hidden className="pointer-events-none absolute inset-0 z-[1] select-none">
       {WATERMARK_STYLE === 'band' ? (
         <span
-          className={`absolute -translate-y-1/2 -rotate-[12deg] border-y border-white/35 bg-[rgba(226,75,74,0.5)] text-center font-bold whitespace-nowrap text-white ${
+          className={`absolute -translate-y-1/2 -rotate-[9deg] bg-[rgba(255,77,79,0.55)] text-center font-bold whitespace-nowrap text-white ${
             big
-              ? 'top-[58%] left-[36px] w-[230px] py-1 text-[15px] tracking-[6px]'
-              : 'top-1/2 left-[30px] w-[190px] py-[2px] text-[12px] tracking-[4px]'
+              ? 'top-[58%] left-[30px] w-[210px] py-[2px] text-[13px] tracking-[1px]'
+              : 'top-1/2 left-[24px] w-[170px] py-[1px] text-[11px] tracking-[1px]'
           }`}
         >
-          ⚠ 사칭 주의 ⚠
+          사칭 주의 · 사칭 주의
         </span>
       ) : (
         <span

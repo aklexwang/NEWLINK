@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ImpersonationBadge } from './ImpersonationBadge';
 import { ImpersonationWatermark } from './ImpersonationWatermark';
 import { useNavigate } from 'react-router-dom';
 import { POST_SEARCH_MIN_CHARS, postQueryLength, searchPosts, type PostSearchItem } from '../api/postSearch';
@@ -145,7 +144,6 @@ export function PostSearchResults({ keyword }: { keyword: string }) {
               <div className="min-w-0 flex-1">
                 <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-bold text-nl-text">
                   <span className="truncate">{item.channel.title}</span>
-                  {item.channel.impersonation && <ImpersonationBadge />}
                 </p>
                 <p className="text-[12px] text-nl-muted">
                   {item.kind === 'group' ? '그룹' : '채널'} · {item.channel.category} · {timeAgo(item.postedAt)}

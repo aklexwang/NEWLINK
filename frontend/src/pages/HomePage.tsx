@@ -1,5 +1,4 @@
 import { useIsDeadLink } from "../utils/deadLinks";
-import { ImpersonationBadge } from "../components/ImpersonationBadge";
 import { ImpersonationWatermark } from "../components/ImpersonationWatermark";
 import { reportFeedReady } from "../utils/rum";
 import {
@@ -964,7 +963,6 @@ function ThreadItem({
           <span className="text-[15px] font-bold break-keep text-nl-text [overflow-wrap:anywhere]">
             {item.title}
           </span>
-          {item.impersonation && <ImpersonationBadge />}
           <PublicPrivateBadge link={item.link} />
           <span className="shrink-0 text-[13px] text-nl-muted">
             {item.bumped ? "방금" : formatRelativeKo(post?.postedAt ?? item.lastPostAt)}
