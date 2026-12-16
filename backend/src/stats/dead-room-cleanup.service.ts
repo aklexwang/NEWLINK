@@ -159,7 +159,14 @@ export class DeadRoomCleanupService {
       const promoted =
         c.isPromoted &&
         (!c.promotedUntil || new Date(c.promotedUntil).getTime() > now);
-      const skip = promoted ? '광고 중' : c.isVerified ? '운영자 인증' : null;
+      // 12/16: 사장님이 홈 피드에 고른 방은 절대 자동으로 지우지 않는다
+      const skip = c.feedPicked
+        ? '홈 피드 고른 방'
+        : promoted
+          ? '광고 중'
+          : c.isVerified
+            ? '운영자 인증'
+            : null;
       out.push({ channel: c, reason, skip });
     }
     return out;

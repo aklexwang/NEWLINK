@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { Channel, ChannelStatus, LinkType } from '../channels/channel.entity';
+import { AlertBotService } from '../alert-bot/alert-bot.service';
 import {
   applyCollectedTitle,
   isTitleLocked,
@@ -162,6 +163,7 @@ export class ChannelCollectorService {
     @Optional()
     @InjectRepository(AppSetting)
     private readonly settings?: Repository<AppSetting>,
+    @Optional() private readonly alert?: AlertBotService,
   ) {}
 
   /** 초대링크가 만료돼도 회원에게 계속 보일 방 (어드민이 고른 것). app_settings 에 id 목록 */
@@ -1757,6 +1759,8 @@ export class ChannelCollectorService {
       channel.collectFailCount,
     );
     if (channel.collectGoneCount >= GONE_AFTER_FAILS) {
+      if (await this.keepPickedVisible(channel, 'gone'))
+        return { ok: false, reason: 'failed' };
       const alreadyGone = channel.collectStatus === 'gone';
       channel.collectStatus = 'gone';
       await this.channelRepository.save(channel);
@@ -1786,7 +1790,53 @@ export class ChannelCollectorService {
     await this.channelRepository.save(channel);
   }
 
+  /**
+   * 12/16 사장님 결정: 홈 피드에 고른 방은 서버가 절대 자동으로 숨기지 않는다.
+   * 숨길 상황(채널·그룹 아님·주소 사라짐·초대 만료)이면 "잠깐 실패"로만 두고 사장님 텔레그램으로 알림.
+   * @returns 고른 방이라 숨기지 않고 처리했으면 true
+   */
+  private async keepPickedVisible(
+    channel: Channel,
+    why: string,
+  ): Promise<boolean> {
+    if (!channel.feedPicked) return false;
+    channel.collectStatus = 'failed';
+    channel.collectError = clipCollectError(`${why} (고른 방이라 숨기지 않음)`);
+    channel.lastCollectedAt = new Date();
+    channel.nextCollectAt = nextCollectAtAfterFailure(
+      channel,
+      Math.max(1, channel.collectFailCount ?? 1),
+    );
+    await this.channelRepository.save(channel);
+    const last = this.pickedAlertAt.get(channel.id) ?? 0;
+    if (Date.now() - last > 12 * 3_600_000) {
+      this.pickedAlertAt.set(channel.id, Date.now());
+      const label: Record<string, string> = {
+        'page:not_found': '텔레그램 주소가 없다고 나옴',
+        'page:user': '개인 계정 주소로 나옴',
+        'page:bot': '봇 주소로 나옴',
+        'invite:expired': '초대 링크가 만료됨',
+        gone: '주소가 여러 번 연속 안 열림',
+      };
+      void this.alert
+        ?.send(
+          [
+            '⚠️ 홈 피드 고른 방 확인 필요',
+            `· 방: ${channel.title}`,
+            `· 링크: ${channel.link}`,
+            `· 이유: ${label[why] ?? why}`,
+            '자동으로 숨기지 않았어요. 어드민 [홈 피드 방 고르기]에서 확인해 주세요.',
+          ].join('\n'),
+        )
+        .catch(() => undefined);
+    }
+    return true;
+  }
+
+  private readonly pickedAlertAt = new Map<string, number>();
+
   private async markInvalid(channel: Channel, error: string) {
+    if (await this.keepPickedVisible(channel, error)) return;
     channel.collectStatus = 'invalid';
     channel.collectError = clipCollectError(error);
     channel.lastCollectedAt = new Date();
@@ -1797,6 +1847,7 @@ export class ChannelCollectorService {
   private async markInviteExpired(channel: Channel) {
     channel.inviteDeadAt = channel.inviteDeadAt ?? new Date();
     channel.inviteCheckedAt = new Date();
+    if (await this.keepPickedVisible(channel, 'invite:expired')) return;
     // 숨기지 않는 경우: (1) 어드민이 "만료돼도 보이기" 로 둔 방
     // (2) 서버 계정이 이미 들어가 있어 최근 7일 글이 들어오는 방 — 단, 어드민이 숨김으로 정한 방은 제외
     //  → 회원 화면에는 계속 나오고, 텔레그램 아이콘만 회색 + 운영자 연락처 안내
