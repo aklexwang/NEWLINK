@@ -20,10 +20,10 @@ const OPEN_EXACT = new Set([
 ]);
 
 /** 광고 배너 그림(<img>) */
-const BANNER_IMAGE_RE = /^\/api\/ads\/banners\/[0-9a-f-]{36}\/image$/i;
+const BANNER_IMAGE_RE = /^\/api\/ads\/(banners|feed)\/[0-9a-f-]{36}\/image$/i;
 /** 텔레그램 이동 기록(이동 버튼을 누를 때 따로 보내는 가벼운 신호. 데이터를 돌려주지 않는다) */
 const OPEN_TRACK_RE =
-  /^\/api\/(channels\/[0-9a-f-]{36}\/telegram-open|ads\/(banners|rank)\/[0-9a-f-]{36}\/click)$/i;
+  /^\/api\/(channels\/[0-9a-f-]{36}\/telegram-open|ads\/(banners|rank|feed)\/[0-9a-f-]{36}\/click)$/i;
 
 export function isOpenPath(path: string): boolean {
   const p = path.split('?')[0];

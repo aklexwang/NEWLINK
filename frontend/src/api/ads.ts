@@ -264,6 +264,100 @@ export async function deleteAdminTextAd(id: string): Promise<void> {
   await apiClient.delete(`/admin/text-ads/${id}`, { headers: getAdminAuthHeaders() });
 }
 
+/** 홈 피드 광고 (피드 글 사이, 12/16) */
+export type FeedAdKind = 'chips' | 'card' | 'banner';
+export type FeedAdChip = { emoji: string; label: string; link: string };
+export type PublicFeedAd = {
+  id: string;
+  kind: FeedAdKind;
+  title: string;
+  text: string | null;
+  link: string | null;
+  items: FeedAdChip[];
+  imageUrl: string | null;
+};
+
+export async function getFeedAds(): Promise<{ interval: number; items: PublicFeedAd[] }> {
+  const { data } = await apiClient.get<{ interval: number; items: PublicFeedAd[] }>('/ads/feed');
+  return { interval: data.interval || 5, items: data.items ?? [] };
+}
+
+export function trackFeedAdClick(id: string): void {
+  try {
+    void fetch(`${API_BASE}/ads/feed/${encodeURIComponent(id)}/click`, { method: 'POST', keepalive: true }).catch(
+      () => undefined,
+    );
+  } catch {
+    /* 기록 실패는 무시 */
+  }
+}
+
+export type AdminFeedAd = PublicFeedAd & {
+  startsAt: string | null;
+  endsAt: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  clicks: number;
+  paidUsdt: number | null;
+  paidOn: string | null;
+  live: boolean;
+  daysLeft: number | null;
+};
+
+export type FeedAdForm = {
+  kind?: FeedAdKind;
+  title?: string;
+  text?: string;
+  link?: string;
+  items?: FeedAdChip[];
+  startsOn?: string;
+  endsOn?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+  paidUsdt?: string;
+  paidOn?: string;
+  image?: File | null;
+  removeImage?: boolean;
+};
+
+function feedAdFormData(form: FeedAdForm): FormData {
+  const data = new FormData();
+  (['kind', 'title', 'text', 'link', 'startsOn', 'endsOn', 'paidUsdt', 'paidOn'] as const).forEach((k) => {
+    const v = form[k];
+    if (v !== undefined) data.append(k, v);
+  });
+  if (form.items !== undefined) data.append('items', JSON.stringify(form.items));
+  if (form.sortOrder !== undefined) data.append('sortOrder', String(form.sortOrder));
+  if (form.isActive !== undefined) data.append('isActive', String(form.isActive));
+  if (form.removeImage) data.append('removeImage', 'true');
+  if (form.image) data.append('image', form.image);
+  return data;
+}
+
+export async function getAdminFeedAds(): Promise<{ interval: number; items: AdminFeedAd[] }> {
+  const { data } = await apiClient.get<{ interval: number; items: AdminFeedAd[] }>('/admin/feed-ads', {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}
+export async function createAdminFeedAd(form: FeedAdForm): Promise<void> {
+  await apiClient.post('/admin/feed-ads', feedAdFormData(form), { headers: multipartHeaders() });
+}
+export async function updateAdminFeedAd(id: string, form: FeedAdForm): Promise<void> {
+  await apiClient.patch(`/admin/feed-ads/${id}`, feedAdFormData(form), { headers: multipartHeaders() });
+}
+export async function deleteAdminFeedAd(id: string): Promise<void> {
+  await apiClient.delete(`/admin/feed-ads/${id}`, { headers: getAdminAuthHeaders() });
+}
+export async function setFeedAdInterval(interval: number): Promise<number> {
+  const { data } = await apiClient.put<{ interval: number }>(
+    '/admin/feed-ads/settings/interval',
+    { interval },
+    { headers: getAdminAuthHeaders() },
+  );
+  return data.interval;
+}
+
 /** 우리 텔레링크 제휴문의 배너(@Kplay33 로 연결된 배너): 앱 안 제휴문의 화면으로 */
 export function isHouseAdBanner(link: string | null | undefined): boolean {
   return /t(elegram)?\.me\/kplay33\b/i.test(link ?? '');

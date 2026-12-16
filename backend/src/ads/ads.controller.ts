@@ -25,6 +25,7 @@ import { AdStatsService } from './ad-stats.service';
 import { AdsService, type BannerInput } from './ads.service';
 import { RankAdsService, type RankAdInput } from './rank-ads.service';
 import { TextAdsService, type TextAdInput } from './text-ads.service';
+import { FeedAdsService, type FeedAdInput } from './feed-ads.service';
 import {
   AD_INQUIRY_PRODUCTS,
   AdInquiriesService,
@@ -46,7 +47,32 @@ export class PublicAdsController {
     private readonly ads: AdsService,
     private readonly stats: AdStatsService,
     private readonly textAds: TextAdsService,
+    private readonly feedAds: FeedAdsService,
   ) {}
+
+  /** 홈 피드 광고 (피드 글 사이, 12/16) */
+  @Get('feed')
+  feedList() {
+    return this.feedAds.listPublic();
+  }
+
+  @Get('feed/:id/image')
+  async feedImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ) {
+    const { mime, data } = await this.feedAds.image(id);
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(data);
+  }
+
+  @Post('feed/:id/click')
+  @HttpCode(204)
+  async feedClick(@Param('id', ParseUUIDPipe) id: string) {
+    await this.feedAds.click(id);
+  }
 
   /** 홈 한 줄 광고 */
   @Get('text')
@@ -163,6 +189,45 @@ export class AdminAdBannersController {
   @Put('settings/rotate')
   async rotate(@Body() body: { seconds?: unknown }) {
     return { rotateSeconds: await this.ads.setRotateSeconds(body?.seconds) };
+  }
+}
+
+/** 어드민 홈 피드 광고 (12/16) */
+@Controller('admin/feed-ads')
+@UseGuards(TelegramAuthGuard, TelegramAdminGuard)
+export class AdminFeedAdsController {
+  constructor(private readonly feedAds: FeedAdsService) {}
+
+  @Get()
+  list() {
+    return this.feedAds.listAdmin();
+  }
+
+  @Post()
+  @UseInterceptors(FileInterceptor('image', uploadOptions))
+  create(@Body() body: FeedAdInput, @UploadedFile() file?: UploadFile) {
+    return this.feedAds.create(body ?? {}, file);
+  }
+
+  @Patch(':id')
+  @UseInterceptors(FileInterceptor('image', uploadOptions))
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: FeedAdInput,
+    @UploadedFile() file?: UploadFile,
+  ) {
+    return this.feedAds.update(id, body ?? {}, file);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.feedAds.remove(id);
+  }
+
+  /** 몇 개마다 한 칸 (예: 5 → 5·10·15번째) */
+  @Put('settings/interval')
+  async interval(@Body() body: { interval?: unknown }) {
+    return { interval: await this.feedAds.setInterval(body?.interval) };
   }
 }
 

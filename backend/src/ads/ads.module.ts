@@ -11,6 +11,8 @@ import { AdBanner } from './ad-banner.entity';
 import { RankAd } from './rank-ad.entity';
 import { RankAdsService } from './rank-ads.service';
 import { TextAd } from './text-ad.entity';
+import { FeedAd } from './feed-ad.entity';
+import { FeedAdsService } from './feed-ads.service';
 import { AdInquiry } from './ad-inquiry.entity';
 import { AdInquiriesService } from './ad-inquiries.service';
 import { TextAdsService } from './text-ads.service';
@@ -19,6 +21,7 @@ import {
   AdminAdStatsController,
   AdminRankAdsController,
   AdminTextAdsController,
+  AdminFeedAdsController,
   AdInquiriesController,
   AdminAdInquiriesController,
   PublicAdsController,
@@ -31,6 +34,7 @@ import { AppSetting } from './app-setting.entity';
     TypeOrmModule.forFeature([
       AdBanner,
       TextAd,
+      FeedAd,
       AdInquiry,
       AppSetting,
       RankAd,
@@ -46,6 +50,7 @@ import { AppSetting } from './app-setting.entity';
     AdminRankAdsController,
     AdminAdStatsController,
     AdminTextAdsController,
+    AdminFeedAdsController,
     AdInquiriesController,
     AdminAdInquiriesController,
   ],
@@ -53,6 +58,7 @@ import { AppSetting } from './app-setting.entity';
     AdsService,
     RankAdsService,
     TextAdsService,
+    FeedAdsService,
     AdInquiriesService,
     AdExpiryService,
     AdStatsService,

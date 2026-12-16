@@ -74,6 +74,7 @@ import { AddAdInquiries1764300000000 } from './1764300000000-AddAdInquiries';
 import { AddAdInquiryMemo1764400000000 } from './1764400000000-AddAdInquiryMemo';
 import { AddFeedBumpMinutes1764500000000 } from './1764500000000-AddFeedBumpMinutes';
 import { AddSearchLogTelegramId1764600000000 } from './1764600000000-AddSearchLogTelegramId';
+import { AddFeedAds1764700000000 } from './1764700000000-AddFeedAds';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -144,4 +145,5 @@ export const ALL_MIGRATIONS = [
   AddAdInquiryMemo1764400000000,
   AddFeedBumpMinutes1764500000000,
   AddSearchLogTelegramId1764600000000,
+  AddFeedAds1764700000000,
 ];

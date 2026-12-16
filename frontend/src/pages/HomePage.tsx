@@ -42,7 +42,8 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { getBanners, type PublicBanner } from "../api/ads";
+import { getBanners, getFeedAds, type PublicBanner, type PublicFeedAd } from "../api/ads";
+import { FeedAdSlot } from "../components/FeedAdSlot";
 import { SearchBar } from "../components/SearchBar";
 import { useCategories } from "../hooks/useCategories";
 import { useMyFavorites } from "../hooks/useMyFavorites";
@@ -244,6 +245,13 @@ export function HomePage() {
   // 홈 피드는 채널만 (그룹은 글을 저장하지 않아 보여 줄 글이 없음)
   const feedType: FeedType = "channel";
   const [feed, setFeed] = useState<HomeFeedItem[]>([]);
+  // 피드 광고 (12/16): interval 개마다 한 칸, 켜진 광고를 순서대로 돌려 가며
+  const [feedAds, setFeedAds] = useState<{ interval: number; items: PublicFeedAd[] }>({ interval: 5, items: [] });
+  useEffect(() => {
+    getFeedAds()
+      .then(setFeedAds)
+      .catch(() => undefined);
+  }, []);
   /** 회원 피드 필터 (로그인 회원만). null = 아직 안 불러옴 */
   const [feedPrefs, setFeedPrefsState] = useState<FeedPrefs | null>(() => {
     // 앱을 열자마자 내 필터로 피드를 그리려고 마지막 필터를 기억해 둔다 (로그인 확인 기다리지 않음)
@@ -844,16 +852,22 @@ export function HomePage() {
                 </div>
               </div>
             ))
-          : feed.map((item) => (
-              <Fragment key={item.key ?? item.id}>
-                <ThreadItem
-                  item={item}
-                  onOpen={() => goChannel(item)}
-                  favorite={favoriteIds.has(item.id)}
-                  onToggleFavorite={() => void handleToggleFavorite(item.id)}
-                />
-              </Fragment>
-            ))}
+          : feed.map((item, index) => {
+              // 5·10·15번째 글 뒤에 피드 광고 (광고가 여러 개면 순서대로 돌아가며)
+              const slot = (index + 1) % feedAds.interval === 0 ? (index + 1) / feedAds.interval - 1 : -1;
+              const ad = slot >= 0 && feedAds.items.length > 0 ? feedAds.items[slot % feedAds.items.length] : null;
+              return (
+                <Fragment key={item.key ?? item.id}>
+                  <ThreadItem
+                    item={item}
+                    onOpen={() => goChannel(item)}
+                    favorite={favoriteIds.has(item.id)}
+                    onToggleFavorite={() => void handleToggleFavorite(item.id)}
+                  />
+                  {ad && <FeedAdSlot ad={ad} />}
+                </Fragment>
+              );
+            })}
         {!feedLoading && feed.length === 0 && (
           <p className="px-4 py-10 text-center text-[13px] text-nl-muted">
             {filterOn ? "고른 조건에 맞는 글이 없어요. 피드 골라보기를 바꿔 보세요." : "최근 활동 기록이 있는 채널이 없습니다."}
