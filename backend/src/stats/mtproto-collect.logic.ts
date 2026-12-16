@@ -94,6 +94,8 @@ export const MTPROTO_ALLOWED_METHODS = [
   'self.GetMe',
   // 12/13 사장님 결정: 콘텐츠 보호 채널 중 어드민이 허용한 방만, 피드 글 사진을 회원 계정으로 읽기 (운영자가 안 된다 하면 끔)
   'channels.GetMessages',
+  // 12/16 사장님 결정: 텔레그램 "비슷한 채널 추천"을 읽기만 해서 새 방 후보로 (가입·메시지 없음)
+  'channels.GetChannelRecommendations',
 ] as const;
 
 /** 어떤 경로로도 호출하면 안 되는 메서드 */

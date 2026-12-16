@@ -19,6 +19,7 @@ import { ProtectedPostService } from './protected-post.service';
 import { FeedMediaController } from './feed-media.controller';
 import { LinkImageController } from './link-image.controller';
 import { LinkImageService } from './link-image.service';
+import { RecommendDiscoveryService } from './recommend-discovery.service';
 import { LinkPreviewService } from './link-preview.service';
 import { CategoryEntity } from '../categories/category.entity';
 import { ChannelImportCandidate } from '../auto-manage/channel-import-candidate.entity';
@@ -96,6 +97,7 @@ import { StatsService } from './stats.service';
   ],
   providers: [
     LinkImageService,
+    RecommendDiscoveryService,
     PostPreviewService,
     ProtectedPostService,
     CreatedOnBackfillService,

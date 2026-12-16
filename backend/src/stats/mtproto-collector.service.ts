@@ -801,8 +801,8 @@ export class MtprotoCollectorService implements OnModuleInit {
     // 접근 정보는 받은 계정에서만 맞다 (주인을 모르면 쓰지 않음 — CHANNEL_INVALID 방지)
     const hasStored = Boolean(
       stored &&
-        canReuseStoredAccess(stored) &&
-        stored.telegramAccessAccount != null,
+      canReuseStoredAccess(stored) &&
+      stored.telegramAccessAccount != null,
     );
     const username = this.resolveUsername(channel);
     if (!hasStored) {
@@ -810,7 +810,9 @@ export class MtprotoCollectorService implements OnModuleInit {
       if (this.remainingResolves() <= resolveReserve) return 'skipped';
     }
     try {
-      const account = hasStored ? (stored?.telegramAccessAccount ?? null) : null;
+      const account = hasStored
+        ? (stored?.telegramAccessAccount ?? null)
+        : null;
       const resolved = await this.withAccount(account, () =>
         this.resolvePublicChannel(
           username ?? '',
@@ -1611,6 +1613,49 @@ export class MtprotoCollectorService implements OnModuleInit {
         this.lastError = code;
       }
       return [];
+    }
+  }
+
+  /**
+   * 텔레그램 "비슷한 채널 추천" 읽기 (12/16). 저장된 접근 정보가 있는 채널만 —
+   * 아이디 찾기(ResolveUsername) 한도를 쓰지 않는다. 가입·메시지 없이 읽기만.
+   */
+  channelRecommendations(
+    ...args: Parameters<MtprotoCollectorService['channelRecommendationsInner']>
+  ): ReturnType<MtprotoCollectorService['channelRecommendationsInner']> {
+    return this.exclusive(() =>
+      this.channelRecommendationsInner(...args),
+    ) as ReturnType<MtprotoCollectorService['channelRecommendationsInner']>;
+  }
+
+  private async channelRecommendationsInner(stored: {
+    telegramChatId: number | null;
+    telegramAccessHash: string | null;
+    telegramAccessAccount: number | null;
+  }): Promise<PublicSearchHit[] | null> {
+    if (!this.canUseMtproto() || !this.canSpendCollect(false)) return null;
+    if (!canReuseStoredAccess(stored) || stored.telegramAccessAccount == null)
+      return null;
+    const hash = serializeAccessHash(stored.telegramAccessHash);
+    if (hash == null) return null;
+    try {
+      const Api = await this.api();
+      const result = await this.withAccount(stored.telegramAccessAccount, () =>
+        this.call(
+          'channels.GetChannelRecommendations',
+          new Api.channels.GetChannelRecommendations({
+            channel: new Api.InputChannel({
+              channelId: stored.telegramChatId as never,
+              accessHash: BigInt(hash) as never,
+            }),
+          }),
+        ),
+      );
+      return publicUsernamesFromContactsSearch(result as { chats?: unknown[] });
+    } catch (error) {
+      if (isMtprotoAuthFatal(error)) await this.stopForAuth(error);
+      else this.lastError = mtprotoErrorCode(error);
+      return null;
     }
   }
 

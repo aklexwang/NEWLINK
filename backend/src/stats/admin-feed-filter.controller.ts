@@ -19,6 +19,7 @@ import { PostPreviewService } from './post-preview.service';
 import { ProtectedPostService } from './protected-post.service';
 import { CreatedOnBackfillService } from './created-on-backfill.service';
 import { ChannelMetricsService } from './channel-metrics.service';
+import { RecommendDiscoveryService } from './recommend-discovery.service';
 
 /** 홈 "최근 활발한 채널" 광고 거르기 설정 */
 @Controller('admin/feed-filter')
@@ -32,7 +33,16 @@ export class AdminFeedFilterController {
     private readonly protectedPosts: ProtectedPostService,
     private readonly createdOn: CreatedOnBackfillService,
     private readonly metrics: ChannelMetricsService,
+    private readonly recommend: RecommendDiscoveryService,
   ) {}
+
+  /** 텔레그램 "비슷한 채널 추천"으로 새 방 찾기 현황 (run=1 이면 지금 한 번, 백그라운드) */
+  @Get('recommend-discovery')
+  recommendStatus(@Query('run') run?: string) {
+    const started = run === '1' && !this.recommend.status().running;
+    if (started) void this.recommend.run();
+    return { started, ...this.recommend.status() };
+  }
 
   /**
    * 전체 점수 계산 현황 (run=1 이면 지금 백그라운드로 한 번 계산). 12/16:
