@@ -1,19 +1,19 @@
 /**
- * 사칭주의 경고 테이프 (12/16 사장님 선택 1번): 노랑·검정 공사장 테이프가 방 카드를 비스듬히 가로지른다.
- * 부모에 `relative` 가 있어야 한다. 누르는 것은 막지 않는다 (이동·즐겨찾기 버튼은 위에 둔다).
+ * 사칭 방 카드 표시 (12/16 밤 사장님 선택 3번): 카드 전체 붉은 기운 + 빨간 테두리
+ * + 뒤에 아주 큰 반투명 '사칭' 글씨 + 오른쪽 위 "⚠ 사칭 계정 주의" 딱지.
+ * 부모(article)에 `relative` 가 있어야 한다. 누르는 것은 막지 않는다.
  */
 export function ImpersonationTape() {
   return (
-    <span aria-hidden className="pointer-events-none absolute inset-0 z-[1] overflow-hidden select-none">
-      <span
-        className="absolute top-1/2 left-[-10%] right-[-10%] flex h-[34px] -translate-y-1/2 -rotate-[7deg] items-center justify-center opacity-95"
-        style={{
-          background: 'repeating-linear-gradient(45deg, #111 0 14px, #ffd21f 14px 28px)',
-        }}
-      >
-        <span className="flex h-full items-center gap-3 bg-[#ffd21f] px-6 text-[19px] font-black tracking-[6px] whitespace-nowrap text-[#111]">
-          <span aria-hidden>⚠</span>사칭주의<span aria-hidden>⚠</span>
+    <span aria-hidden className="pointer-events-none absolute inset-0 z-0 select-none">
+      <span className="absolute inset-0 rounded-2xl bg-[rgba(200,20,20,0.28)] ring-2 ring-[#e02424]" />
+      <span className="absolute inset-0 overflow-hidden rounded-2xl">
+        <span className="absolute right-[22%] bottom-[-14px] text-[96px] leading-none font-black tracking-[8px] text-[rgba(255,60,60,0.42)]">
+          사칭
         </span>
+      </span>
+      <span className="absolute top-2 right-2 z-[3] rounded-md bg-[#e02424] px-2 py-[3px] text-[12px] font-bold text-white">
+        ⚠ 사칭 계정 주의
       </span>
     </span>
   );
