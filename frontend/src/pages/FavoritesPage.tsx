@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { openSideDrawer } from '../utils/sideDrawer';
+import { getBanners, type PublicBanner } from '../api/ads';
+import { BannerCarousel } from '../components/BannerCarousel';
 import { Link } from 'react-router-dom';
 import { getMyFavorites } from '../api/channels';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
@@ -24,6 +26,13 @@ export function FavoritesPage() {
 
   // 골라보기: 여러 카테고리 (비어 있으면 전체)
   const [picked, setPicked] = useState<string[]>([]);
+  // 즐겨찾기 배너 광고 (12/16): 맨 위, 홈 배너와 같은 크기
+  const [bannerAds, setBannerAds] = useState<{ rotateSeconds: number; banners: PublicBanner[] } | null>(null);
+  useEffect(() => {
+    getBanners({ place: 'favorites' })
+      .then(setBannerAds)
+      .catch(() => undefined);
+  }, []);
   const [pendingAdult, setPendingAdult] = useState<string[] | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   /** 전체 · 채널 · 그룹 */
@@ -159,7 +168,13 @@ export function FavoritesPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
-      <div className="pt-1" />
+      {bannerAds && bannerAds.banners.length > 0 ? (
+        <div className="px-4 pt-3 pb-0">
+          <BannerCarousel banners={bannerAds.banners} rotateSeconds={bannerAds.rotateSeconds} />
+        </div>
+      ) : (
+        <div className="pt-1" />
+      )}
 
       <CategoryFilterDrawer
         instant

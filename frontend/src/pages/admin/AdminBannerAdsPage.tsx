@@ -271,11 +271,11 @@ function BannerEditor({
   );
 }
 
-export type BannerMode = 'home' | 'category';
+export type BannerMode = 'home' | 'category' | 'favorites';
 
 const isCategoryPlacement = (p: string | undefined) => (p ?? 'home').startsWith('category:');
 
-/** 어드민 > 광고 관리: 홈 배너 광고(mode=home) / 카테고리 배너 광고(mode=category) */
+/** 어드민 > 광고 관리: 홈 배너 광고(mode=home) / 카테고리 배너 광고(mode=category) / 즐겨찾기 배너(mode=favorites, 12/16) */
 export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
 
 
@@ -357,17 +357,19 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
     await load();
   };
 
-  const modeBanners = banners.filter((b) => (mode === 'category') === isCategoryPlacement(b.placement));
+  const modeOf = (p: string | undefined): BannerMode =>
+    isCategoryPlacement(p) ? 'category' : p === 'favorites' ? 'favorites' : 'home';
+  const modeBanners = banners.filter((b) => modeOf(b.placement) === mode);
   const shown = modeBanners;
   const liveCount = shown.filter((b) => b.live).length;
   // 카테고리 배너는 한 바퀴를 같이 쓰므로 새 배너는 '카테고리 메인' 자리로
-  const defaultPlacement = mode === 'category' ? 'category:all' : 'home';
+  const defaultPlacement = mode === 'category' ? 'category:all' : mode === 'favorites' ? 'favorites' : 'home';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {mode === 'category' ? '카테고리 화면 위 · ' : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
+          {mode === 'category' ? '카테고리 화면 위 · ' : mode === 'favorites' ? '즐겨찾기 화면 맨 위 · ' : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
         </p>
         <button type="button" onClick={() => setAdding((v) => !v)} className="h-11 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white">
           {adding ? '닫기' : '+ 배너 추가'}
@@ -377,7 +379,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
 
       <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
         <p className="text-base font-bold text-foreground">
-          ⏱ {mode === 'category' ? '카테고리 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
+          ⏱ {mode === 'category' ? '카테고리 배너' : mode === 'favorites' ? '즐겨찾기 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
         </p>
         <p className="mt-1 text-sm text-subtle">
           광고마다 산 초만큼 보여 주고 다음으로 넘어가요. 팔린 초를 합친 만큼이 한 바퀴이고, 남은 초는 그냥 건너뛰어요.

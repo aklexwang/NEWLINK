@@ -179,7 +179,7 @@ export class AdsService {
     if (used + next.displaySeconds > total) {
       const left = Math.max(0, total - used);
       throw new BadRequestException(
-        `${slot === 'home' ? '홈 배너' : '카테고리 배너'} 남은 시간이 ${left}초예요 (사용 ${used}초 / 총 ${total}초). 초를 줄이거나 총 노출시간을 늘려 주세요.`,
+        `${slot === 'home' ? '홈 배너' : slot === 'favorites' ? '즐겨찾기 배너' : '카테고리 배너'} 남은 시간이 ${left}초예요 (사용 ${used}초 / 총 ${total}초). 초를 줄이거나 총 노출시간을 늘려 주세요.`,
       );
     }
   }
@@ -208,10 +208,13 @@ export class AdsService {
     const picked =
       place === 'category'
         ? live.filter((b) => bannerSlotOf(b.placement) === 'category')
-        : live.filter(
-            (b) =>
-              (b.placement || BANNER_PLACEMENT_HOME) === BANNER_PLACEMENT_HOME,
-          );
+        : place === 'favorites'
+          ? live.filter((b) => bannerSlotOf(b.placement) === 'favorites')
+          : live.filter(
+              (b) =>
+                (b.placement || BANNER_PLACEMENT_HOME) ===
+                BANNER_PLACEMENT_HOME,
+            );
     return {
       rotateSeconds,
       banners: picked.map((row) => this.publicShape(row)),

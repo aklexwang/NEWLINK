@@ -36,7 +36,7 @@ export type AdminBanner = PublicBanner & {
   holdsSeconds: boolean;
 };
 
-export type BannerSlot = 'home' | 'category';
+export type BannerSlot = 'home' | 'category' | 'favorites';
 export type BannerSlotInfo = { totalSeconds: number; pricePerSecond: number; usedSeconds: number };
 
 /** 권장 배너 크기(픽셀). 서버 ad-banner.logic 과 같음 */
@@ -45,13 +45,14 @@ export const BANNER_ROTATE_CHOICES = [1, 2, 3, 5, 7, 10];
 
 /** 회원 화면 배너. 카테고리 화면은 { place: 'category', category } (그 카테고리 → 카테고리 메인 → 홈 순) */
 export async function getBanners(
-  opts: { place?: 'home' | 'category'; category?: string } = {},
+  opts: { place?: 'home' | 'category' | 'favorites'; category?: string } = {},
 ): Promise<{ rotateSeconds: number; banners: PublicBanner[] }> {
   const params: Record<string, string> = {};
   if (opts.place === 'category') {
     params.place = 'category';
     if (opts.category) params.category = opts.category;
   }
+  if (opts.place === 'favorites') params.place = 'favorites';
   const { data } = await apiClient.get('/ads/banners', { params });
   return data;
 }
@@ -59,6 +60,7 @@ export async function getBanners(
 /** 광고 자리 이름 */
 export function bannerPlacementLabel(placement: string | undefined): string {
   if (!placement || placement === 'home') return '홈';
+  if (placement === 'favorites') return '즐겨찾기';
   if (placement === 'category:all') return '카테고리 메인';
   return `카테고리 · ${placement.slice('category:'.length)}`;
 }

@@ -93,7 +93,11 @@ export class PublicAdsController {
     @Query('category') category?: string,
   ) {
     return this.ads.listPublic(
-      place === 'category' ? 'category' : 'home',
+      place === 'category'
+        ? 'category'
+        : place === 'favorites'
+          ? 'favorites'
+          : 'home',
       typeof category === 'string' ? category.slice(0, 48) : undefined,
     );
   }

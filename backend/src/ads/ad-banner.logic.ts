@@ -88,13 +88,15 @@ export function kstDateBoundary(raw: unknown, end: boolean): Date | null {
 /** 배너 자리: 홈 / 카테고리 메인 / 카테고리별 */
 export const BANNER_PLACEMENT_HOME = 'home';
 export const BANNER_PLACEMENT_CATEGORY_MAIN = 'category:all';
+/** 즐겨찾기 화면 맨 위 (12/16) */
+export const BANNER_PLACEMENT_FAVORITES = 'favorites';
 
 export function normalizeBannerPlacement(raw: unknown): string | null {
   if (raw === undefined || raw === null || raw === '')
     return BANNER_PLACEMENT_HOME;
   if (typeof raw !== 'string') return null;
   const v = raw.trim();
-  if (v === BANNER_PLACEMENT_HOME) return v;
+  if (v === BANNER_PLACEMENT_HOME || v === BANNER_PLACEMENT_FAVORITES) return v;
   const m = /^category:(.{1,48})$/.exec(v);
   return m ? `category:${m[1].trim()}` : null;
 }
@@ -120,17 +122,18 @@ export function pickCategoryBanners<T extends { placement: string }>(
  * 초 단위 판매: 자리(홈 배너 / 카테고리 배너)마다 한 바퀴 총 노출시간을 정하고,
  * 광고마다 몇 초씩 보여 줄지 판다. 팔린 초의 합이 한 바퀴 길이가 된다(남은 초는 버림).
  */
-export type BannerSlot = 'home' | 'category';
-export const BANNER_SLOTS: BannerSlot[] = ['home', 'category'];
+export type BannerSlot = 'home' | 'category' | 'favorites';
+export const BANNER_SLOTS: BannerSlot[] = ['home', 'category', 'favorites'];
 export const BANNER_SLOT_TOTAL_DEFAULT = 60;
 export const BANNER_SLOT_TOTAL_MAX = 3600;
 export const BANNER_SECONDS_DEFAULT = 5;
 export const BANNER_SECONDS_MAX = 600;
 
 export function bannerSlotOf(placement: string | null | undefined): BannerSlot {
-  return (placement || BANNER_PLACEMENT_HOME) === BANNER_PLACEMENT_HOME
-    ? 'home'
-    : 'category';
+  const p = placement || BANNER_PLACEMENT_HOME;
+  if (p === BANNER_PLACEMENT_HOME) return 'home';
+  if (p === BANNER_PLACEMENT_FAVORITES) return 'favorites';
+  return 'category';
 }
 
 export function slotTotalKey(slot: BannerSlot) {
