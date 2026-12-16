@@ -165,12 +165,12 @@ export function SubmitPage() {
   const linkReady = /t(elegram)?\.me\//i.test(normalizeSubmitLink(form.link));
   const canSubmit = isLoggedIn && linkReady && form.title.trim() !== '' && form.description.trim() !== '';
   const fieldClass =
-    'nl-glow w-full rounded-2xl px-4 py-3.5 text-[15px] text-nl-text outline-none placeholder:text-nl-muted';
+    'nl-glow w-full rounded-2xl px-4 py-3.5 [@media(max-height:780px)]:py-2.5 text-[15px] text-nl-text outline-none placeholder:text-nl-muted';
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6">
-      <header className="px-4 pt-4 pb-1 text-center">
-        <h1 className="text-[22px] font-black text-nl-text">제보하기</h1>
+    <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6 [@media(max-height:780px)]:pb-3">
+      <header className="px-4 pt-4 pb-1 text-center [@media(max-height:780px)]:pt-2">
+        <h1 className="text-[22px] font-black text-nl-text [@media(max-height:780px)]:text-[19px]">제보하기</h1>
         {/* 12/16: 두 줄로 (1줄 알려 주세요 · 2줄 확인 후 노출/보상) */}
         <p className="mt-1 text-[13px] leading-relaxed text-nl-muted">
           좋은 채널·그룹을 알려 주세요.
@@ -180,22 +180,22 @@ export function SubmitPage() {
       </header>
 
       {/* 진행 순서 한눈에 */}
-      <ol className="mx-4 mt-3 grid grid-cols-3 gap-2 text-center">
+      <ol className="mx-4 mt-3 grid grid-cols-3 gap-2 text-center [@media(max-height:780px)]:mt-2">
         {['제보하기', '관리자 확인', policyLoaded && rewardsEnabled ? '노출 · 보상' : 'TeleLink 노출'].map((label, i) => (
           // 이 화면은 1단계(제보하기)라 1번만 파란색. 2·3번은 MY > 내 제보 내역에서 진행에 맞춰 켜진다
           <li
             key={label}
-            className={`rounded-2xl px-2 py-2.5 ${i === 0 ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
+            className={`flex flex-col items-center rounded-2xl px-2 py-2.5 [@media(max-height:780px)]:flex-row [@media(max-height:780px)]:justify-center [@media(max-height:780px)]:gap-1.5 [@media(max-height:780px)]:py-1.5 ${i === 0 ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
           >
             <span
-              className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-black ${
+              className={`mx-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black [@media(max-height:780px)]:mx-0 [@media(max-height:780px)]:h-5 [@media(max-height:780px)]:w-5 [@media(max-height:780px)]:text-[11px] ${
                 i === 0 ? 'text-white' : 'bg-nl-elev text-nl-muted'
               }`}
               style={i === 0 ? { background: BLUE } : undefined}
             >
               {i + 1}
             </span>
-            <span className={`mt-1.5 block text-[12px] font-semibold ${i === 0 ? 'text-nl-text' : 'text-nl-muted'}`}>
+            <span className={`mt-1.5 block text-[12px] font-semibold [@media(max-height:780px)]:mt-0 [@media(max-height:780px)]:text-[11px] ${i === 0 ? 'text-nl-text' : 'text-nl-muted'}`}>
               {label}
             </span>
           </li>
@@ -220,13 +220,13 @@ export function SubmitPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-4 pt-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-4 pt-5 [@media(max-height:780px)]:gap-3 [@media(max-height:780px)]:pt-3">
         {isLoggedIn && policyLoaded && (requireWallet || rewardsEnabled) && (
           <SubmitWalletPicker onLinked={handleWalletLinked} onNotify={notify} />
         )}
 
         <div>
-          <label htmlFor="submit-link" className="mb-2 flex items-baseline justify-between">
+          <label htmlFor="submit-link" className="mb-2 flex items-baseline justify-between [@media(max-height:780px)]:mb-1">
             <span className="text-[14px] font-bold text-nl-text">링크</span>
             <span className="text-[12px] text-nl-muted">t.me 주소 또는 @아이디</span>
           </label>
@@ -290,7 +290,7 @@ export function SubmitPage() {
         )}
 
         <div>
-          <label htmlFor="submit-title" className="mb-2 block text-[14px] font-bold text-nl-text">
+          <label htmlFor="submit-title" className="mb-2 block text-[14px] font-bold text-nl-text [@media(max-height:780px)]:mb-1">
             이름
           </label>
           <input
@@ -305,7 +305,7 @@ export function SubmitPage() {
         </div>
 
         <div>
-          <label htmlFor="submit-desc" className="mb-2 flex items-baseline justify-between">
+          <label htmlFor="submit-desc" className="mb-2 flex items-baseline justify-between [@media(max-height:780px)]:mb-1">
             <span className="text-[14px] font-bold text-nl-text">소개</span>
             <span className="text-[12px] text-nl-muted">{form.description.length.toLocaleString('ko-KR')}자</span>
           </label>
@@ -325,7 +325,7 @@ export function SubmitPage() {
           <button
             type="submit"
             disabled={isSubmitting || !canSubmit}
-            className="nl-glow-btn flex-[2] rounded-2xl py-4 text-[16px] font-bold text-white transition-opacity disabled:opacity-40"
+            className="nl-glow-btn flex-[2] rounded-2xl py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-white transition-opacity disabled:opacity-40"
           >
             {isSubmitting ? '접수 중…' : '제보하기'}
           </button>
@@ -333,13 +333,13 @@ export function SubmitPage() {
             <button
               type="button"
               onClick={closeSideDrawer}
-              className="flex-1 rounded-2xl bg-nl-card py-4 text-[16px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+              className="flex-1 rounded-2xl bg-nl-card py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
             >
               <CloseLabel />
             </button>
           )}
         </div>
-        <p className="-mt-2 text-center text-[12px] text-nl-muted">이미 등록된 방은 접수되지 않아요.</p>
+        <p className="-mt-2 text-center text-[12px] text-nl-muted [@media(max-height:780px)]:hidden">이미 등록된 방은 접수되지 않아요.</p>
       </form>
     </div>
   );
