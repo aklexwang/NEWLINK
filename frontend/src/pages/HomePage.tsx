@@ -940,22 +940,6 @@ function ThreadItem({
   const compact = useFeedView() === "compact";
   const mediaLabel = post ? MEDIA_LABEL[post.mediaType] : undefined;
 
-  const tgButton = (
-    <button
-              type="button"
-              onClick={openRoom}
-              aria-label={`${item.title} 텔레그램으로 이동`}
-              className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
-                linkDead ? "bg-nl-card text-nl-muted ring-1 ring-nl-line" : "bg-[#2AABEE] text-white"
-              }`}
-            >
-              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
-                <path d={TG_PATH} />
-              </svg>
-              {linkDead ? "링크 만료" : "이동"}
-            </button>
-  );
-
   return (
     <article data-feed-anchor={item.key ?? item.id} className="px-4 pt-3.5">
       <div className="border-b border-nl-line pb-3.5">
@@ -986,8 +970,22 @@ function ThreadItem({
         </button>
         {/* @아이디 · 카테고리 줄은 빼고 그만큼 글을 한 줄 더 (12/15) */}
         </div>
-        {/* 간단히 보기: 텔레그램 이동은 방 이름 줄 오른쪽에 (작은 사진이 있는 글은 사진 아래로, 12/16) */}
-        {compact && !ownPreview && tgButton}
+        {/* 간단히 보기: 텔레그램 이동은 방 이름 줄 오른쪽에 */}
+        {compact && (
+          <button
+            type="button"
+            onClick={openRoom}
+            aria-label={`${item.title} 텔레그램으로 이동`}
+            className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
+              linkDead ? "bg-nl-card text-nl-muted ring-1 ring-nl-line" : "bg-[#2AABEE] text-white"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
+              <path d={TG_PATH} />
+            </svg>
+            {linkDead ? "링크 만료" : "이동"}
+          </button>
+        )}
       </div>
 
         {postUrl ? (
@@ -1011,7 +1009,6 @@ function ThreadItem({
             fallbackText={post!.text}
             mediaType={post!.mediaType}
             compact={compact}
-            action={compact ? tgButton : undefined}
           />
         ) : post ? (
           <div className="mt-1">
