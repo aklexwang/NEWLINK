@@ -20,6 +20,7 @@ export const PUBLIC_CHANNEL_FIELDS = [
   'avatarUrl',
   'avatarApproved',
   'isVerified',
+  'impersonation',
   'score',
   'grade',
   'viewRate',

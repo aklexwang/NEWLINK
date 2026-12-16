@@ -846,6 +846,29 @@ export function AdminLinksManagePage() {
                         >
                           🗑 이 방 삭제
                         </button>
+                        {/* 12/16: 사칭 주의 표시 (회원 화면 방 이름 옆 빨간 딱지) */}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const next = !focusedChannel.impersonation;
+                            try {
+                              await updateAdminChannel(focusedChannel.id, { impersonation: next });
+                              setChannels((prev) =>
+                                prev.map((item) => (item.id === focusedChannel.id ? { ...item, impersonation: next } : item)),
+                              );
+                            } catch {
+                              /* 실패하면 그대로 */
+                            }
+                          }}
+                          className={`ml-2 rounded-lg px-3 py-1 text-xs font-bold ${
+                            focusedChannel.impersonation
+                              ? 'bg-[#ff4d4f] text-white hover:bg-[#e04345]'
+                              : 'bg-red-50 text-red-600 hover:bg-red-100'
+                          }`}
+                          title="공식 채널이 사칭이라고 밝힌 방에 켜세요. 회원 화면 이름 옆에 '⚠ 사칭 주의'가 붙어요."
+                        >
+                          {focusedChannel.impersonation ? '⚠ 사칭 표시 중 (끄기)' : '⚠ 사칭 표시'}
+                        </button>
                       </p>
                       {focusedChannel.inflationSuspected && (
                         <p className="mt-1 text-sm font-semibold text-red-600">

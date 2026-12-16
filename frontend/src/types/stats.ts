@@ -76,6 +76,7 @@ export interface ChannelDetail {
   posts7d: number | null;
   activity7d?: number | null;
   isVerified?: boolean;
+  impersonation?: boolean;
   verifiedAt?: string | null;
   isVisible?: boolean;
   latestScore: ChannelLatestScore | null;

@@ -231,6 +231,11 @@ export class UpdateChannelDto {
   @IsOptional()
   illegalCleared?: boolean;
 
+  /** 사칭 주의 표시 (12/16) */
+  @IsBoolean()
+  @IsOptional()
+  impersonation?: boolean;
+
   /** 제목 고정. true 면 수집이 제목을 덮어쓰지 않는다 */
   @IsBoolean()
   @IsOptional()

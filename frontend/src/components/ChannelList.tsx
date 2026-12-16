@@ -150,6 +150,7 @@ export function ChannelList({
                 growth7d: summary?.growth7d ?? null,
                 memberDelta7d: summary?.memberDelta7d ?? null,
                 isVerified: channel.isVerified,
+                impersonation: channel.impersonation,
                 badges: [],
                 sparkline14: summary?.sparkline14 ?? [],
               };

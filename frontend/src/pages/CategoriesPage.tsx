@@ -295,6 +295,7 @@ function toCardChannel(c: RankingChannel, isAd: boolean): Channel {
     promotedUntil: null,
     avatarUrl: c.avatarUrl,
     isVerified: c.isVerified,
+    impersonation: c.impersonation,
     createdAt: '',
     username: c.username ? c.username.replace(/^@/, '') : null,
     memberCount: c.participantsCount,

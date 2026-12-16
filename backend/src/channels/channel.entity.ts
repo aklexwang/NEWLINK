@@ -307,6 +307,10 @@ export class Channel {
   @Column({ name: 'category_locked', default: false })
   categoryLocked: boolean;
 
+  /** 사칭 주의 표시 (12/16 사장님: 공식 채널이 사칭이라고 밝힌 방에 관리자가 켠다) */
+  @Column({ name: 'impersonation', type: 'boolean', default: false })
+  impersonation: boolean;
+
   /** 관리자가 불법 의심을 문제없음으로 풀었는지 */
   @Column({ name: 'illegal_cleared', default: false })
   illegalCleared: boolean;

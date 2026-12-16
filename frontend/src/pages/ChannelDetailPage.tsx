@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ImpersonationBadge } from '../components/ImpersonationBadge';
 import { InitialAvatar } from '../components/InitialAvatar';
 import { isBlankAvatarImage } from '../utils/avatarFallback';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -540,6 +541,11 @@ export function ChannelDetailPage() {
                 {detail.title}
               </h1>
               {detail.isVerified && <VerifiedBadge />}
+              {detail.impersonation && (
+                <span className="mt-1">
+                  <ImpersonationBadge size="md" />
+                </span>
+              )}
               <GradeBadge
                 grade={detail.grade}
                 variant="bars"

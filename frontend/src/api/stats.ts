@@ -110,6 +110,8 @@ export interface HomeFeedItem {
   id: string;
   /** 피드 줄 고유 키 (방 id:글 번호). 같은 방 글이 여러 줄로 나올 수 있다 (12/16) */
   key?: string;
+  /** 사칭 주의 표시 (12/16) */
+  impersonation?: boolean;
   title: string;
   username: string | null;
   link: string;

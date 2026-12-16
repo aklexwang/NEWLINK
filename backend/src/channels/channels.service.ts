@@ -1466,6 +1466,7 @@ export class ChannelsService implements OnModuleInit {
         | 'isVisible'
         | 'categoryLocked'
         | 'illegalCleared'
+        | 'impersonation'
       >
     >,
     actorTelegramId?: number,
@@ -1504,6 +1505,9 @@ export class ChannelsService implements OnModuleInit {
     }
     if (data.categoryLocked !== undefined) {
       channel.categoryLocked = data.categoryLocked;
+    }
+    if (data.impersonation !== undefined) {
+      channel.impersonation = data.impersonation;
     }
     if (data.illegalCleared !== undefined) {
       channel.illegalCleared = data.illegalCleared;

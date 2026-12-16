@@ -428,6 +428,7 @@ export class AdminController {
         isVisible: dto.isVisible,
         categoryLocked: dto.categoryLocked,
         illegalCleared: dto.illegalCleared,
+        impersonation: dto.impersonation,
       },
       user.id,
     );

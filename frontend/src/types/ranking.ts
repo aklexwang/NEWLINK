@@ -20,6 +20,7 @@ export interface RankingChannel {
   growth7d?: number | null;
   memberDelta7d?: number | null;
   isVerified?: boolean;
+  impersonation?: boolean;
   badges?: ChannelBadge[];
   sparkline14?: (number | null)[];
   /** 개설일 */

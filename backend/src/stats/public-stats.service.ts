@@ -99,6 +99,7 @@ const RANKING_POOL_MS = 60 * 1000;
  */
 const RANKING_POOL_COLUMNS: (keyof Channel)[] = [
   'id',
+  'impersonation',
   'title',
   'link',
   'linkType',
@@ -795,6 +796,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
           memberCount: channel.memberCount,
           growth7d: channel.growth7d,
           memberDelta7d: channel.memberDelta7d ?? null,
+          impersonation: Boolean(channel.impersonation),
           grade: channel.grade,
           score: channel.score,
           // 방 개설일 (피드에 조회수 대신, 12/14)
@@ -1673,6 +1675,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
         growth7d: channel.growth7d,
         memberDelta7d: channel.memberDelta7d ?? null,
         isVerified: Boolean(channel.isVerified),
+        impersonation: Boolean(channel.impersonation),
         badges,
         sparkline14: sparkByChannel.get(channel.id) ?? [],
         createdOn: channel.createdOn
@@ -1832,6 +1835,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
       collectStatus: channel.collectStatus,
       isVisible: channel.isVisible !== false,
       isVerified: Boolean(channel.isVerified),
+      impersonation: Boolean(channel.impersonation),
       verifiedAt: channel.verifiedAt?.toISOString() ?? null,
       latestScore: latest
         ? {

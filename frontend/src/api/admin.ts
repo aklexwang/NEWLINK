@@ -599,6 +599,7 @@ export async function updateAdminChannel(
     isVisible?: boolean;
     categoryLocked?: boolean;
     illegalCleared?: boolean;
+    impersonation?: boolean;
   }>,
 ) {
   const { data } = await apiClient.patch(`/admin/channels/${id}`, payload, {

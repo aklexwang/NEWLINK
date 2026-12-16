@@ -28,6 +28,8 @@ export interface Channel {
   avatarUrl?: string | null;
   avatarApproved?: boolean;
   isVerified?: boolean;
+  /** 사칭 주의 표시 (12/16) */
+  impersonation?: boolean;
   score?: number | null;
   viewRate?: number | null;
   createdAt: string;
