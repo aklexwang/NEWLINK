@@ -1152,6 +1152,28 @@ export class PublicStatsService implements OnApplicationBootstrap {
     return { id, feedBumpMinutes: minutes };
   }
 
+  /** 12/16 복구: page:unknown 으로 "채널·그룹 아님"이 된 방을 다시 정상으로 */
+  async restoreUnknownInvalid() {
+    const rows = await this.channelRepository.find({
+      where: { collectStatus: 'invalid', collectError: 'page:unknown' },
+      select: ['id', 'title', 'feedPicked'],
+    });
+    if (rows.length > 0) {
+      await this.channelRepository.update(
+        rows.map((r) => r.id),
+        { collectStatus: 'ok', collectError: null, nextCollectAt: null },
+      );
+    }
+    this.clearFeedCache();
+    this.clearPublicCaches();
+    this.adminFeedBaseCache = null;
+    return {
+      restored: rows.length,
+      picked: rows.filter((r) => r.feedPicked).length,
+      titles: rows.map((r) => r.title).slice(0, 50),
+    };
+  }
+
   /** 홈 피드에 넣기/빼기 */
   async setFeedPicked(id: string, picked: boolean) {
     const result = await this.channelRepository.update(

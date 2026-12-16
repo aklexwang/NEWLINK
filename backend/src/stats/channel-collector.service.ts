@@ -1198,6 +1198,12 @@ export class ChannelCollectorService {
     channel.classifiedKind = classified.kind;
     channel.classifiedAt = new Date();
 
+    if (classified.kind === 'invalid' && classified.reason === 'page:unknown') {
+      // 12/16: 텔레그램이 잠깐 이상한 페이지(요청 많을 때 등)를 주면 "채널·그룹 아님"으로 숨겨져
+      // 홈 피드 고른 방 15개가 한꺼번에 빠졌다 → 모르는 페이지는 "일시 실패"로만 두고 다음에 다시 읽는다
+      await this.markFailed(channel, 'failed', 'page:unknown');
+      return { status: 'failed', exactMemberCount: null };
+    }
     if (classified.kind === 'invalid') {
       await this.markInvalid(channel, classified.reason);
       return { status: 'invalid', exactMemberCount: null };

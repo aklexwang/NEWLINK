@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Post,
   Put,
   Query,
   UseGuards,
@@ -35,6 +36,16 @@ export class AdminFeedFilterController {
     private readonly metrics: ChannelMetricsService,
     private readonly recommend: RecommendDiscoveryService,
   ) {}
+
+  /**
+   * 12/16 복구: 텔레그램이 이상한 페이지를 줘서 "채널·그룹 아님(page:unknown)"으로 숨겨진 방을 되살린다.
+   * 다음 수집 때 다시 확인된다.
+   */
+  @Post('restore-unknown-invalid')
+  async restoreUnknownInvalid() {
+    const result = await this.publicStats.restoreUnknownInvalid();
+    return result;
+  }
 
   /** 텔레그램 "비슷한 채널 추천"으로 새 방 찾기 현황 (run=1 이면 지금 한 번, 백그라운드) */
   @Get('recommend-discovery')
