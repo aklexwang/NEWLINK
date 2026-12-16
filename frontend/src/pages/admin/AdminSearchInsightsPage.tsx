@@ -264,6 +264,9 @@ export function AdminSearchInsightsPage() {
   );
 }
 
+/** 이 시각 전 검색은 누가 했는지 기록하지 않았다 (12/16 15:45 배포) */
+const SEARCHER_SINCE = Date.parse('2026-12-16T06:45:00Z');
+
 /** 검색어를 누가 검색했는지 (창) */
 function SearchersDialog({ row, range, onClose }: { row: SearchInsightRow; range: AnalyticsRange; onClose: () => void }) {
   const [data, setData] = useState<{ items: SearchSearcher[]; members: number; guests: number } | null>(null);
@@ -294,7 +297,13 @@ function SearchersDialog({ row, range, onClose }: { row: SearchInsightRow; range
             <p className="truncate text-base font-bold text-foreground">“{row.sample}” 검색한 사람</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {rangeLabel} ·{' '}
-              {data ? `회원 ${data.members}명 · 비회원 ${data.guests}회 · 최근 ${data.items.length}건` : '불러오는 중…'}
+              {data
+                ? (() => {
+                    const unknown = data.items.filter((it) => it.telegramId == null && Date.parse(it.at) < SEARCHER_SINCE).length;
+                    const guests = data.items.filter((it) => it.telegramId == null && Date.parse(it.at) >= SEARCHER_SINCE).length;
+                    return `회원 ${data.members}명 · 비회원 ${guests}회${unknown ? ` · 기록 전 ${unknown}회` : ''} · 최근 ${data.items.length}건`;
+                  })()
+                : '불러오는 중…'}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="닫기" className="flex h-8 w-8 items-center justify-center rounded-lg text-subtle hover:bg-muted">
@@ -312,7 +321,9 @@ function SearchersDialog({ row, range, onClose }: { row: SearchInsightRow; range
             <div key={i} className="flex items-center gap-3 border-b border-border px-5 py-2.5 last:border-0">
               <div className="min-w-0 flex-1">
                 {it.telegramId == null ? (
-                  <p className="text-sm text-muted-foreground">비회원</p>
+                  <p className="text-sm text-muted-foreground">
+                    {Date.parse(it.at) < SEARCHER_SINCE ? '누군지 기록 없음 (12/16 전 검색)' : '비회원 (로그인 안 함)'}
+                  </p>
                 ) : (
                   <p className="truncate text-sm font-semibold text-foreground">
                     {it.name ?? '이름 없음'}
