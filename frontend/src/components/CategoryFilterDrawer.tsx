@@ -94,7 +94,7 @@ export function CategoryFilterDrawer({
             <button
               type="button"
               onClick={() => setPicked([])}
-              className={`rounded-full px-3 py-1 text-[12px] font-semibold ${picked.length === 0 ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'}`}
+              className={`rounded-full px-3 py-1 text-[12px] font-semibold ${picked.length === 0 ? 'bg-[var(--nl-day)] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'}`}
             >
               전체 보기
             </button>
@@ -148,7 +148,7 @@ export function CategoryFilterDrawer({
                   setAppliedKey(pickedKey);
                 }}
                 className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-white transition-colors ${
-                  applied ? 'bg-[var(--nl-day)]' : 'bg-[#2AABEE]'
+                  applied ? 'bg-[var(--nl-day)]/70' : 'bg-[var(--nl-day)]'
                 }`}
               >
                 {applied ? '적용완료 ✓' : '적용하기'}

@@ -65,7 +65,7 @@ export function FeedFilterSheet({
           <button
             type="button"
             onClick={() => setCats([])}
-            className={`rounded-full px-3 py-1 text-[12px] font-semibold ${cats.length === 0 ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'}`}
+            className={`rounded-full px-3 py-1 text-[12px] font-semibold ${cats.length === 0 ? 'bg-[var(--nl-day)] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'}`}
           >
             전체 보기
           </button>
@@ -98,7 +98,7 @@ export function FeedFilterSheet({
 
         {/* 12/16: 날짜 줄은 뺐다 (항상 전체 기간) */}
         {notice && (
-          <p className="mt-5 rounded-xl bg-[#2AABEE]/15 px-4 py-2.5 text-center text-[14px] font-semibold text-nl-text">
+          <p className="mt-5 rounded-xl bg-[var(--nl-day)]/15 px-4 py-2.5 text-center text-[14px] font-semibold text-nl-text">
             ✓ {notice}
           </p>
         )}
@@ -137,7 +137,7 @@ export function FeedFilterSheet({
               }
             }}
             className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-white transition-colors disabled:opacity-60 ${
-              applied ? 'bg-[var(--nl-day)]' : 'bg-[#2AABEE]'
+              applied ? 'bg-[var(--nl-day)]/70' : 'bg-[var(--nl-day)]'
             }`}
           >
             {saving ? '저장 중…' : applied ? '적용완료 ✓' : '적용하기'}
