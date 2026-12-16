@@ -104,22 +104,8 @@ export function CategoryFilterDrawer({
           </button>
         </div>
 
-        <div className="mt-5 flex items-center justify-between">
-          <p className="min-w-0 whitespace-nowrap text-[clamp(12px,3.4vw,15px)] font-bold tracking-tight text-nl-text">
-            보고 싶은 카테고리를 선택하세요
-          </p>
-          {!instant && (
-            <button
-              type="button"
-              onClick={() => setPicked([])}
-              className={`ml-2 shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold ${picked.length === 0 ? "bg-[var(--nl-day)] text-white" : "bg-nl-card text-nl-muted ring-1 ring-nl-line"}`}
-            >
-              전체 보기
-            </button>
-          )}
-        </div>
         {/* 12/16: 폰 높이에 맞춰 칸 높이를 줄였다 늘였다 → 한 화면에 다 들어오게 (넘치면 이 부분만 스크롤) */}
-        <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
           <div className="grid grid-cols-3 gap-2">
             {groups.flatMap((g) =>
               g.categories.map((name) => {
@@ -133,7 +119,7 @@ export function CategoryFilterDrawer({
                     aria-pressed={on}
                     className="flex items-center justify-center rounded-2xl px-1.5 text-center text-[13px] font-semibold transition"
                     style={{
-                      height: `clamp(32px, calc((100dvh - var(--nl-safe-top, 0px) - var(--nl-sab, 0px) - 270px) / ${rows} - 8px), 44px)`,
+                      height: `clamp(32px, calc((100dvh - var(--nl-safe-top, 0px) - var(--nl-sab, 0px) - 220px) / ${rows} - 8px), 44px)`,
                       boxShadow: on
                         ? `inset 0 0 0 2px ${color}`
                         : "inset 0 0 0 1.5px var(--nl-line)",
