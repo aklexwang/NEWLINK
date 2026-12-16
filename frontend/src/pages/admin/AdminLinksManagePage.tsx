@@ -769,7 +769,14 @@ export function AdminLinksManagePage() {
                     />
                     <ChannelAvatar channel={channel} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold text-foreground">{channel.title}</p>
+                      <p className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-foreground">
+                        <span className="truncate">{channel.title}</span>
+                        {channel.impersonation && (
+                          <span className="shrink-0 rounded-md bg-red-500 px-1.5 py-[1px] text-[11px] font-bold text-white">
+                            사칭주의
+                          </span>
+                        )}
+                      </p>
                       <p className="truncate text-[11px] text-muted-foreground">
                         {channel.username ? `@${channel.username}` : '비공개 초대방'} · {linkTypeLabel(channel.linkType)} ·{' '}
                         {channel.memberCount != null ? `${Number(channel.memberCount).toLocaleString()}명` : '회원 -'}
