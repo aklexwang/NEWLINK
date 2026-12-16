@@ -1,5 +1,9 @@
 import { useIsDeadLink } from "../utils/deadLinks";
-import { ImpersonationWatermark } from "../components/ImpersonationWatermark";
+import {
+  IMPERSONATION_CHILDREN_ABOVE,
+  ImpersonationTag,
+  ImpersonationTape,
+} from "../components/ImpersonationTape";
 import { reportFeedReady } from "../utils/rum";
 import {
   Fragment,
@@ -18,10 +22,7 @@ import { countPosts } from "../api/postSearch";
 import { feedGroupLabel } from "../utils/feedGroups";
 import { FeedFilterSheet } from "../components/FeedFilterSheet";
 import { getFeedPrefs, saveFeedPrefs, type FeedPrefs } from "../api/stats";
-import {
-  getHomeFeed,
-  type HomeFeedItem,
-} from "../api/stats";
+import { getHomeFeed, type HomeFeedItem } from "../api/stats";
 import { ChannelList } from "../components/ChannelList";
 import { PublicPrivateBadge } from "../components/PublicPrivateBadge";
 import { NewLinkLogo } from "../components/NewLinkLogo";
@@ -43,7 +44,12 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { getBanners, getFeedAds, type PublicBanner, type PublicFeedAd } from "../api/ads";
+import {
+  getBanners,
+  getFeedAds,
+  type PublicBanner,
+  type PublicFeedAd,
+} from "../api/ads";
 import { FeedAdSlot } from "../components/FeedAdSlot";
 import { SearchBar } from "../components/SearchBar";
 import { useCategories } from "../hooks/useCategories";
@@ -216,25 +222,40 @@ export function HomePage() {
   }, []);
 
   const [query, setQuery] = useState(restored?.query ?? "");
-  const [searchType, setSearchType] = useState<SearchType>(restored?.searchType ?? "all");
+  const [searchType, setSearchType] = useState<SearchType>(
+    restored?.searchType ?? "all",
+  );
   const [view, setView] = useState<HomeView>(restored ? "search" : "dash");
-  const [searchChannelsList, setSearchChannelsList] = useState<Channel[]>(restored?.list ?? []);
+  const [searchChannelsList, setSearchChannelsList] = useState<Channel[]>(
+    restored?.list ?? [],
+  );
   /** 검색 결과 전체 개수와 더 보기용 다음 페이지 */
-  const [searchTotal, setSearchTotal] = useState<number | null>(restored?.total ?? null);
+  const [searchTotal, setSearchTotal] = useState<number | null>(
+    restored?.total ?? null,
+  );
   const [searchPage, setSearchPage] = useState(restored?.page ?? 1);
-  const [searchTotalPages, setSearchTotalPages] = useState(restored?.totalPages ?? 1);
+  const [searchTotalPages, setSearchTotalPages] = useState(
+    restored?.totalPages ?? 1,
+  );
   const [searchKeyword, setSearchKeyword] = useState(restored?.keyword ?? "");
   const [searchMoreLoading, setSearchMoreLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   /** 검색 결과: 방 / 글(방 안 글 속 이름·단어 — 로그인 회원만) */
-  const [resultTab, setResultTab] = useState<"rooms" | "posts">(restored?.resultTab ?? "rooms");
+  const [resultTab, setResultTab] = useState<"rooms" | "posts">(
+    restored?.resultTab ?? "rooms",
+  );
   /** "글내용" 탭 숫자 (null = 2글자 미만이라 안 셈) */
-  const [postCount, setPostCount] = useState<{ count: number | null; cap: number } | null>(null);
+  const [postCount, setPostCount] = useState<{
+    count: number | null;
+    cap: number;
+  } | null>(null);
   const [suggestions, setSuggestions] = useState<Channel[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   /** 금지어로 막힌 검색일 때 서버가 준 안내 문구 (검색 결과 화면) */
-  const [blockedMessage, setBlockedMessage] = useState<string | null>(restored?.blockedMessage ?? null);
+  const [blockedMessage, setBlockedMessage] = useState<string | null>(
+    restored?.blockedMessage ?? null,
+  );
   /** 입력 중 자동완성이 금지어에 걸렸을 때 안내 문구 */
   const [suggestBlockedMessage, setSuggestBlockedMessage] = useState<
     string | null
@@ -247,7 +268,10 @@ export function HomePage() {
   const feedType: FeedType = "channel";
   const [feed, setFeed] = useState<HomeFeedItem[]>([]);
   // 피드 광고 (12/16): interval 개마다 한 칸, 켜진 광고를 순서대로 돌려 가며
-  const [feedAds, setFeedAds] = useState<{ interval: number; items: PublicFeedAd[] }>({ interval: 5, items: [] });
+  const [feedAds, setFeedAds] = useState<{
+    interval: number;
+    items: PublicFeedAd[];
+  }>({ interval: 5, items: [] });
   useEffect(() => {
     getFeedAds()
       .then(setFeedAds)
@@ -298,15 +322,24 @@ export function HomePage() {
   // 로그인 확인 중에는 기억해 둔 필터를 그대로 쓴다 (로그아웃이 확인되면 필터 없음)
   // 12/16: 날짜 고르기는 없앴다 → 예전에 골라 둔 날짜도 무시하고 항상 전체 기간
   const activePrefs = useMemo(
-    () => (authStatus === "guest" || !feedPrefs ? null : { ...feedPrefs, days: 0 }),
+    () =>
+      authStatus === "guest" || !feedPrefs ? null : { ...feedPrefs, days: 0 },
     [authStatus, feedPrefs],
   );
-  const activePrefsKey = activePrefs ? `${activePrefs.categories.join("|")}:${activePrefs.days}` : "";
-  const filterOn = Boolean(activePrefs && (activePrefs.categories.length || activePrefs.days));
+  const activePrefsKey = activePrefs
+    ? `${activePrefs.categories.join("|")}:${activePrefs.days}`
+    : "";
+  const filterOn = Boolean(
+    activePrefs && (activePrefs.categories.length || activePrefs.days),
+  );
   const filterLabel = activePrefs
     ? [
         feedGroupLabel(activePrefs.categories),
-        activePrefs.days === 1 ? "오늘" : activePrefs.days ? `${activePrefs.days}일` : "",
+        activePrefs.days === 1
+          ? "오늘"
+          : activePrefs.days
+            ? `${activePrefs.days}일`
+            : "",
       ]
         .filter(Boolean)
         .join(" · ")
@@ -326,7 +359,10 @@ export function HomePage() {
   useEffect(() => {
     setFeedGear({ visible: true, on: filterOn, label: filterLabel });
   }, [filterOn, filterLabel]);
-  useEffect(() => () => setFeedGear({ visible: false, on: false, label: "" }), []);
+  useEffect(
+    () => () => setFeedGear({ visible: false, on: false, label: "" }),
+    [],
+  );
   const openFeedFilterRef = useRef(openFeedFilter);
   useEffect(() => {
     openFeedFilterRef.current = openFeedFilter;
@@ -510,11 +546,18 @@ export function HomePage() {
     void (async () => {
       setFeedLoading(true);
       try {
-        const page = await getHomeFeed({ type: feedType, limit: 20, prefs: activePrefs });
+        const page = await getHomeFeed({
+          type: feedType,
+          limit: 20,
+          prefs: activePrefs,
+        });
         setFeed(page.items);
         setFeedCursor(page.nextCursor);
         // 회원 체감 속도: 앱을 연 뒤 피드 첫 화면이 그려지기까지 (다음 그리기 뒤에 잰다)
-        if (page.items.length) requestAnimationFrame(() => requestAnimationFrame(() => reportFeedReady()));
+        if (page.items.length)
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => reportFeedReady()),
+          );
       } catch {
         setFeed([]);
       } finally {
@@ -640,7 +683,9 @@ export function HomePage() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       const snap = latestSearch.current;
-      saveSearchSnapshot(snap ? { ...snap, scrollY: searchScrollY.current } : null);
+      saveSearchSnapshot(
+        snap ? { ...snap, scrollY: searchScrollY.current } : null,
+      );
     };
   }, []);
 
@@ -650,7 +695,9 @@ export function HomePage() {
     const y = restored.scrollY;
     requestAnimationFrame(() => {
       window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
-      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior }));
+      requestAnimationFrame(() =>
+        window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior }),
+      );
     });
   }, [restored]);
 
@@ -674,7 +721,6 @@ export function HomePage() {
   const header = (
     <header className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg/95 backdrop-blur-md">
       <div className="nl-hide-fs relative flex h-[52px] items-center justify-center px-2">
-
         <button
           type="button"
           onClick={resetToHome}
@@ -703,7 +749,10 @@ export function HomePage() {
           <div className="mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
               [
-                ["rooms", `채널·그룹${searchTotal != null ? ` ${searchTotal.toLocaleString("ko-KR")}` : ""}`],
+                [
+                  "rooms",
+                  `채널·그룹${searchTotal != null ? ` ${searchTotal.toLocaleString("ko-KR")}` : ""}`,
+                ],
                 [
                   "posts",
                   `게시글${
@@ -720,7 +769,8 @@ export function HomePage() {
                 onClick={() => {
                   if (id === "posts" && !isLoggedIn) {
                     openLoginPrompt({
-                      reason: "로그인하면 방 안 글에서 이름·단어까지 찾을 수 있어요",
+                      reason:
+                        "로그인하면 방 안 글에서 이름·단어까지 찾을 수 있어요",
                       onSuccess: () => setResultTab("posts"),
                     });
                     return;
@@ -739,58 +789,60 @@ export function HomePage() {
         {resultTab === "posts" && isLoggedIn && searchKeyword ? (
           <PostSearchResults keyword={searchKeyword} />
         ) : (
-        <ChannelList
-          channels={searchChannelsList}
-          isLoading={searchLoading}
-          recommendedIds={recommendedIds}
-          favoriteIds={favoriteIds}
-          categoryEmojis={searchCategories}
-          onRecommend={handleRecommend}
-          onToggleFavorite={handleToggleFavorite}
-          sectionTitle="검색 결과"
-          totalCount={
-            searchLoading || blockedMessage
-              ? undefined
-              : (searchTotal ?? undefined)
-          }
-          footer={
-            !searchLoading && searchPage < searchTotalPages ? (
-              <div className="px-4 pt-2">
-                <button
-                  type="button"
-                  disabled={searchMoreLoading}
-                  onClick={() => void loadMoreSearch()}
-                  className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-semibold text-nl-text ring-1 ring-nl-line disabled:opacity-60"
-                >
-                  {searchMoreLoading
-                    ? "불러오는 중…"
-                    : `더 보기 (${searchChannelsList.length.toLocaleString("ko-KR")} / ${(searchTotal ?? 0).toLocaleString("ko-KR")})`}
-                </button>
-              </div>
-            ) : undefined
-          }
-          emptyMessage={blockedMessage ?? "검색 결과가 없습니다."}
-          emptyBlocked={Boolean(blockedMessage)}
-          emptyAction={
-            blockedMessage ? undefined : (
-              <div className="mt-4 rounded-[20px] bg-nl-card p-5 text-center ring-1 ring-nl-line">
-                <p className="text-[15px] font-bold text-nl-text">
-                  찾는 방이 아직 없나요?
-                </p>
-                <p className="mt-1 text-[13px] text-nl-muted">
-                  링크를 알려 주시면 확인해서 등록해 드려요.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => openSideDrawer("submit", { prefillLink: query.trim() })}
-                  className="mt-4 h-11 w-full rounded-xl bg-[#229af0] text-[14px] font-bold text-white"
-                >
-                  이 방 제보하기
-                </button>
-              </div>
-            )
-          }
-        />
+          <ChannelList
+            channels={searchChannelsList}
+            isLoading={searchLoading}
+            recommendedIds={recommendedIds}
+            favoriteIds={favoriteIds}
+            categoryEmojis={searchCategories}
+            onRecommend={handleRecommend}
+            onToggleFavorite={handleToggleFavorite}
+            sectionTitle="검색 결과"
+            totalCount={
+              searchLoading || blockedMessage
+                ? undefined
+                : (searchTotal ?? undefined)
+            }
+            footer={
+              !searchLoading && searchPage < searchTotalPages ? (
+                <div className="px-4 pt-2">
+                  <button
+                    type="button"
+                    disabled={searchMoreLoading}
+                    onClick={() => void loadMoreSearch()}
+                    className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-semibold text-nl-text ring-1 ring-nl-line disabled:opacity-60"
+                  >
+                    {searchMoreLoading
+                      ? "불러오는 중…"
+                      : `더 보기 (${searchChannelsList.length.toLocaleString("ko-KR")} / ${(searchTotal ?? 0).toLocaleString("ko-KR")})`}
+                  </button>
+                </div>
+              ) : undefined
+            }
+            emptyMessage={blockedMessage ?? "검색 결과가 없습니다."}
+            emptyBlocked={Boolean(blockedMessage)}
+            emptyAction={
+              blockedMessage ? undefined : (
+                <div className="mt-4 rounded-[20px] bg-nl-card p-5 text-center ring-1 ring-nl-line">
+                  <p className="text-[15px] font-bold text-nl-text">
+                    찾는 방이 아직 없나요?
+                  </p>
+                  <p className="mt-1 text-[13px] text-nl-muted">
+                    링크를 알려 주시면 확인해서 등록해 드려요.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openSideDrawer("submit", { prefillLink: query.trim() })
+                    }
+                    className="mt-4 h-11 w-full rounded-xl bg-[#229af0] text-[14px] font-bold text-white"
+                  >
+                    이 방 제보하기
+                  </button>
+                </div>
+              )
+            }
+          />
         )}
       </div>
     );
@@ -810,7 +862,10 @@ export function HomePage() {
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-4">
       {/* 로고·배너·검색창만 위에 고정. 탭 줄과 이번 주 순위 줄은 피드와 같이 올라간다 */}
-      <div data-feed-top className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+      <div
+        data-feed-top
+        className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
+      >
         {header}
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}
@@ -827,7 +882,6 @@ export function HomePage() {
         <>
           {/* 홈 위 탭 줄 대신 한 줄 광고 (하나, 흐르는 글) */}
           <TextAdMarquee />
-
         </>
       )}
 
@@ -859,8 +913,14 @@ export function HomePage() {
             ))
           : feed.map((item, index) => {
               // 5·10·15번째 글 뒤에 피드 광고 (광고가 여러 개면 순서대로 돌아가며)
-              const slot = (index + 1) % feedAds.interval === 0 ? (index + 1) / feedAds.interval - 1 : -1;
-              const ad = slot >= 0 && feedAds.items.length > 0 ? feedAds.items[slot % feedAds.items.length] : null;
+              const slot =
+                (index + 1) % feedAds.interval === 0
+                  ? (index + 1) / feedAds.interval - 1
+                  : -1;
+              const ad =
+                slot >= 0 && feedAds.items.length > 0
+                  ? feedAds.items[slot % feedAds.items.length]
+                  : null;
               return (
                 <Fragment key={item.key ?? item.id}>
                   <ThreadItem
@@ -875,7 +935,9 @@ export function HomePage() {
             })}
         {!feedLoading && feed.length === 0 && (
           <p className="px-4 py-10 text-center text-[13px] text-nl-muted">
-            {filterOn ? "고른 조건에 맞는 글이 없어요. 피드 골라보기를 바꿔 보세요." : "최근 활동 기록이 있는 채널이 없습니다."}
+            {filterOn
+              ? "고른 조건에 맞는 글이 없어요. 피드 골라보기를 바꿔 보세요."
+              : "최근 활동 기록이 있는 채널이 없습니다."}
           </p>
         )}
         <div ref={sentinelRef} className="h-4" />
@@ -894,7 +956,6 @@ const FEED_PREFS_KEY = "nl-feed-prefs";
 
 /** 홈 피드가 "고른 방 최신 글" 방식이 되면서 탭 줄·이번 주 순위 줄은 숨김 (다시 보이려면 true) */
 const SHOW_HOME_TOP_ROWS = true;
-
 
 /**
  * 스레드형 피드 한 줄: 왼쪽 동그란 사진 + 세로선, 오른쪽 이름·글·사진·아래 줄.
@@ -942,51 +1003,67 @@ function ThreadItem({
 
   return (
     <article data-feed-anchor={item.key ?? item.id} className="px-4 pt-3.5">
-      <div className="border-b border-nl-line pb-3.5">
-      {/* 로고 + 방 이름 줄. 글 내용은 그 아래 왼쪽 끝부터 넓게 */}
-      <div className="relative flex items-center gap-3">
-        {item.impersonation && <ImpersonationWatermark />}
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={`${item.title} 채널 정보`}
-          className="shrink-0 rounded-full"
-        >
-          <Avatar channel={item} size="thread" />
-        </button>
-        <div className="min-w-0 flex-1">
-        <button
-          type="button"
-          onClick={onOpen}
-          className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left"
-        >
-          <span className="text-[15px] font-bold break-keep text-nl-text [overflow-wrap:anywhere]">
-            {item.title}
-          </span>
-          <PublicPrivateBadge link={item.link} />
-          <span className="shrink-0 text-[13px] text-nl-muted">
-            {item.bumped ? "방금" : formatRelativeKo(post?.postedAt ?? item.lastPostAt)}
-          </span>
-        </button>
-        {/* @아이디 · 카테고리 줄은 빼고 그만큼 글을 한 줄 더 (12/15) */}
-        </div>
-        {/* 간단히 보기: 텔레그램 이동은 방 이름 줄 오른쪽에 */}
-        {compact && (
+      <div
+        className={
+          item.impersonation
+            ? `relative mb-1 px-3 pt-3 pb-3.5 ${IMPERSONATION_CHILDREN_ABOVE}`
+            : "border-b border-nl-line pb-3.5"
+        }
+      >
+        {item.impersonation && <ImpersonationTape tag="none" />}
+        {/* 로고 + 방 이름 줄. 글 내용은 그 아래 왼쪽 끝부터 넓게 */}
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={openRoom}
-            aria-label={`${item.title} 텔레그램으로 이동`}
-            className={`inline-flex shrink-0 items-center gap-1 self-center rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
-              linkDead ? "bg-nl-card text-nl-muted ring-1 ring-nl-line" : "bg-[#2AABEE] text-white"
-            }`}
+            onClick={onOpen}
+            aria-label={`${item.title} 채널 정보`}
+            className="shrink-0 rounded-full"
           >
-            <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
-              <path d={TG_PATH} />
-            </svg>
-            {linkDead ? "링크 만료" : "이동"}
+            <Avatar channel={item} size="thread" />
           </button>
-        )}
-      </div>
+          <div className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={onOpen}
+              className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left"
+            >
+              <span className="text-[15px] font-bold break-keep text-nl-text [overflow-wrap:anywhere]">
+                {item.title}
+              </span>
+              {item.impersonation && <ImpersonationTag />}
+              <PublicPrivateBadge link={item.link} />
+              <span className="shrink-0 text-[13px] text-nl-muted">
+                {item.bumped
+                  ? "방금"
+                  : formatRelativeKo(post?.postedAt ?? item.lastPostAt)}
+              </span>
+            </button>
+            {/* @아이디 · 카테고리 줄은 빼고 그만큼 글을 한 줄 더 (12/15) */}
+          </div>
+          {/* 간단히 보기: 텔레그램 이동은 방 이름 줄 오른쪽에 */}
+          {compact && (
+            <button
+              type="button"
+              onClick={openRoom}
+              aria-label={`${item.title} 텔레그램으로 이동`}
+              className={`inline-flex shrink-0 items-center gap-1 self-center rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
+                linkDead
+                  ? "bg-nl-card text-nl-muted ring-1 ring-nl-line"
+                  : "bg-[#2AABEE] text-white"
+              }`}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-3 w-3"
+                fill="currentColor"
+                aria-hidden
+              >
+                <path d={TG_PATH} />
+              </svg>
+              {linkDead ? "링크 만료" : "이동"}
+            </button>
+          )}
+        </div>
 
         {postUrl ? (
           <div className="mt-2">
@@ -1013,7 +1090,9 @@ function ThreadItem({
         ) : post ? (
           <div className="mt-1">
             {post.text ? (
-              <p className={`${compact ? "line-clamp-4 text-nl-text/85" : "line-clamp-7 text-nl-text"} whitespace-pre-line break-words text-[15px] leading-[1.5]`}>
+              <p
+                className={`${compact ? "line-clamp-4 text-nl-text/85" : "line-clamp-7 text-nl-text"} whitespace-pre-line break-words text-[15px] leading-[1.5]`}
+              >
                 {post.text.replace(/\n{2,}/g, "\n").trim()}
               </p>
             ) : (
@@ -1034,53 +1113,60 @@ function ThreadItem({
         )}
 
         {!compact && (
-        <div className="mt-3 flex items-center gap-4 text-[13px] text-nl-muted">
-          <button
-            type="button"
-            onClick={onToggleFavorite}
-            aria-pressed={favorite}
-            aria-label={
-              favorite
-                ? `${item.title} 즐겨찾기 해제`
-                : `${item.title} 즐겨찾기 추가`
-            }
-            className="-m-2 flex h-9 w-9 items-center justify-center"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className={`h-[21px] w-[21px] ${favorite ? "text-amber-400" : "text-nl-text"}`}
-              fill={favorite ? "currentColor" : "none"}
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
-            </svg>
-          </button>
-          {/* 조회수 대신 방 개설일, 7일 인원 변화는 빼기로 (12/14) */}
-          <span className="min-w-0 truncate">
-            {`개설일 ${formatYearMonth(item.createdOn)} · `}
-            {formatMembers(item.memberCount)}
-          </span>
-          <span className="flex-1" />
-          {/* 텔레그램 게시글 상자에는 오른쪽 위 로고가 이미 있어서, 아래 버튼은 상자가 없을 때만 */}
-          {!postUrl && (
+          <div className="mt-3 flex items-center gap-4 text-[13px] text-nl-muted">
             <button
               type="button"
-              onClick={openRoom}
-              aria-label={`${item.title} 텔레그램으로 이동`}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
-                linkDead ? 'bg-nl-card text-nl-muted ring-1 ring-nl-line' : 'bg-[#2AABEE] text-white'
-              }`}
+              onClick={onToggleFavorite}
+              aria-pressed={favorite}
+              aria-label={
+                favorite
+                  ? `${item.title} 즐겨찾기 해제`
+                  : `${item.title} 즐겨찾기 추가`
+              }
+              className="-m-2 flex h-9 w-9 items-center justify-center"
             >
-              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
-                <path d={TG_PATH} />
+              <svg
+                viewBox="0 0 24 24"
+                className={`h-[21px] w-[21px] ${favorite ? "text-amber-400" : "text-nl-text"}`}
+                fill={favorite ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
               </svg>
-              {linkDead ? "링크 만료" : "이동"}
             </button>
-          )}
-        </div>
+            {/* 조회수 대신 방 개설일, 7일 인원 변화는 빼기로 (12/14) */}
+            <span className="min-w-0 truncate">
+              {`개설일 ${formatYearMonth(item.createdOn)} · `}
+              {formatMembers(item.memberCount)}
+            </span>
+            <span className="flex-1" />
+            {/* 텔레그램 게시글 상자에는 오른쪽 위 로고가 이미 있어서, 아래 버튼은 상자가 없을 때만 */}
+            {!postUrl && (
+              <button
+                type="button"
+                onClick={openRoom}
+                aria-label={`${item.title} 텔레그램으로 이동`}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
+                  linkDead
+                    ? "bg-nl-card text-nl-muted ring-1 ring-nl-line"
+                    : "bg-[#2AABEE] text-white"
+                }`}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-3 w-3"
+                  fill="currentColor"
+                  aria-hidden
+                >
+                  <path d={TG_PATH} />
+                </svg>
+                {linkDead ? "링크 만료" : "이동"}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </article>
