@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CloseLabel } from './CloseLabel';
 import type { FeedPrefs } from '../api/stats';
 import { FEED_GROUPS, FEED_GROUP_COLORS } from '../utils/feedGroups';
 
@@ -149,7 +150,7 @@ export function FeedFilterSheet({
           onClick={onClose}
           className="mt-2.5 h-12 w-full shrink-0 rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
         >
-          닫기
+          <CloseLabel />
         </button>
       </div>
     </div>

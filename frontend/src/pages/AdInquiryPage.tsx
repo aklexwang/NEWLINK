@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CloseLabel } from '../components/CloseLabel';
 import { Link } from 'react-router-dom';
 import { AD_INQUIRY_PRODUCTS, submitAdInquiry } from '../api/ads';
 import { useAuth } from '../providers/AuthProvider';
@@ -92,7 +93,7 @@ export function AdInquiryPage() {
           <p className="mt-1 text-[13px] text-nl-muted">{contact}</p>
           {inDrawer ? (
             <button type="button" onClick={closeSideDrawer} className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
-              닫기
+              <CloseLabel />
             </button>
           ) : (
             <Link to="/" className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
@@ -175,7 +176,7 @@ export function AdInquiryPage() {
                 onClick={closeSideDrawer}
                 className="h-14 flex-1 rounded-2xl bg-nl-card text-[16px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
               >
-                닫기
+                <CloseLabel />
               </button>
             )}
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { CloseLabel } from '../components/CloseLabel';
 import { useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
 import { MyAvatar } from '../components/MyAvatarButton';
@@ -455,7 +456,7 @@ export function MyPage() {
           onClick={() => (inDrawer ? closeSideDrawer() : navigate('/'))}
           className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
         >
-          닫기
+          <CloseLabel />
         </button>
       </div>
     </div>

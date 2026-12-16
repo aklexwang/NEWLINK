@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CloseLabel } from './CloseLabel';
 import type { RankingCategoryItem } from '../types/ranking';
 import { CategoryIcon } from './CategoryIcon';
 import { ChristmasSnow, isChristmasSeason } from './ChristmasLights';
@@ -171,7 +172,7 @@ export function RankingCategoryPicker({
                   className="inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-[14px] font-bold active:scale-95"
                   style={{ background: day.main, color: day.text, boxShadow: `0 0 12px ${day.main}66` }}
                 >
-                  닫기
+                  <CloseLabel />
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
                     <path d="m6 15 6-6 6 6" />
                   </svg>

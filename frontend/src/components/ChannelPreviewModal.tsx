@@ -1,4 +1,5 @@
 import type { ChannelPreview } from '../types/channel';
+import { CloseLabel } from './CloseLabel';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 
 interface ChannelPreviewModalProps {
@@ -63,7 +64,7 @@ export function ChannelPreviewModal({ preview, loading, onClose, onApprove }: Ch
                   onClick={onClose}
                   className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm text-white hover:bg-white/15"
                 >
-                  닫기
+                  <CloseLabel />
                 </button>
               </div>
             </div>

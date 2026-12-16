@@ -1,3 +1,4 @@
+import { CloseLabel } from './CloseLabel';
 import {
   useCallback,
   useEffect,
@@ -324,7 +325,7 @@ function GradeInfoPanel({
         onClick={onClose}
         className="mt-4 w-full rounded-xl bg-nl-elev py-2 text-[13px] font-semibold text-tg-text"
       >
-        닫기
+        <CloseLabel />
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CloseLabel } from '../components/CloseLabel';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer, useSideDrawerState } from '../utils/sideDrawer';
 import { isAxiosError } from 'axios';
@@ -333,7 +334,7 @@ export function SubmitPage() {
               onClick={closeSideDrawer}
               className="flex-1 rounded-2xl bg-nl-card py-4 text-[16px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
             >
-              닫기
+              <CloseLabel />
             </button>
           )}
         </div>

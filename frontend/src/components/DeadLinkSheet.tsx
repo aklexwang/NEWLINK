@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CloseLabel } from './CloseLabel';
 import { apiClient } from '../api/client';
 import { openTelegramChannel, useTelegram } from '../hooks/useTelegram';
 import { extractContacts } from '../utils/channelSummary';
@@ -82,7 +83,7 @@ export function DeadLinkSheet() {
           onClick={close}
           className="mt-5 h-12 w-full rounded-xl bg-nl-line/60 text-[15px] font-bold text-nl-text"
         >
-          닫기
+          <CloseLabel />
         </button>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { resolveMediaUrl } from '../utils/mediaUrl';
+import { CloseLabel } from './CloseLabel';
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { getNotices, type NoticeItem } from "../api/notices";
 import { useAuth } from "../providers/AuthProvider";
@@ -231,7 +232,7 @@ export function NoticePanel() {
             onClick={close}
             className="h-12 w-full rounded-xl bg-[#2aabee] text-[15px] font-bold text-white shadow-[0_2px_10px_rgba(42,171,238,0.35)]"
           >
-            닫기
+            <CloseLabel />
           </button>
           <div className="flex flex-col items-center pt-2.5 pb-1.5">
             <span className="block h-1.5 w-12 rounded-full bg-nl-muted/60" />

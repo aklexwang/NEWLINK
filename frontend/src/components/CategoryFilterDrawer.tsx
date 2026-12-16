@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CloseLabel } from './CloseLabel';
 import type { RankingCategoryItem } from '../types/ranking';
 import { FEED_GROUP_COLORS, FEED_GROUPS } from '../utils/feedGroups';
 
@@ -160,7 +161,7 @@ export function CategoryFilterDrawer({
             onClick={onClose}
             className={`${instant ? '' : 'mt-2.5 '}h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]`}
           >
-            닫기
+            <CloseLabel />
           </button>
         </div>
       </div>
