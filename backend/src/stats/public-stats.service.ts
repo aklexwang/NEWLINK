@@ -946,7 +946,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
         chunk
           .filter((r) => r.channel.linkType === LinkType.CHANNEL)
           .map((r) => r.channel.id),
-        FEED_POSTS_PER_ROOM,
+        FEED_POSTS_PER_ROOM * 4,
       );
       for (const row of chunk) {
         if (excluded.has(row.channel.category)) continue;
@@ -959,7 +959,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
           if (after(row)) pool.push(row);
           continue;
         }
-        const list = recent.get(row.channel.id) ?? [];
+        const list = spacedFeedPosts(recent.get(row.channel.id) ?? []);
         if (list.length === 0) {
           // 최근 30일 글을 못 읽은 방(고른 방): 예전처럼 한 줄
           if (
@@ -1238,7 +1238,7 @@ export class PublicStatsService implements OnApplicationBootstrap {
       .createQueryBuilder()
       .select('t.*')
       .from(`(${ranked.getQuery()})`, 't')
-      .where('t.rn <= 16')
+      .where('t.rn <= 30')
       .setParameters(ranked.getParameters())
       .getRawMany<{
         channelId: string;
@@ -1947,6 +1947,24 @@ type FeedRow = {
 
 /** 홈 피드에서 방 하나가 보여 줄 최근 글 수 (12/16 사장님: 우선 3개) */
 const FEED_POSTS_PER_ROOM = 3;
+/** 같은 방 글은 이 간격 안에 여러 개면 가장 최근 것만 (12/16 사장님: 10분 — 자주 올리는 방 도배 방지) */
+const FEED_ROOM_GAP_MS = 10 * 60 * 1000;
+
+/** 새 글부터 보며, 앞서 남긴 글과 10분 넘게 떨어진 글만 남기고 최대 3개 */
+export function spacedFeedPosts<T extends { postedAt: string }>(
+  list: T[],
+): T[] {
+  const out: T[] = [];
+  let lastAt: number | null = null;
+  for (const post of list) {
+    const at = new Date(post.postedAt).getTime();
+    if (lastAt != null && lastAt - at < FEED_ROOM_GAP_MS) continue;
+    out.push(post);
+    lastAt = at;
+    if (out.length >= FEED_POSTS_PER_ROOM) break;
+  }
+  return out;
+}
 
 /** 피드 줄 키: 방 id + 글 번호 (커서·같은 시각 정렬용, 글 번호는 0을 채워 글자순 = 숫자순) */
 function feedItemKey(row: FeedRow): string {

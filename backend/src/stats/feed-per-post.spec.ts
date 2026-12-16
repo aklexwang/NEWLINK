@@ -46,3 +46,13 @@ describe('home feed: one line per post (max 3 per room)', () => {
     expect(p3.items.map((x) => x.post?.text)).toEqual(['a1']);
   });
 });
+
+describe('spacedFeedPosts (10분 안 여러 글은 최신 것만)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { spacedFeedPosts } = require('./public-stats.service') as typeof import('./public-stats.service');
+  const at = (m: number) => ({ postedAt: new Date(Date.UTC(2026, 11, 16, 6, m)).toISOString(), m });
+  it('keeps only the latest within 10 minutes, then max 3', () => {
+    const list = [at(50), at(46), at(41), at(39), at(30), at(29), at(10), at(1)];
+    expect(spacedFeedPosts(list).map((p) => p.m)).toEqual([50, 39, 29]);
+  });
+});
