@@ -12,7 +12,7 @@ export function ImpersonationTape() {
           사칭
         </span>
       </span>
-      <span className="absolute top-2 right-2 z-[3] rounded-md bg-[#e02424] px-2 py-[3px] text-[12px] font-bold text-white">
+      <span className="absolute top-[-11px] right-3 z-[3] rounded-md bg-[#e02424] px-2 py-[2px] text-[12px] font-bold text-white">
         ⚠ 사칭 계정 주의
       </span>
     </span>
