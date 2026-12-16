@@ -295,7 +295,11 @@ export function HomePage() {
     };
   }, [isLoggedIn, authStatus, setFeedPrefs]);
   // 로그인 확인 중에는 기억해 둔 필터를 그대로 쓴다 (로그아웃이 확인되면 필터 없음)
-  const activePrefs = authStatus === "guest" ? null : feedPrefs;
+  // 12/16: 날짜 고르기는 없앴다 → 예전에 골라 둔 날짜도 무시하고 항상 전체 기간
+  const activePrefs = useMemo(
+    () => (authStatus === "guest" || !feedPrefs ? null : { ...feedPrefs, days: 0 }),
+    [authStatus, feedPrefs],
+  );
   const activePrefsKey = activePrefs ? `${activePrefs.categories.join("|")}:${activePrefs.days}` : "";
   const filterOn = Boolean(activePrefs && (activePrefs.categories.length || activePrefs.days));
   const filterLabel = activePrefs

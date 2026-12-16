@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FeedPrefs } from '../api/stats';
 import { FEED_GROUPS, FEED_GROUP_COLORS } from '../utils/feedGroups';
 
-const DAY_OPTIONS: { value: number; label: string }[] = [
-  { value: 0, label: '전체' },
-  { value: 1, label: '오늘' },
-  { value: 7, label: '7일' },
-  { value: 30, label: '30일' },
-  { value: 90, label: '90일' },
-];
+
 
 /** 홈 피드 필터: 보고 싶은 카테고리만 고르고, 최근 며칠 글만 볼지 고른다 */
 export function FeedFilterSheet({
@@ -24,18 +18,16 @@ export function FeedFilterSheet({
 }) {
   // 고른 카테고리 (12/16: 큰 분류 대신 카테고리를 하나씩 고른다)
   const [cats, setCats] = useState<string[]>(value.categories);
-  const [days, setDays] = useState(value.days);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // [적용하기]를 누른 그대로면 "적용완료" (다시 바꾸면 다시 "적용하기")
-  const currentKey = `${[...cats].sort().join('|')}#${days}`;
+  const currentKey = [...cats].sort().join('|');
   const [appliedKey, setAppliedKey] = useState<string | null>(null);
   const applied = appliedKey === currentKey;
 
   useEffect(() => {
     if (!open) return;
     setCats(value.categories);
-    setDays(value.days);
   }, [open, value]);
 
   // 안내 문구는 창을 새로 열 때만 지운다 (저장하면 value 가 바뀌어 위 effect 가 다시 돌기 때문)
@@ -104,24 +96,7 @@ export function FeedFilterSheet({
           )}
         </div>
 
-        <p className="mt-6 text-[15px] font-bold text-nl-text">날짜</p>
-        <p className="mt-1 text-[12px] text-nl-muted">이 기간 안에 새 글이 올라온 방만 보여요</p>
-        <div className="mt-3 grid grid-cols-5 gap-2">
-          {DAY_OPTIONS.map((d) => (
-            <button
-              key={d.value}
-              type="button"
-              onClick={() => setDays(d.value)}
-              aria-pressed={days === d.value}
-              className={`h-11 rounded-xl text-[14px] font-semibold ${
-                days === d.value ? 'bg-[#2AABEE] text-white' : 'bg-nl-card text-nl-muted ring-1 ring-nl-line'
-              }`}
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-
+        {/* 12/16: 날짜 줄은 뺐다 (항상 전체 기간) */}
         {notice && (
           <p className="mt-5 rounded-xl bg-[#2AABEE]/15 px-4 py-2.5 text-center text-[14px] font-semibold text-nl-text">
             ✓ {notice}
@@ -133,7 +108,6 @@ export function FeedFilterSheet({
             disabled={saving}
             onClick={async () => {
               setCats([]);
-              setDays(0);
               setSaving(true);
               try {
                 await onSave({ categories: [], days: 0 }, { keepOpen: true });
@@ -155,7 +129,7 @@ export function FeedFilterSheet({
               setSaving(true);
               try {
                 // 적용만 하고 판은 그대로 (닫기는 [닫기] 버튼으로만, 12/16)
-                await onSave({ categories: cats, days }, { keepOpen: true });
+                await onSave({ categories: cats, days: 0 }, { keepOpen: true });
                 setAppliedKey(currentKey);
                 setNotice(null);
               } finally {
