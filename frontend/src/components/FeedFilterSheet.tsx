@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FeedPrefs } from '../api/stats';
-import { FEED_GROUPS, FEED_GROUP_COLORS, categoriesToGroups, groupsToCategories } from '../utils/feedGroups';
+import { FEED_GROUPS, FEED_GROUP_COLORS } from '../utils/feedGroups';
 
 const DAY_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: '전체' },
@@ -22,8 +22,8 @@ export function FeedFilterSheet({
   onClose: () => void;
   onSave: (prefs: FeedPrefs, opts?: { keepOpen?: boolean }) => void | Promise<void>;
 }) {
-  // 고른 큰 분류 (저장은 그 안의 카테고리 이름들로)
-  const [cats, setCats] = useState<string[]>(categoriesToGroups(value.categories));
+  // 고른 카테고리 (12/16: 큰 분류 대신 카테고리를 하나씩 고른다)
+  const [cats, setCats] = useState<string[]>(value.categories);
   const [days, setDays] = useState(value.days);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function FeedFilterSheet({
 
   useEffect(() => {
     if (!open) return;
-    setCats(categoriesToGroups(value.categories));
+    setCats(value.categories);
     setDays(value.days);
   }, [open, value]);
 
@@ -69,7 +69,7 @@ export function FeedFilterSheet({
         </div>
 
         <div className="mt-5 flex items-center justify-between">
-          <p className="text-[15px] font-bold text-nl-text">보고 싶은 분야만 선택하세요</p>
+          <p className="text-[15px] font-bold text-nl-text">보고 싶은 카테고리를 선택하세요</p>
           <button
             type="button"
             onClick={() => setCats([])}
@@ -78,32 +78,30 @@ export function FeedFilterSheet({
             전체 보기
           </button>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {FEED_GROUPS.map((g) => {
-            const on = cats.includes(g.id);
-            const color = FEED_GROUP_COLORS[g.id];
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => toggle(g.id)}
-                aria-pressed={on}
-                className="flex flex-col items-start rounded-2xl px-3.5 py-3 text-left transition"
-                style={{
-                  // 분류 색 테두리 (검색 결과 카드와 같은 색). 고르면 두껍게 + 옅은 바탕
-                  // 고른 칸만 색, 안 고른 칸은 회색 테두리만 (12/16)
-                  boxShadow: on ? `inset 0 0 0 2.5px ${color}, 0 0 16px ${color}66` : 'inset 0 0 0 1.5px var(--nl-line)',
-                  background: on ? `${color}26` : 'var(--nl-card)',
-                }}
-              >
-                <span className="flex w-full items-center gap-1.5 text-[15px] font-bold" style={{ color: on ? color : undefined }}>
-                  <span className={on ? '' : 'text-nl-text/85'}>{g.emoji} {g.label}</span>
-                  {on && <span className="ml-auto text-[13px]">✓</span>}
-                </span>
-                <span className="mt-0.5 line-clamp-1 text-[11px] text-nl-muted">{g.categories.join(' · ')}</span>
-              </button>
-            );
-          })}
+        {/* 12/16: 모든 카테고리를 한 줄에 3개씩 (분야끼리 모아서), 고른 칸만 그 분야 색 */}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {FEED_GROUPS.flatMap((g) =>
+            g.categories.map((name) => {
+              const on = cats.includes(name);
+              const color = FEED_GROUP_COLORS[g.id];
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => toggle(name)}
+                  aria-pressed={on}
+                  className="flex h-11 items-center justify-center rounded-2xl px-1.5 text-center text-[13px] font-semibold transition"
+                  style={{
+                    boxShadow: on ? `inset 0 0 0 2px ${color}` : 'inset 0 0 0 1.5px var(--nl-line)',
+                    background: on ? `${color}26` : 'var(--nl-card)',
+                    color: on ? color : undefined,
+                  }}
+                >
+                  <span className={`truncate ${on ? '' : 'text-nl-text/85'}`}>{name}</span>
+                </button>
+              );
+            }),
+          )}
         </div>
 
         <p className="mt-6 text-[15px] font-bold text-nl-text">날짜</p>
@@ -157,7 +155,7 @@ export function FeedFilterSheet({
               setSaving(true);
               try {
                 // 적용만 하고 판은 그대로 (닫기는 [닫기] 버튼으로만, 12/16)
-                await onSave({ categories: groupsToCategories(cats), days }, { keepOpen: true });
+                await onSave({ categories: cats, days }, { keepOpen: true });
                 setAppliedKey(currentKey);
                 setNotice(null);
               } finally {

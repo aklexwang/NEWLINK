@@ -19,12 +19,10 @@ export function categoriesToGroups(categories: string[]): string[] {
   return FEED_GROUPS.filter((g) => g.categories.some((c) => set.has(c))).map((g) => g.id);
 }
 
-/** 화면 표시용 이름 (예: "돈·투자 외 1") */
+/** 화면 표시용 이름 (예: "경제 외 2") — 12/16 부터 카테고리를 하나씩 고른다 */
 export function feedGroupLabel(categories: string[]): string {
-  const ids = categoriesToGroups(categories);
-  const names = FEED_GROUPS.filter((g) => ids.includes(g.id)).map((g) => g.label);
-  if (!names.length) return '';
-  return names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}`;
+  if (!categories.length) return '';
+  return categories.length === 1 ? categories[0] : `${categories[0]} 외 ${categories.length - 1}`;
 }
 
 /** 큰 분류별 카드 색 (검색 결과 카드 구분용) */
