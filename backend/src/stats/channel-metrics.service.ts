@@ -139,11 +139,48 @@ export class ChannelMetricsService {
     private readonly eventRepository: Repository<ChannelEvent>,
   ) {}
 
+  /** 마지막 전체 점수 계산 결과 (어드민에서 확인) */
+  lastCompute: {
+    startedAt: string | null;
+    finishedAt: string | null;
+    count: number | null;
+    error: string | null;
+    running: boolean;
+  } = {
+    startedAt: null,
+    finishedAt: null,
+    count: null,
+    error: null,
+    running: false,
+  };
+
   async computeToday(now: Date = new Date()): Promise<void> {
+    this.lastCompute = {
+      startedAt: new Date().toISOString(),
+      finishedAt: null,
+      count: null,
+      error: null,
+      running: true,
+    };
+    try {
+      await this.computeTodayInner(now);
+    } catch (error) {
+      this.lastCompute.error = (
+        error instanceof Error ? error.message : String(error)
+      ).slice(0, 300);
+      throw error;
+    } finally {
+      this.lastCompute.running = false;
+      this.lastCompute.finishedAt = new Date().toISOString();
+    }
+  }
+
+  private async computeTodayInner(now: Date): Promise<void> {
     const built = await this.buildScored(now);
     if (!built) return;
     await this.persistSnapshots(built.rows, built.today);
     await this.persistScores(built.scored, built.today);
+    this.lastCompute.count = built.scored.length;
     this.logger.log(
       `오늘(${built.today}) 스냅샷·점수 ${built.scored.length}건을 저장했습니다. (관측 ${THRESHOLDS.dataShortDays}일 미만은 데이터 부족)`,
     );
@@ -271,20 +308,23 @@ export class ChannelMetricsService {
 
   private async persistSnapshots(rows: ChannelMetricsRow[], today: string) {
     if (rows.length === 0) return;
-    await this.snapshotRepository.upsert(
-      rows.map((row) => ({
-        channelId: row.channel.id,
-        capturedOn: today,
-        memberCount: row.memberCount,
-        medianViews7d:
-          row.medianViews7d == null ? 0 : Math.round(row.medianViews7d),
-        posts7d: row.posts7d,
-        forwardedRatio: row.forwardedRatio,
-        activity24h: row.activity24h,
-        activity7d: row.activity7d,
-      })),
-      ['channelId', 'capturedOn'],
-    );
+    // 12/16: 방이 6천 개를 넘자 한 번에 저장하면 DB 한 줄 한도(값 65,535개)를 넘어 점수 저장이 통째로 실패했다
+    //  (12/11 이후 점수가 안 바뀐 원인) → 500개씩 나눠 저장
+    for (const part of chunk(rows, UPSERT_CHUNK))
+      await this.snapshotRepository.upsert(
+        part.map((row) => ({
+          channelId: row.channel.id,
+          capturedOn: today,
+          memberCount: row.memberCount,
+          medianViews7d:
+            row.medianViews7d == null ? 0 : Math.round(row.medianViews7d),
+          posts7d: row.posts7d,
+          forwardedRatio: row.forwardedRatio,
+          activity24h: row.activity24h,
+          activity7d: row.activity7d,
+        })),
+        ['channelId', 'capturedOn'],
+      );
   }
 
   private buildRow(
@@ -520,22 +560,23 @@ export class ChannelMetricsService {
       yesterdayScores.map((s) => [s.channelId, s.overallRank]),
     );
 
-    await this.scoreRepository.upsert(
-      rows.map((row) => ({
-        channelId: row.channel.id,
-        scoredOn: today,
-        total: row.total,
-        grade: row.grade,
-        scaleScore: row.scaleScore,
-        viewRateScore: row.viewRateScore,
-        activityScore: row.activityScore,
-        growthScore: row.growthScore,
-        manipulationSuspected: row.manipulationSuspected,
-        overallRank: row.overallRank,
-        categoryRank: row.categoryRank,
-      })),
-      ['channelId', 'scoredOn'],
-    );
+    for (const part of chunk(rows, UPSERT_CHUNK))
+      await this.scoreRepository.upsert(
+        part.map((row) => ({
+          channelId: row.channel.id,
+          scoredOn: today,
+          total: row.total,
+          grade: row.grade,
+          scaleScore: row.scaleScore,
+          viewRateScore: row.viewRateScore,
+          activityScore: row.activityScore,
+          growthScore: row.growthScore,
+          manipulationSuspected: row.manipulationSuspected,
+          overallRank: row.overallRank,
+          categoryRank: row.categoryRank,
+        })),
+        ['channelId', 'scoredOn'],
+      );
 
     for (const row of rows) {
       const prevRank = yesterdayRank.get(row.channel.id);
@@ -569,6 +610,14 @@ export class ChannelMetricsService {
       });
     }
   }
+}
+
+const UPSERT_CHUNK = 500;
+
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
 }
 
 function memberDeltas(

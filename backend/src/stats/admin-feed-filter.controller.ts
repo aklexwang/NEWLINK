@@ -18,6 +18,7 @@ import { LinkPreviewService } from './link-preview.service';
 import { PostPreviewService } from './post-preview.service';
 import { ProtectedPostService } from './protected-post.service';
 import { CreatedOnBackfillService } from './created-on-backfill.service';
+import { ChannelMetricsService } from './channel-metrics.service';
 
 /** 홈 "최근 활발한 채널" 광고 거르기 설정 */
 @Controller('admin/feed-filter')
@@ -30,7 +31,25 @@ export class AdminFeedFilterController {
     private readonly posts: PostPreviewService,
     private readonly protectedPosts: ProtectedPostService,
     private readonly createdOn: CreatedOnBackfillService,
+    private readonly metrics: ChannelMetricsService,
   ) {}
+
+  /**
+   * 전체 점수 계산 현황 (run=1 이면 지금 백그라운드로 한 번 계산). 12/16:
+   * 점수 저장이 12/11 부터 실패해 순위가 옛날 점수로 굳어 있던 문제 확인·복구용
+   */
+  @Get('scores')
+  scoresStatus(@Query('run') run?: string) {
+    let started = false;
+    if (run === '1' && !this.metrics.lastCompute.running) {
+      started = true;
+      void this.metrics
+        .computeToday()
+        .then(() => this.publicStats.clearPublicCaches())
+        .catch(() => undefined);
+    }
+    return { started, ...this.metrics.lastCompute };
+  }
 
   /** 개설일 채우기 현황 (run=1 이면 한 번 바로 실행) */
   @Get('created-on')
