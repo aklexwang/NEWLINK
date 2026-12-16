@@ -98,7 +98,7 @@ export function ChannelCard({
     <article
       className={`relative py-1 ${
         (channel as { impersonation?: boolean }).impersonation
-          ? "mt-4 mb-2 px-3 [&>*:not(:first-child)]:relative [&>*:not(:first-child)]:z-[1]"
+          ? "my-2 px-3 [&>*:not(:first-child)]:relative [&>*:not(:first-child)]:z-[1]"
           : "border-b border-nl-line"
       }`}
     >
