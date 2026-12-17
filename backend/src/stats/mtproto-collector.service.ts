@@ -801,69 +801,125 @@ export class MtprotoCollectorService implements OnModuleInit {
     if (!this.canUseMtproto()) return this.photoMiss(link, 'mtproto-off');
     if (!this.canSpendCollect(false))
       return this.photoMiss(link, 'daily-limit');
+    const username =
+      link.match(/t\.me\/([a-zA-Z][a-zA-Z0-9_]{3,})\/?$/i)?.[1] ?? null;
     const row = await this.channelRepository
       .createQueryBuilder('c')
       .addSelect('c.telegramAccessHash')
       .where('LOWER(c.link) = LOWER(:link)', { link })
+      .orWhere(username ? 'LOWER(c.username) = LOWER(:u)' : '1=0', {
+        u: username ?? '',
+      })
       .getOne();
     if (!row) return this.photoMiss(link, 'no-room');
+    const reasons: string[] = [];
+
+    // 1) 저장된 접근 정보로 (조회 한도 안 씀)
     const stored = {
       telegramChatId: row.telegramChatId ?? null,
       telegramAccessHash: row.telegramAccessHash ?? null,
       telegramAccessAccount: row.telegramAccessAccount ?? null,
     };
-    if (!canReuseStoredAccess(stored) || stored.telegramAccessAccount == null)
-      return this.photoMiss(link, 'no-stored-access');
     const hash = serializeAccessHash(stored.telegramAccessHash);
-    if (hash == null) return this.photoMiss(link, 'no-hash');
-    try {
-      return await this.withAccount(stored.telegramAccessAccount, async () => {
-        const Api = await this.api();
-        const full = (await this.call(
-          'channels.GetFullChannel',
-          new Api.channels.GetFullChannel({
-            channel: new Api.InputChannel({
-              channelId: stored.telegramChatId as never,
-              accessHash: BigInt(hash) as never,
-            }),
-          }),
-        )) as {
-          chats?: Array<{ id?: unknown; photo?: { className?: string } }>;
-        };
-        const chat = (full.chats ?? []).find(
-          (c) => c.id != null && String(c.id) === String(stored.telegramChatId),
+    if (
+      canReuseStoredAccess(stored) &&
+      stored.telegramAccessAccount != null &&
+      hash != null
+    ) {
+      try {
+        const got = await this.withAccount(
+          stored.telegramAccessAccount,
+          async () => {
+            const Api = await this.api();
+            const full = (await this.call(
+              'channels.GetFullChannel',
+              new Api.channels.GetFullChannel({
+                channel: new Api.InputChannel({
+                  channelId: stored.telegramChatId as never,
+                  accessHash: BigInt(hash) as never,
+                }),
+              }),
+            )) as {
+              chats?: Array<{ id?: unknown; photo?: { className?: string } }>;
+            };
+            const chat = (full.chats ?? []).find(
+              (c) =>
+                c.id != null && String(c.id) === String(stored.telegramChatId),
+            );
+            return chat ? this.downloadChatPhoto(chat) : null;
+          },
         );
-        if (!chat) return this.photoMiss(link, 'no-chat');
-        if (!chat.photo || chat.photo.className === 'ChatPhotoEmpty')
-          return this.photoMiss(link, 'no-photo');
-        const account = this.activeAccount;
-        if (!account) return null;
-        if (!canSpendMtprotoRequest(this.requestsToday, this.dailyLimit()))
-          return null;
-        this.requestsToday += 1;
-        this.saveDailyCounters();
-        const client = await this.ensureClientFor(account);
-        const buf = (await withTimeout(
-          client.downloadProfilePhoto(chat as never, {
-            isBig: false,
-          }) as Promise<unknown>,
-          MTPROTO_REQUEST_TIMEOUT_MS,
-          'timeout:mtproto',
-        )) as Buffer | undefined;
-        return Buffer.isBuffer(buf) &&
-          buf.length > 32 &&
-          buf.length <= 2_000_000
-          ? buf
-          : null;
-      });
-    } catch (error) {
-      if (isMtprotoAuthFatal(error)) await this.stopForAuth(error);
-      else this.lastError = mtprotoErrorCode(error);
-      this.logger.warn(
-        `방 사진 읽기 실패 ${link}: ${(error as Error).message}`,
-      );
-      return this.photoMiss(link, `error:${mtprotoErrorCode(error)}`);
+        if (got) return got;
+        reasons.push('stored:no-photo');
+      } catch (error) {
+        if (isMtprotoAuthFatal(error)) {
+          await this.stopForAuth(error);
+          return this.photoMiss(link, 'auth');
+        }
+        reasons.push(`stored:${mtprotoErrorCode(error)}`);
+      }
+    } else reasons.push('stored:none');
+
+    // 2) 공개 아이디면 수집 계정마다 아이디로 찾아서 (계정이 그 방에서 막혔을 수 있어 다른 계정도)
+    if (username) {
+      const Api = await this.api();
+      for (const slot of this.accounts) {
+        if (!canSpendResolve(this.resolvesToday, this.resolveDailyLimit())) {
+          reasons.push('resolve-limit');
+          break;
+        }
+        try {
+          const got = await this.withAccount(slot.index, async () => {
+            const result = (await this.call(
+              'contacts.ResolveUsername',
+              new Api.contacts.ResolveUsername({ username }),
+            )) as {
+              peer?: { className?: string; channelId?: unknown };
+              chats?: Array<{ id?: unknown; photo?: { className?: string } }>;
+            };
+            const peer = result.peer;
+            if (!peer || peer.channelId == null) return null;
+            const chat = (result.chats ?? []).find(
+              (c) => String(c.id) === String(peer.channelId),
+            );
+            return chat ? this.downloadChatPhoto(chat) : null;
+          });
+          if (got) return got;
+          reasons.push(`slot${slot.index + 1}:no-photo`);
+        } catch (error) {
+          if (isMtprotoAuthFatal(error)) {
+            await this.stopForAuth(error);
+            return this.photoMiss(link, 'auth');
+          }
+          reasons.push(`slot${slot.index + 1}:${mtprotoErrorCode(error)}`);
+        }
+      }
     }
+    return this.photoMiss(link, reasons.join(','));
+  }
+
+  /** 방 정보(chat)에 붙은 사진을 지금 고정된 계정으로 내려받기 (작은 사진, 2MB 까지) */
+  private async downloadChatPhoto(chat: {
+    photo?: { className?: string };
+  }): Promise<Buffer | null> {
+    if (!chat.photo || chat.photo.className === 'ChatPhotoEmpty') return null;
+    const account = this.activeAccount;
+    if (!account) return null;
+    if (!canSpendMtprotoRequest(this.requestsToday, this.dailyLimit()))
+      return null;
+    this.requestsToday += 1;
+    this.saveDailyCounters();
+    const client = await this.ensureClientFor(account);
+    const buf = (await withTimeout(
+      client.downloadProfilePhoto(chat as never, {
+        isBig: false,
+      }) as Promise<unknown>,
+      MTPROTO_REQUEST_TIMEOUT_MS,
+      'timeout:mtproto',
+    )) as Buffer | undefined;
+    return Buffer.isBuffer(buf) && buf.length > 32 && buf.length <= 2_000_000
+      ? buf
+      : null;
   }
 
   /**
