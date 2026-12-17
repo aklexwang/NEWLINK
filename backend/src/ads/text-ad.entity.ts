@@ -17,8 +17,8 @@ export class TextAd {
   @Column({ type: 'varchar', length: 200 })
   text: string;
 
-  @Column({ type: 'varchar', length: 512 })
-  link: string;
+  @Column({ type: 'varchar', length: 512, nullable: true })
+  link: string | null;
 
   @Column({ name: 'starts_at', type: dateTimeColumnType(), nullable: true })
   startsAt: Date | null;

@@ -4,7 +4,7 @@ import { getAdminAuthHeaders } from '../utils/adminAccess';
 export type PublicBanner = {
   id: string;
   title: string;
-  link: string;
+  link: string | null;
   imageUrl: string;
   /** 한 바퀴에서 이 광고를 보여 주는 초 */
   seconds?: number;
@@ -208,7 +208,7 @@ export async function getAdDaily(kind: 'banner' | 'rank', id: string): Promise<A
 }
 
 /** 홈 한 줄 광고 (한 번에 하나, 흐르는 글) */
-export type PublicTextAd = { id: string; text: string; link: string };
+export type PublicTextAd = { id: string; text: string; link: string | null };
 
 export async function getTextAd(): Promise<PublicTextAd | null> {
   const { data } = await apiClient.get<{ item: PublicTextAd | null }>('/ads/text');
@@ -229,7 +229,7 @@ export function trackTextAdClick(id: string): void {
 export type AdminTextAd = {
   id: string;
   text: string;
-  link: string;
+  link: string | null;
   startsAt: string | null;
   endsAt: string | null;
   sortOrder: number;
@@ -268,7 +268,7 @@ export async function deleteAdminTextAd(id: string): Promise<void> {
 
 /** 홈 피드 광고 (피드 글 사이, 12/16) */
 export type FeedAdKind = 'chips' | 'card' | 'banner';
-export type FeedAdChip = { emoji: string; label: string; link: string };
+export type FeedAdChip = { emoji: string; label: string; link: string | null };
 export type PublicFeedAd = {
   id: string;
   kind: FeedAdKind;

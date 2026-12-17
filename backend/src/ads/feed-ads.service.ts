@@ -37,7 +37,7 @@ export type FeedAdInput = {
   paidOn?: unknown;
 };
 
-type Chip = { emoji: string; label: string; link: string };
+type Chip = { emoji: string; label: string; link: string | null };
 
 function cleanLine(raw: unknown, max: number): string | null {
   if (typeof raw !== 'string') return null;
@@ -70,8 +70,9 @@ export function parseChips(raw: unknown): Chip[] {
     if (!item || typeof item !== 'object') continue;
     const rec = item as Record<string, unknown>;
     const label = cleanLine(rec.label, 20);
-    const link = normalizeBannerLink(rec.link);
-    if (!label || !link) continue;
+    const rawLink = typeof rec.link === 'string' ? rec.link.trim() : '';
+    const link = rawLink ? normalizeBannerLink(rawLink) : null;
+    if (!label || (rawLink && !link)) continue;
     out.push({ emoji: cleanLine(rec.emoji, 4) ?? '', label, link });
   }
   return out;
@@ -208,8 +209,6 @@ export class FeedAdsService {
           : normalizeBannerLink(input.link);
       if (input.link && !link)
         throw new BadRequestException('텔레그램 링크(t.me/…)를 넣어 주세요.');
-      if (kind !== 'chips' && !link)
-        throw new BadRequestException('누르면 갈 텔레그램 링크를 넣어 주세요.');
       row.link = link;
     }
     if (input.items !== undefined || (creating && kind === 'chips')) {

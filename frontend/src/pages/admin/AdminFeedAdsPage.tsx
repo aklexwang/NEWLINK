@@ -59,7 +59,7 @@ function FeedAdEditor({ ad, onDone, onCancel }: { ad?: AdminFeedAd; onDone: () =
         title,
         text: kind === 'card' ? text : '',
         link: kind === 'chips' ? '' : link,
-        items: kind === 'chips' ? chips.filter((c) => c.label.trim() && c.link.trim()) : [],
+        items: kind === 'chips' ? chips.filter((c) => c.label.trim()) : [],
         startsOn,
         endsOn,
         sortOrder: Number(sortOrder) || 0,
@@ -112,7 +112,7 @@ function FeedAdEditor({ ad, onDone, onCancel }: { ad?: AdminFeedAd; onDone: () =
             <div key={i} className="flex gap-2">
               <input value={chip.emoji} onChange={(e) => setChip(i, { emoji: e.target.value })} placeholder="🤖" className={`${inputClass} !mt-0 w-16 text-center`} />
               <input value={chip.label} onChange={(e) => setChip(i, { label: e.target.value })} placeholder="코인" maxLength={20} className={`${inputClass} !mt-0 w-36`} />
-              <input value={chip.link} onChange={(e) => setChip(i, { link: e.target.value })} placeholder="https://t.me/아이디" className={`${inputClass} !mt-0 flex-1`} />
+              <input value={chip.link ?? ''} onChange={(e) => setChip(i, { link: e.target.value })} placeholder="링크 (없으면 비워 두기)" className={`${inputClass} !mt-0 flex-1`} />
               <button type="button" onClick={() => setChips((prev) => prev.filter((_, j) => j !== i))} className="h-11 shrink-0 rounded-xl px-3 text-sm text-red-600 hover:bg-red-50">
                 빼기
               </button>
@@ -135,8 +135,8 @@ function FeedAdEditor({ ad, onDone, onCancel }: { ad?: AdminFeedAd; onDone: () =
 
       {kind !== 'chips' && (
         <label className="block text-sm font-medium text-subtle">
-          누르면 이동할 텔레그램 링크
-          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="https://t.me/아이디 또는 초대 링크" />
+          누르면 이동할 텔레그램 링크 <span className="text-muted-foreground">(없으면 비워 두기)</span>
+          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="비워 두면 눌러도 이동 안 함" />
         </label>
       )}
 

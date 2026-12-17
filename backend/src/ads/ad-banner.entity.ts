@@ -21,8 +21,8 @@ export class AdBanner {
   title: string;
 
   /** 누르면 이동할 텔레그램 링크 */
-  @Column({ type: 'varchar', length: 512 })
-  link: string;
+  @Column({ type: 'varchar', length: 512, nullable: true })
+  link: string | null;
 
   @Column({ name: 'image_mime', type: 'varchar', length: 40 })
   imageMime: string;

@@ -113,7 +113,8 @@ export function BannerCarousel({
       openSideDrawer('ad-inquiry');
       return;
     }
-    openTelegramChannel(webApp, isLocalBrowser, banner.link);
+    // 링크 없는 광고(12/17): 보여 주기만 하고 눌러도 이동 안 함
+    if (banner.link) openTelegramChannel(webApp, isLocalBrowser, banner.link);
   };
 
   return (

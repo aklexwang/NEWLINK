@@ -204,8 +204,8 @@ function BannerEditor({
           <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder="예: AXPAY 11월" />
         </label>
         <label className="block text-sm font-medium text-subtle">
-          누르면 이동할 텔레그램 링크
-          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="https://t.me/아이디 또는 초대 링크" />
+          누르면 이동할 텔레그램 링크 <span className="text-muted-foreground">(없으면 비워 두기)</span>
+          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="비워 두면 눌러도 이동 안 함" />
         </label>
         <div className="block text-sm font-medium text-subtle">
           시작일 (비우면 바로)
@@ -488,7 +488,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                       </span>
                     </p>
                     <p className="mt-1 truncate text-sm text-primary">
-                      {banner.link}
+                      {banner.link || "(링크 없음)"}
                       {banner.advertiserName && (
                         <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
                           📢 {banner.advertiserName}

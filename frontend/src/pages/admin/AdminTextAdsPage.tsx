@@ -81,8 +81,8 @@ function TextAdEditor({ ad, onDone, onCancel }: { ad?: AdminTextAd; onDone: () =
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-subtle sm:col-span-2">
-          누르면 이동할 텔레그램 링크
-          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="https://t.me/아이디 또는 초대 링크" />
+          누르면 이동할 텔레그램 링크 <span className="text-muted-foreground">(없으면 비워 두기)</span>
+          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="비워 두면 눌러도 이동 안 함" />
         </label>
         <div className="block text-sm font-medium text-subtle">
           시작일 (비우면 바로)
@@ -106,7 +106,7 @@ function TextAdEditor({ ad, onDone, onCancel }: { ad?: AdminTextAd; onDone: () =
       <div className="flex gap-2">
         <button
           type="button"
-          disabled={saving || !text.trim() || !link.trim()}
+          disabled={saving || !text.trim()}
           onClick={() => void save()}
           className="h-11 rounded-xl bg-primary px-6 text-[15px] font-semibold text-white disabled:opacity-50"
         >

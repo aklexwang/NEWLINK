@@ -35,6 +35,7 @@ export function TextAdMarquee() {
     <button
       type="button"
       onClick={() => {
+        if (!ad.link) return; // 링크 없는 광고는 흐르기만
         openTelegramChannel(webApp, isLocalBrowser, ad.link);
         trackTextAdClick(ad.id);
       }}
