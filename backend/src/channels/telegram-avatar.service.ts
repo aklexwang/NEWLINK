@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { MtprotoCollectorService } from '../stats/mtproto-collector.service';
 import { TelegramPreviewService } from './telegram-preview.service';
 import {
   isAllowedAvatarDownloadHost,
@@ -20,8 +22,12 @@ export class TelegramAvatarService {
   private readonly logger = new Logger(TelegramAvatarService.name);
   private readonly cache = new Map<string, CachedAvatar>();
 
+  /** 수집 계정으로 사진을 읽다가 실패한 링크: 한 시간 동안 다시 묻지 않는다 */
+  private readonly mtprotoMiss = new Map<string, number>();
+
   constructor(
     private readonly telegramPreviewService: TelegramPreviewService,
+    private readonly moduleRef?: ModuleRef,
   ) {}
 
   async fetchAvatarImage(params: {
@@ -38,13 +44,42 @@ export class TelegramAvatarService {
     }
 
     const sourceUrl = await this.resolveSourceUrl(parsed.link);
-    if (!sourceUrl) return null;
+    const downloaded = sourceUrl ? await this.downloadImage(sourceUrl) : null;
+    if (downloaded) {
+      this.putCache(cacheKey, downloaded);
+      return downloaded;
+    }
 
-    const downloaded = await this.downloadImage(sourceUrl);
-    if (!downloaded) return null;
+    // 텔레그램 웹 미리보기가 막힌 방 (12/17): 수집 계정으로 방 사진만 읽기 (하루 넉넉히 둠)
+    const viaAccount = await this.fetchViaCollector(parsed.link, cacheKey);
+    if (viaAccount) this.putCache(cacheKey, viaAccount, 24 * 60 * 60 * 1000);
+    return viaAccount;
+  }
 
-    this.putCache(cacheKey, downloaded);
-    return downloaded;
+  private async fetchViaCollector(
+    link: string,
+    key: string,
+  ): Promise<{ buffer: Buffer; contentType: string } | null> {
+    const missAt = this.mtprotoMiss.get(key);
+    if (missAt && Date.now() - missAt < 60 * 60 * 1000) return null;
+    try {
+      // stats 모듈의 수집기를 늦게 찾아 쓴다 (모듈끼리 서로 부르지 않게)
+      const collector = this.moduleRef?.get(MtprotoCollectorService, {
+        strict: false,
+      });
+      const buf = collector ? await collector.channelPhotoByLink(link) : null;
+      if (!buf) {
+        this.mtprotoMiss.set(key, Date.now());
+        return null;
+      }
+      return { buffer: buf, contentType: 'image/jpeg' };
+    } catch (error) {
+      this.mtprotoMiss.set(key, Date.now());
+      this.logger.warn(
+        `collector avatar failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
   }
 
   private async resolveSourceUrl(link: string): Promise<string | null> {
@@ -123,11 +158,12 @@ export class TelegramAvatarService {
   private putCache(
     key: string,
     value: { buffer: Buffer; contentType: string },
+    ttlMs = CACHE_TTL_MS,
   ) {
     if (this.cache.size >= MAX_CACHE_ENTRIES) {
       const first = this.cache.keys().next().value as string | undefined;
       if (first) this.cache.delete(first);
     }
-    this.cache.set(key, { ...value, expiresAt: Date.now() + CACHE_TTL_MS });
+    this.cache.set(key, { ...value, expiresAt: Date.now() + ttlMs });
   }
 }

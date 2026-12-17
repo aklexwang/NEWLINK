@@ -780,6 +780,82 @@ export class MtprotoCollectorService implements OnModuleInit {
   }
 
   /**
+   * 방 사진 읽기 (12/17 사장님 결정): 텔레그램 웹 미리보기(t.me)가 막힌 방만.
+   * 저장된 접근 정보가 있는 방에서 방 정보(GetFullChannel) 한 번 + 사진 내려받기만. 가입·메시지 없음.
+   */
+  channelPhotoByLink(link: string): Promise<Buffer | null> {
+    return this.exclusive(() =>
+      this.channelPhotoByLinkInner(link),
+    ) as Promise<Buffer | null>;
+  }
+
+  private async channelPhotoByLinkInner(link: string): Promise<Buffer | null> {
+    if (!this.canUseMtproto() || !this.canSpendCollect(false)) return null;
+    const row = await this.channelRepository
+      .createQueryBuilder('c')
+      .addSelect('c.telegramAccessHash')
+      .where('LOWER(c.link) = LOWER(:link)', { link })
+      .getOne();
+    if (!row) return null;
+    const stored = {
+      telegramChatId: row.telegramChatId ?? null,
+      telegramAccessHash: row.telegramAccessHash ?? null,
+      telegramAccessAccount: row.telegramAccessAccount ?? null,
+    };
+    if (!canReuseStoredAccess(stored) || stored.telegramAccessAccount == null)
+      return null;
+    const hash = serializeAccessHash(stored.telegramAccessHash);
+    if (hash == null) return null;
+    try {
+      return await this.withAccount(stored.telegramAccessAccount, async () => {
+        const Api = await this.api();
+        const full = (await this.call(
+          'channels.GetFullChannel',
+          new Api.channels.GetFullChannel({
+            channel: new Api.InputChannel({
+              channelId: stored.telegramChatId as never,
+              accessHash: BigInt(hash) as never,
+            }),
+          }),
+        )) as {
+          chats?: Array<{ id?: unknown; photo?: { className?: string } }>;
+        };
+        const chat = (full.chats ?? []).find(
+          (c) => c.id != null && String(c.id) === String(stored.telegramChatId),
+        );
+        if (!chat || !chat.photo || chat.photo.className === 'ChatPhotoEmpty')
+          return null;
+        const account = this.activeAccount;
+        if (!account) return null;
+        if (!canSpendMtprotoRequest(this.requestsToday, this.dailyLimit()))
+          return null;
+        this.requestsToday += 1;
+        this.saveDailyCounters();
+        const client = await this.ensureClientFor(account);
+        const buf = (await withTimeout(
+          client.downloadProfilePhoto(chat as never, {
+            isBig: false,
+          }) as Promise<unknown>,
+          MTPROTO_REQUEST_TIMEOUT_MS,
+          'timeout:mtproto',
+        )) as Buffer | undefined;
+        return Buffer.isBuffer(buf) &&
+          buf.length > 32 &&
+          buf.length <= 2_000_000
+          ? buf
+          : null;
+      });
+    } catch (error) {
+      if (isMtprotoAuthFatal(error)) await this.stopForAuth(error);
+      else this.lastError = mtprotoErrorCode(error);
+      this.logger.warn(
+        `방 사진 읽기 실패 ${link}: ${(error as Error).message}`,
+      );
+      return null;
+    }
+  }
+
+  /**
    * 개설일만 채우기 (12/14): 글은 읽지 않고 방 정보 한 번(GetFullChannel)만.
    * 저장된 접근 정보가 있으면 조회(Resolve) 없이, 없으면 남은 조회 한도 안에서만.
    */
