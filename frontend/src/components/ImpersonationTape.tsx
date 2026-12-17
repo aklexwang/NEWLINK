@@ -25,7 +25,6 @@ export function ImpersonationTape({
 }) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 z-0 select-none">
-      <span className="absolute inset-0 rounded-2xl bg-[rgba(200,20,20,0.28)]" />
       <span className="absolute inset-0 overflow-hidden rounded-2xl">
         <span
           className={`absolute top-1/2 right-[18%] -translate-y-1/2 leading-none font-black tracking-[6px] text-[rgba(255,60,60,0.42)] ${
