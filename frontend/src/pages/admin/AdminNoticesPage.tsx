@@ -514,7 +514,7 @@ function NoticeChannelPostCard() {
           </label>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <label className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white">
-              📷 사진 고르기
+              📁 파일 올리기
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
