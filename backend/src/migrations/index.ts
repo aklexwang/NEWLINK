@@ -81,6 +81,7 @@ import { AddVisitorBlocked1765000000000 } from './1765000000000-AddVisitorBlocke
 import { AddSavedPostPhotos1765100000000 } from './1765100000000-AddSavedPostPhotos';
 import { AddEmergencyNoticeAcks1765200000000 } from './1765200000000-AddEmergencyNoticeAcks';
 import { AddUserNoticeChannelJoined1765300000000 } from './1765300000000-AddUserNoticeChannelJoined';
+import { FastCollectPinnedCategory1765400000000 } from './1765400000000-FastCollectPinnedCategory';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -158,4 +159,5 @@ export const ALL_MIGRATIONS = [
   AddSavedPostPhotos1765100000000,
   AddEmergencyNoticeAcks1765200000000,
   AddUserNoticeChannelJoined1765300000000,
+  FastCollectPinnedCategory1765400000000,
 ];

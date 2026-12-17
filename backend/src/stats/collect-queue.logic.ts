@@ -52,7 +52,14 @@ export interface CollectBandInput {
   posts7d?: number | null;
   createdAt?: Date | string | null;
   linkType?: string | null;
+  /** 카테고리 (12/17: 박제방은 6시간마다) */
+  category?: string | null;
 }
+
+/** 12/17 사장님 결정: 박제방은 글이 뜸해도 6시간마다 모은다 (새 글이 검색에 빨리 나오게) */
+export const FAST_COLLECT_CATEGORIES: Record<string, number> = {
+  박제방: 6 * HOUR_MS,
+};
 
 function toMs(value: Date | string | null | undefined): number | null {
   if (value == null || value === '') return null;
@@ -99,7 +106,11 @@ export function collectIntervalMs(
   input: CollectBandInput,
   now = new Date(),
 ): number {
-  return COLLECT_BAND_INTERVAL_MS[resolveCollectBand(input, now)];
+  const base = COLLECT_BAND_INTERVAL_MS[resolveCollectBand(input, now)];
+  const fast = input.category
+    ? FAST_COLLECT_CATEGORIES[input.category]
+    : undefined;
+  return fast ? Math.min(base, fast) : base;
 }
 
 /**
