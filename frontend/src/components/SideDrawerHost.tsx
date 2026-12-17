@@ -48,7 +48,7 @@ export function SideDrawerHost() {
   return (
     <div className="nl-drawer-fade fixed inset-0 z-[80] flex justify-end bg-black/60" onClick={closeSideDrawer}>
       <div
-        className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[440px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg ring-1 ring-nl-line"
+        className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[440px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 텔레그램 위쪽 줄(닫기·⌄·⋮) 자리는 비워 둔다 — 내용이 스크롤돼도 겹치지 않게 */}

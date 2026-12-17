@@ -165,7 +165,7 @@ export function SubmitPage() {
   const linkReady = /t(elegram)?\.me\//i.test(normalizeSubmitLink(form.link));
   const canSubmit = isLoggedIn && linkReady && form.title.trim() !== '' && form.description.trim() !== '';
   const fieldClass =
-    'nl-glow w-full rounded-2xl px-4 py-3.5 [@media(max-height:780px)]:py-2.5 text-[15px] text-nl-text outline-none placeholder:text-nl-muted';
+    'w-full rounded-2xl bg-nl-card px-4 py-3.5 focus:bg-nl-elev [@media(max-height:780px)]:py-2.5 text-[15px] text-nl-text outline-none placeholder:text-nl-muted';
 
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6 [@media(max-height:780px)]:pb-3">
@@ -185,7 +185,7 @@ export function SubmitPage() {
           // 이 화면은 1단계(제보하기)라 1번만 파란색. 2·3번은 MY > 내 제보 내역에서 진행에 맞춰 켜진다
           <li
             key={label}
-            className={`flex flex-col items-center rounded-2xl px-2 py-2.5 [@media(max-height:780px)]:flex-row [@media(max-height:780px)]:justify-center [@media(max-height:780px)]:gap-1.5 [@media(max-height:780px)]:py-1.5 ${i === 0 ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
+            className={`flex flex-col items-center rounded-2xl px-2 py-2.5 [@media(max-height:780px)]:flex-row [@media(max-height:780px)]:justify-center [@media(max-height:780px)]:gap-1.5 [@media(max-height:780px)]:py-1.5 ${i === 0 ? 'bg-[#8774E0]/20' : 'bg-nl-card'}`}
           >
             <span
               className={`mx-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black [@media(max-height:780px)]:mx-0 [@media(max-height:780px)]:h-5 [@media(max-height:780px)]:w-5 [@media(max-height:780px)]:text-[11px] ${
@@ -203,7 +203,7 @@ export function SubmitPage() {
       </ol>
 
       {!isLoggedIn && authStatus !== 'loading' && (
-        <div className="mx-4 mt-4 rounded-2xl bg-nl-card p-4 ring-1 ring-nl-line">
+        <div className="mx-4 mt-4 rounded-2xl bg-nl-card p-4">
           <p className="text-[15px] font-bold text-nl-text">로그인이 필요해요</p>
           <p className="mt-1 text-[13px] text-nl-muted">제보는 텔레그램 로그인 후 할 수 있어요.</p>
           <Link
@@ -276,7 +276,7 @@ export function SubmitPage() {
                     type="button"
                     onClick={() => setForm({ ...form, linkType: option.value })}
                     className={`rounded-xl py-3 text-[14px] font-bold ring-1 ${
-                      active ? 'text-white ring-transparent' : 'bg-nl-card text-nl-muted ring-nl-line'
+                      active ? 'text-white ring-transparent' : 'bg-nl-card text-nl-muted ring-transparent'
                     }`}
                     style={active ? { background: BLUE } : undefined}
                   >
@@ -333,7 +333,7 @@ export function SubmitPage() {
             <button
               type="button"
               onClick={closeSideDrawer}
-              className="flex-1 rounded-2xl bg-nl-card py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+              className="flex-1 rounded-2xl bg-nl-card py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-nl-text active:scale-[0.99]"
             >
               <CloseLabel />
             </button>

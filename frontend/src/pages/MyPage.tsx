@@ -223,7 +223,7 @@ export function MyPage() {
           <button
             type="button"
             onClick={handleLogout}
-            className="h-8 rounded-lg px-3 text-[13px] font-medium text-nl-muted ring-1 ring-nl-line"
+            className="h-8 rounded-lg px-3 text-[13px] font-medium text-nl-muted"
           >
             로그아웃
           </button>
@@ -241,7 +241,7 @@ export function MyPage() {
       )}
 
       {!isLoggedIn && authStatus !== 'loading' && !isLocalBrowser && (
-        <section className="mx-4 mt-1.5 rounded-[20px] bg-nl-card p-5 ring-1 ring-nl-line">
+        <section className="mx-4 mt-1.5 rounded-[20px] bg-nl-card p-5">
           <p className="text-[16px] font-bold text-nl-text">텔레그램으로 로그인</p>
           <p className="mt-1 text-[13px] text-nl-muted">즐겨찾기·제보·보상 내역을 쓰려면 로그인해 주세요.</p>
           <button
@@ -255,7 +255,7 @@ export function MyPage() {
       )}
 
       {isLoggedIn && (
-        <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card p-4 ring-1 ring-nl-line">
+        <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card p-4">
           {/* 아래 메뉴와 같은 프로필 사진 (없으면 첫 글자) */}
           <MyAvatar px={58} active={false} />
           <div className="min-w-0 flex-1">
@@ -278,7 +278,7 @@ export function MyPage() {
       <button
         type="button"
         onClick={openAdInquiry}
-        className="relative mx-4 mt-3 overflow-hidden rounded-[20px] bg-[#17132b] px-[18px] pt-[18px] pb-4 text-left ring-1 ring-[#8774E0]"
+        className="relative mx-4 mt-3 overflow-hidden rounded-[20px] bg-[#17132b] px-[18px] pt-[18px] pb-4 text-left"
       >
         <span className="inline-block rounded-md bg-[#8774E0] px-2 py-0.5 text-[11px] font-black text-white">제휴</span>
         <span className="mt-2.5 block text-[19px] font-black tracking-[-0.3px] text-white">
@@ -307,7 +307,7 @@ export function MyPage() {
       </button>
 
       {isLoggedIn && (
-        <nav aria-label="내 메뉴" className="mx-4 mt-[18px] overflow-hidden rounded-[18px] bg-nl-card ring-1 ring-nl-line">
+        <nav aria-label="내 메뉴" className="mx-4 mt-[18px] overflow-hidden rounded-[18px] bg-nl-card">
           {rewardsOn && (
             <>
           <MenuRow
@@ -399,7 +399,7 @@ export function MyPage() {
                   <button
                     type="button"
                     onClick={() => openSideDrawer('submit')}
-                    className="mt-2.5 rounded-[10px] px-3.5 py-2 text-[13px] font-bold text-nl-text ring-1 ring-nl-line"
+                    className="mt-2.5 rounded-[10px] px-3.5 py-2 text-[13px] font-bold text-nl-text"
                   >
                     제보하러 가기
                   </button>
@@ -454,7 +454,7 @@ export function MyPage() {
         <button
           type="button"
           onClick={() => (inDrawer ? closeSideDrawer() : navigate('/'))}
-          className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text ring-1 ring-nl-line active:scale-[0.99]"
+          className="h-12 w-full rounded-2xl bg-nl-card text-[15px] font-bold text-nl-text active:scale-[0.99]"
         >
           <CloseLabel />
         </button>

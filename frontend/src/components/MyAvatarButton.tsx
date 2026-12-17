@@ -123,7 +123,7 @@ export function MyAvatar({ px = 32, active = true }: { px?: number; active?: boo
     <span
       style={{ width: px, height: px }}
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${
-        active ? 'ring-2 ring-[var(--nl-day)]' : 'ring-1 ring-nl-line'
+        active ? 'ring-2 ring-[var(--nl-day)]' : ''
       } ${isLoggedIn ? 'bg-[var(--nl-day)]' : 'bg-[#2a2a33]'}`}
     >
       {photo && !failed ? (
