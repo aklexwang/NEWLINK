@@ -511,13 +511,28 @@ function NoticeChannelPostCard() {
         <div>
           <label className="block text-sm font-medium text-subtle">
             사진 <span className="text-xs text-muted-foreground">(JPG·PNG·WebP, 10MB 까지 · 없으면 글만)</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-              className="mt-1 block w-full text-sm"
-            />
           </label>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <label className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white">
+              📷 사진 고르기
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+                className="hidden"
+              />
+            </label>
+            {photo ? (
+              <>
+                <span className="text-sm text-foreground">{photo.name}</span>
+                <button type="button" onClick={() => setPhoto(null)} className="rounded-lg bg-muted px-2.5 py-1 text-xs">
+                  빼기
+                </button>
+              </>
+            ) : (
+              <span className="text-sm text-muted-foreground">아직 고른 사진이 없어요</span>
+            )}
+          </div>
           <label className="mt-3 block text-sm font-medium text-subtle">
             글 <span className="text-xs text-muted-foreground">({text.length.toLocaleString('ko-KR')}/{limit.toLocaleString('ko-KR')})</span>
             <textarea value={text} maxLength={limit} rows={5} onChange={(e) => setText(e.target.value)} className={inputCls} placeholder="텔레링크 채널 방문을 환영합니다. 텔레링크 변동이 있을 시 이 채널에서 알려 드려요." />
@@ -529,13 +544,13 @@ function NoticeChannelPostCard() {
                 value={b.text}
                 maxLength={40}
                 onChange={(e) => setButtons((prev) => prev.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-                className={`${inputCls} !mt-0 w-[40%]`}
+                className={`${inputCls} !mt-0 !w-[38%] shrink-0`}
                 placeholder="버튼 글자"
               />
               <input
                 value={b.url}
                 onChange={(e) => setButtons((prev) => prev.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
-                className={`${inputCls} !mt-0 flex-1`}
+                className={`${inputCls} !mt-0 min-w-0 flex-1`}
                 placeholder="https://t.me/…"
               />
               <button type="button" onClick={() => setButtons((prev) => prev.filter((_, j) => j !== i))} className="shrink-0 rounded-xl bg-muted px-3 text-sm">
