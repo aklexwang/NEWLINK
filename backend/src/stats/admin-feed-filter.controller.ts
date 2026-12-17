@@ -78,6 +78,30 @@ export class AdminFeedFilterController {
     return { counts, rooms };
   }
 
+  /**
+   * 수집 계정을 바꾼 뒤 (12/17 사장님 승인): 그 자리(slot)의 예전 계정 접근 정보만 지운다.
+   * 방·글·점수는 그대로, 다음 수집 때 아이디로 다시 찾는다. ?slot=2&confirm=1 (confirm 없으면 개수만)
+   */
+  @Post('forget-account-access')
+  async forgetAccountAccess(
+    @Query('slot') slot?: string,
+    @Query('confirm') confirm?: string,
+  ) {
+    const n = Number(slot);
+    if (!Number.isInteger(n) || n < 1 || n > 10) return { ok: false, rooms: 0 };
+    const [{ rooms }] = (await this.dataSource.query(
+      `SELECT COUNT(*)::int AS rooms FROM channels WHERE telegram_access_account = $1`,
+      [n - 1],
+    )) as Array<{ rooms: number }>;
+    if (confirm !== '1') return { ok: true, dryRun: true, rooms };
+    await this.dataSource.query(
+      `UPDATE channels SET telegram_access_hash = NULL, telegram_access_account = NULL
+        WHERE telegram_access_account = $1`,
+      [n - 1],
+    );
+    return { ok: true, dryRun: false, rooms };
+  }
+
   /** 진단 (12/16): 초대 링크 방에 수집 계정마다 회원인지 (?link=t.me/+…) */
   @Get('invite-membership')
   inviteMembership(@Query('link') link?: string) {
