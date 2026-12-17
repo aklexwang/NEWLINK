@@ -33,6 +33,10 @@ export class Visitor {
   @Column({ name: 'is_premium', type: 'boolean', default: false })
   isPremium: boolean;
 
+  /** 어드민이 차단한 방문자 (회원 아니어도). 차단되면 미니앱 요청이 전부 막힌다 (12/17) */
+  @Column({ name: 'is_blocked', type: 'boolean', default: false })
+  isBlocked: boolean;
+
   @Column({ name: 'first_seen_at', type: dateTimeColumnType() })
   firstSeenAt: Date;
 

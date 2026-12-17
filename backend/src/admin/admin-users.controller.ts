@@ -62,6 +62,20 @@ export class AdminUsersController {
     return { watching: watchedIds.has(id), items: watchedLog(id) };
   }
 
+  /** 방문자 차단/해제 (비회원도). body: { blocked: boolean } */
+  @Put('visitors/:telegramId/block')
+  async blockVisitor(
+    @Param('telegramId') telegramId: string,
+    @Body() body: { blocked?: boolean },
+  ) {
+    if (!this.visitors) return { ok: false };
+    const ok = await this.visitors.setBlocked(
+      Number(telegramId),
+      body?.blocked !== false,
+    );
+    return { ok, blocked: body?.blocked !== false };
+  }
+
   /** 요청 기록 켜기/끄기 */
   @Put('visitors/:telegramId/watch')
   watch(

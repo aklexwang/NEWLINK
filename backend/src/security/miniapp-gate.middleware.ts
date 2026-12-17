@@ -1,3 +1,4 @@
+import { takeBlockedDirty } from './blocked-ids';
 import { noteWatched, watchedIds } from './request-watch';
 import { Injectable, Logger, NestMiddleware, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -212,11 +213,18 @@ export class MiniAppGateMiddleware implements NestMiddleware {
   }
 
   private refreshBlocked(): Promise<void> {
-    if (Date.now() - this.blockedLoadedAt < BLOCKED_REFRESH_MS)
+    if (
+      !takeBlockedDirty() &&
+      Date.now() - this.blockedLoadedAt < BLOCKED_REFRESH_MS
+    )
       return Promise.resolve();
     if (this.blockedLoading) return this.blockedLoading;
     this.blockedLoading = this.dataSource
-      .query('SELECT telegram_id FROM users WHERE is_blocked = true')
+      .query(
+        // 차단 회원 + 차단 방문자(비회원 포함, 12/17)
+        `SELECT telegram_id FROM users WHERE is_blocked = true
+         UNION SELECT telegram_id FROM visitors WHERE is_blocked = true`,
+      )
       .then((rows: Array<{ telegram_id: string | number }>) => {
         this.blockedIds = new Set(rows.map((r) => Number(r.telegram_id)));
         this.blockedLoadedAt = Date.now();

@@ -1635,6 +1635,16 @@ export async function getAdminVisitorsExcluded() {
 }
 
 /** 이 사람을 방문 체크에서 빼기(on=true) / 다시 넣기(on=false) */
+/** 방문자 차단/해제 (비회원도, 12/17) */
+export async function setAdminVisitorBlocked(telegramId: number, blocked: boolean) {
+  const { data } = await apiClient.put(
+    `/admin/users/visitors/${telegramId}/block`,
+    { blocked },
+    { headers: getAdminAuthHeaders() },
+  );
+  return data as { ok: boolean; blocked: boolean };
+}
+
 export async function setAdminVisitorExcluded(telegramId: number, on: boolean) {
   const { data } = await apiClient.post(
     `/admin/users/visitors/${telegramId}/exclude`,

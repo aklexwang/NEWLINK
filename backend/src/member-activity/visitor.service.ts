@@ -1,3 +1,4 @@
+import { markBlockedDirty } from '../security/blocked-ids';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { AlertBotService } from '../alert-bot/alert-bot.service';
 import { Cron } from '@nestjs/schedule';
@@ -472,7 +473,8 @@ export class VisitorService {
           // 회원 = 텔레그램으로 로그인해 회원 목록(users)에 있는 사람 (지갑 등록 여부와 무관)
           isMember: Boolean(m),
           isAdvertiser: Boolean(m?.isAdvertiser),
-          isBlocked: Boolean(m?.isBlocked),
+          isBlocked: Boolean(m?.isBlocked) || Boolean(r.isBlocked),
+          visitorBlocked: Boolean(r.isBlocked),
         };
       }),
     };
@@ -615,13 +617,27 @@ export class VisitorService {
     });
   }
 
+  /** 방문자 차단/해제 (회원이 아니어도). 미니앱 문지기가 1분 안에(바로) 반영 */
+  async setBlocked(telegramId: number, blocked: boolean): Promise<boolean> {
+    const result = await this.repo.update(
+      { telegramId },
+      { isBlocked: blocked },
+    );
+    markBlockedDirty();
+    return (result.affected ?? 0) > 0;
+  }
+
   /** 마지막 방문 후 90일 지난 방문자 기록 삭제 */
   @Cron('45 4 * * *', { timeZone: 'Asia/Seoul' })
   async prune(): Promise<number> {
     const cutoff = new Date(
       Date.now() - VISITOR_RETENTION_DAYS * 24 * 60 * 60 * 1000,
     );
-    const result = await this.repo.delete({ lastSeenAt: LessThan(cutoff) });
+    // 차단한 방문자는 오래 안 와도 지우지 않는다 (지우면 차단이 풀림)
+    const result = await this.repo.delete({
+      lastSeenAt: LessThan(cutoff),
+      isBlocked: false,
+    });
     await this.ips
       .delete({ lastSeenAt: LessThan(cutoff) })
       .catch(() => undefined);

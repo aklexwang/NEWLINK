@@ -9,7 +9,7 @@ import {
   getAdminVisitorsDaily,
   getAdminUsers,
   setAdminUserAdvertiser,
-  setAdminUserBlocked, getAdminVisitorsToday, getAdminVisitorsExcluded, setAdminVisitorExcluded, getAdminVisitorsByDay } from '../../api/admin';
+  setAdminUserBlocked, setAdminVisitorBlocked, getAdminVisitorsToday, getAdminVisitorsExcluded, setAdminVisitorExcluded, getAdminVisitorsByDay } from '../../api/admin';
 import type { AdminUser } from '../../types/user';
 import { WalletNetworkBadge } from '../../components/WalletNetworkBadge';
 import { MemberActivityPanel } from '../../components/admin/MemberActivityPanel';
@@ -504,6 +504,8 @@ type VisitorRow = {
   isMember: boolean;
   isAdvertiser: boolean;
   isBlocked: boolean;
+  /** 방문자 차단 (비회원도) */
+  visitorBlocked?: boolean;
   /** 날짜별 검색: 그날 방문 횟수 */
   dayVisits?: number;
   dayLastAt?: string | null;
@@ -574,6 +576,38 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
       setReload((n) => n + 1);
     } catch {
       setError('처리하지 못했어요. 잠시 뒤 다시 해 주세요.');
+    }
+  };
+  // 방문자 차단: 두 번 눌러야 실행 (첫 번째는 "한 번 더 누르면 차단")
+  const [blockArm, setBlockArm] = useState<number | null>(null);
+  const [blockBusy, setBlockBusy] = useState<number | null>(null);
+  const toggleBlock = async (v: VisitorRow) => {
+    const next = !v.visitorBlocked;
+    if (next && blockArm !== v.telegramId) {
+      setBlockArm(v.telegramId);
+      window.setTimeout(() => setBlockArm((cur) => (cur === v.telegramId ? null : cur)), 4000);
+      return;
+    }
+    setBlockArm(null);
+    setBlockBusy(v.telegramId);
+    try {
+      await setAdminVisitorBlocked(v.telegramId, next);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.map((x) =>
+                x.telegramId === v.telegramId
+                  ? { ...x, visitorBlocked: next, isBlocked: next || (x.isBlocked && !x.visitorBlocked) }
+                  : x,
+              ),
+            }
+          : prev,
+      );
+    } catch {
+      setError('차단 처리를 하지 못했어요. 잠시 뒤 다시 해 주세요.');
+    } finally {
+      setBlockBusy(null);
     }
   };
   const fmt = (iso: string) =>
@@ -671,6 +705,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                 <th className="px-4 py-3 font-medium">처음 방문</th>
                 <th className="px-4 py-3 font-medium">마지막 방문</th>
                 {isAdminOwner() && <th className="px-4 py-3 font-medium">접속 IP</th>}
+                <th className="px-4 py-3 font-medium">차단</th>
               </tr>
             </thead>
             <tbody>
@@ -729,6 +764,28 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                     </button>
                   </td>
                   )}
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      disabled={blockBusy === v.telegramId}
+                      onClick={() => void toggleBlock(v)}
+                      className={`h-8 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition disabled:opacity-50 ${
+                        v.visitorBlocked
+                          ? 'bg-muted text-foreground hover:bg-muted/70'
+                          : blockArm === v.telegramId
+                            ? 'bg-red-600 text-white'
+                            : 'bg-red-500/10 text-red-500 hover:bg-red-500/20'
+                      }`}
+                    >
+                      {blockBusy === v.telegramId
+                        ? '처리 중...'
+                        : v.visitorBlocked
+                          ? '차단 해제'
+                          : blockArm === v.telegramId
+                            ? '한 번 더 누르면 차단'
+                            : '차단'}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
