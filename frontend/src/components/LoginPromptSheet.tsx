@@ -1,3 +1,4 @@
+import { isChannelJoinRequired } from '../utils/channelJoin';
 import { useEffect, useState } from 'react';
 import { openSideDrawer } from '../utils/sideDrawer';
 import { useAuth } from '../providers/AuthProvider';
@@ -40,8 +41,9 @@ export function LoginPromptSheet() {
       const next = prompt.onSuccess;
       setPrompt(null);
       await next?.();
-    } catch {
-      toastMessage('시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'error');
+    } catch (error) {
+      if (isChannelJoinRequired(error)) setPrompt(null);
+      else toastMessage('시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'error');
     } finally {
       setBusy(false);
     }

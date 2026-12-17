@@ -326,6 +326,14 @@ export function AdminUsersPage() {
                           <div>
                             <p className="flex items-center gap-1.5 font-medium text-foreground">
                               {user.firstName ?? '-'}
+                              {user.noticeChannelJoinedAt && (
+                                <span
+                                  title={`가입할 때 공지 채널 입장 확인 · ${new Date(user.noticeChannelJoinedAt).toLocaleString('ko-KR')}`}
+                                  className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600"
+                                >
+                                  채널 입장 ✓
+                                </span>
+                              )}
                               {user.detailOveruse && (
                                 <span
                                   title={`최근 7일 중 ${user.detailOveruse.count}일 하루 100개 넘게 상세 조회 · 마지막 ${new Date(user.detailOveruse.lastAt).toLocaleString('ko-KR')}`}

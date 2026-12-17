@@ -1,3 +1,4 @@
+import { ChannelJoinSheet } from './ChannelJoinSheet';
 import { EmergencyNotice } from './EmergencyNotice';
 import { NoticeButton, NoticePanel } from './NoticePanel';
 import { FeedGearButton } from './FeedGearButton';
@@ -182,6 +183,7 @@ export function AppLayout() {
       <NoticePanel />
       <BottomNav />
       <SideDrawerHost />
+      <ChannelJoinSheet />
       <EmergencyNotice />
     </div>
   );

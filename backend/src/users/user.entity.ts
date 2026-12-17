@@ -41,6 +41,14 @@ export class User {
   @Column({ name: 'is_blocked', default: false })
   isBlocked: boolean;
 
+  /** 가입할 때 비상 공지 채널(@telelink119) 입장이 확인된 시각 (12/17). 확인 못 하고 가입하면 null */
+  @Column({
+    name: 'notice_channel_joined_at',
+    type: dateTimeColumnType(),
+    nullable: true,
+  })
+  noticeChannelJoinedAt: Date | null;
+
   /** 광고회원: 광고문의로 텔레그램 광고를 하는 회원. 관리자가 지정 */
   /** 홈 피드 필터 (로그인 회원이 고른 카테고리·기간). JSON: {"categories":[...],"days":7} */
   @Column({ name: 'feed_prefs', type: 'text', nullable: true })

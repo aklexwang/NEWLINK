@@ -1,3 +1,4 @@
+import { NoticeChannelService } from '../users/notice-channel.service';
 import { setWatched, watchedLog, watchedIds } from '../security/request-watch';
 import {
   Body,
@@ -52,7 +53,16 @@ export class AdminUsersController {
     @Optional() private readonly visitors?: VisitorService,
     @Optional() private readonly geo?: GeoIpService,
     @Optional() private readonly photos?: UserPhotoService,
+    @Optional() private readonly noticeChannel?: NoticeChannelService,
   ) {}
+
+  /** 진단 (12/17): 공지 채널 입장 확인이 되는지 (?telegramId=). 봇이 채널 관리자여야 'joined/not_joined' 로 나옴 */
+  @Get('notice-channel-check')
+  async noticeChannelCheck(@Query('telegramId') telegramId?: string) {
+    if (!this.noticeChannel || !telegramId) return { result: null };
+    const result = await this.noticeChannel.check(telegramId);
+    return { result, lastUnknown: this.noticeChannel.lastUnknown };
+  }
 
   /** 회원 프로필 사진을 봇이 읽을 수 있는지 확인 (MY 버튼 사진) */
   /** 수상한 방문자 요청 기록 보기 (12/16) */
@@ -230,6 +240,8 @@ export class AdminUsersController {
             String(user.telegramId)
           ] ?? null,
         isAdvertiser: Boolean(user.isAdvertiser),
+        /** 가입할 때 공지 채널(@telelink119) 입장 확인 시각 (12/17) */
+        noticeChannelJoinedAt: user.noticeChannelJoinedAt ?? null,
         adSummary: adSummaries[String(user.telegramId)] ?? {
           ads: 0,
           live: 0,

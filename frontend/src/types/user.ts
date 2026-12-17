@@ -10,6 +10,8 @@ export interface AppUser {
 }
 
 export interface AdminUser extends AppUser {
+  /** 가입할 때 공지 채널(@telelink119) 입장 확인 시각 (12/17) */
+  noticeChannelJoinedAt?: string | null;
   submissionCount: number;
   visitCount?: number;
   visitDays?: number;

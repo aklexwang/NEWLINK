@@ -12,6 +12,11 @@ import { TelegramUser } from '../auth/interfaces/telegram-user.interface';
 import { telegramIdKey } from '../common/telegram-id';
 import { classifyWalletKind } from '../payments/wallet-kind.logic';
 import { RegisterUserDto } from './dto/user.dto';
+import {
+  NOTICE_CHANNEL_LINK,
+  NOTICE_CHANNEL_USERNAME,
+  NoticeChannelService,
+} from './notice-channel.service';
 import { User } from './user.entity';
 import {
   type FeedPrefs,
@@ -25,7 +30,27 @@ export class UsersService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     @Optional() private readonly alert?: AlertBotService,
+    @Optional() private readonly noticeChannel?: NoticeChannelService,
   ) {}
+
+  /**
+   * 새로 가입하는 사람: 비상 공지 채널에 들어와 있어야 한다 (12/17 사장님).
+   * 확인이 안 되면(봇이 관리자 아님·봇 고장) 사장님 결정대로 그냥 가입시킨다. 반환: 입장 확인 시각 또는 null
+   */
+  private async assertJoinedNoticeChannel(
+    telegramId: number | string,
+  ): Promise<Date | null> {
+    if (!this.noticeChannel) return null;
+    const result = await this.noticeChannel.check(telegramId);
+    if (result === 'joined') return new Date();
+    if (result === 'unknown') return null;
+    throw new ForbiddenException({
+      statusCode: 403,
+      code: 'channel_join_required',
+      message: `텔레링크 공지 채널(@${NOTICE_CHANNEL_USERNAME})에 먼저 들어와 주세요.`,
+      link: NOTICE_CHANNEL_LINK,
+    });
+  }
 
   toPublicUser(user: User) {
     return {
@@ -65,12 +90,14 @@ export class UsersService {
       };
     }
 
+    const joinedAt = await this.assertJoinedNoticeChannel(telegramUser.id);
     const created = this.userRepository.create({
       telegramId: telegramUser.id,
       firstName: telegramUser.first_name ?? null,
       username: telegramUser.username ?? null,
       isRegistered: false,
       isBlocked: false,
+      noticeChannelJoinedAt: joinedAt,
     });
 
     const saved = await this.userRepository.save(created);
@@ -89,12 +116,14 @@ export class UsersService {
     let user = await this.findByTelegramId(telegramUser.id);
 
     if (!user) {
+      const joinedAt = await this.assertJoinedNoticeChannel(telegramUser.id);
       user = this.userRepository.create({
         telegramId: telegramUser.id,
         firstName: telegramUser.first_name ?? null,
         username: telegramUser.username ?? null,
         isRegistered: false,
         isBlocked: false,
+        noticeChannelJoinedAt: joinedAt,
       });
       this.alert?.noteSignup({
         id: Number(telegramUser.id),

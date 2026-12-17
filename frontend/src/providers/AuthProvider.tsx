@@ -1,3 +1,4 @@
+import { isChannelJoinRequired, openChannelJoinSheet } from '../utils/channelJoin';
 import { setRoomLinkAllowed } from '../hooks/useTelegram';
 import {
   createContext,
@@ -49,6 +50,12 @@ interface AuthContextValue {
   loginWithInitData: () => Promise<void>;
 }
 
+/** 공지 채널에 안 들어온 새 가입자: 채널 안내 창을 띄우고 오류는 그대로 넘긴다 (12/17) */
+function joinGate(error: unknown): never {
+  if (isChannelJoinRequired(error)) openChannelJoinSheet();
+  throw error;
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -95,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithWidget = useCallback(
     async (payload: TelegramLoginWidgetPayload) => {
-      const result = await loginWithTelegramWidget(payload);
+      const result = await loginWithTelegramWidget(payload).catch(joinGate);
       clearTestProfile();
       applyAuthSuccess(result);
     },
@@ -104,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithOidc = useCallback(
     async (idToken: string) => {
-      const result = await loginWithTelegramOidc(idToken);
+      const result = await loginWithTelegramOidc(idToken).catch(joinGate);
       clearTestProfile();
       applyAuthSuccess(result);
     },
@@ -123,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('미니앱 정보가 없습니다. 봇 메뉴에서 미니앱을 완전히 닫았다가 다시 열어 주세요.');
     }
     setInitDataHeader(fresh);
-    const result = await loginWithTelegram(fresh);
+    const result = await loginWithTelegram(fresh).catch(joinGate);
     clearTestProfile();
     applyAuthSuccess(result);
   }, [applyAuthSuccess, initData]);
