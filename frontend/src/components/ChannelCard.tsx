@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  IMPERSONATION_CHILDREN_ABOVE,
-  ImpersonationTape,
-} from "./ImpersonationTape";
+import { ImpersonationTape } from "./ImpersonationTape";
 import { useNavigate } from "react-router-dom";
 import { trackTelegramOpen } from "../api/opens";
 import { openRoomLink, useTelegram } from "../hooks/useTelegram";
@@ -99,11 +96,7 @@ export function ChannelCard({
 
   return (
     <article
-      className={`relative py-1 ${
-        (channel as { impersonation?: boolean }).impersonation
-          ? `my-2 px-3 ${IMPERSONATION_CHILDREN_ABOVE}`
-          : "border-b border-nl-line"
-      }`}
+      className="relative border-b border-nl-line py-1"
     >
       {(channel as { impersonation?: boolean }).impersonation && (
         <ImpersonationTape />

@@ -1,44 +1,19 @@
 /**
- * 사칭 방 표시 (12/16 밤 사장님 선택 3번) — 방 카드·방 상세·홈 피드·글 검색 모두 같은 모양:
- * 붉은 기운 + 빨간 테두리 + 뒤에 아주 큰 반투명 '사칭' 글씨 + "⚠ 사칭 계정 주의" 딱지.
- * 부모에 `relative` 가 있어야 하고, 부모의 나머지 자식은 IMPERSONATION_CHILDREN_ABOVE 로 위에 올린다.
- * 누르는 것은 막지 않는다.
+ * 사칭 방 표시 (12/17 사장님 선택: 1번 노랑·검정 경고 테이프로 복구) — 방 카드·방 상세·홈 피드·글 검색 모두 같은 모양.
+ * 테이프가 카드를 비스듬히 가로지르고, 가운데 노란 칸에 "⚠ 사칭주의 ⚠".
+ * 부모에 `relative` 가 있어야 한다. 누르는 것은 막지 않는다 (방 카드의 이동·즐겨찾기 버튼은 테이프 위).
  */
-export const IMPERSONATION_CHILDREN_ABOVE =
-  '[&>*:not(:first-child)]:relative [&>*:not(:first-child)]:z-[1]';
-
-export function ImpersonationTag() {
+export function ImpersonationTape() {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-md bg-[#e02424] px-2 py-[3px] text-[12px] leading-none font-bold whitespace-nowrap text-white">
-      ⚠ 사칭 계정 주의
-    </span>
-  );
-}
-
-export function ImpersonationTape({
-  tag = 'top',
-  size = 'sm',
-}: {
-  /** 딱지 자리: 오른쪽 위 / 오른쪽 아래 / 없음(이름 옆에 따로 둘 때) */
-  tag?: 'top' | 'bottom' | 'none';
-  size?: 'sm' | 'md';
-}) {
-  return (
-    <span aria-hidden className="pointer-events-none absolute inset-0 z-0 select-none">
-      <span className="absolute inset-0 overflow-hidden rounded-2xl">
-        <span
-          className={`absolute top-1/2 right-[18%] -translate-y-1/2 leading-none font-black tracking-[6px] text-[rgba(255,60,60,0.42)] ${
-            size === 'md' ? 'text-[104px]' : 'text-[84px]'
-          }`}
-        >
-          사칭
+    <span aria-hidden className="pointer-events-none absolute inset-0 z-[1] overflow-hidden select-none">
+      <span
+        className="absolute top-1/2 left-[-10%] right-[-10%] flex h-[36px] -translate-y-1/2 -rotate-[7deg] items-center justify-center opacity-95"
+        style={{ background: 'repeating-linear-gradient(45deg, #111 0 14px, #ffd21f 14px 28px)' }}
+      >
+        <span className="flex h-full items-center gap-4 bg-[#ffd21f] px-7 text-[20px] font-black tracking-[8px] whitespace-nowrap text-[#111]">
+          <span className="tracking-normal">⚠</span>사칭주의<span className="tracking-normal">⚠</span>
         </span>
       </span>
-      {tag !== 'none' && (
-        <span className={`absolute right-3 ${tag === 'top' ? 'top-2.5' : 'bottom-2.5'}`}>
-          <ImpersonationTag />
-        </span>
-      )}
     </span>
   );
 }
