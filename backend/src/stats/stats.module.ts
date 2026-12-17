@@ -1,3 +1,6 @@
+import { SavedPhotoController } from './saved-photo.controller';
+import { SavedPhotosService } from './saved-photos.service';
+import { SavedPostPhoto } from './saved-post-photo.entity';
 import { InviteLinkCheckService } from './invite-link-check.service';
 import { DeadRoomCleanupService } from './dead-room-cleanup.service';
 import { DeletedRoom } from './deleted-room.entity';
@@ -84,10 +87,12 @@ import { StatsService } from './stats.service';
       RankAd,
       AppSetting,
       PostPreviewCache,
+      SavedPostPhoto,
     ]),
   ],
   controllers: [
     FeedMediaController,
+    SavedPhotoController,
     LinkImageController,
     PostSearchController,
     AdminFeedFilterController,
@@ -96,6 +101,7 @@ import { StatsService } from './stats.service';
     PublicStatsController,
   ],
   providers: [
+    SavedPhotosService,
     LinkImageService,
     RecommendDiscoveryService,
     PostPreviewService,

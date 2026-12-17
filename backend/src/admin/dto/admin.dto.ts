@@ -236,6 +236,11 @@ export class UpdateChannelDto {
   @IsOptional()
   impersonation?: boolean;
 
+  /** 게시글 사진 저장 (12/17) */
+  @IsBoolean()
+  @IsOptional()
+  savePhotos?: boolean;
+
   /** 제목 고정. true 면 수집이 제목을 덮어쓰지 않는다 */
   @IsBoolean()
   @IsOptional()

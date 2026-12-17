@@ -876,6 +876,29 @@ export function AdminLinksManagePage() {
                         >
                           {focusedChannel.impersonation ? '⚠ 사칭 표시 중 (끄기)' : '⚠ 사칭 표시'}
                         </button>
+                        {/* 12/17: 게시글 사진 저장 — 운영자와 협의된 방만. 방이 없어져도 피드에 사진 (영상은 안 함) */}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const next = !focusedChannel.savePhotos;
+                            try {
+                              await updateAdminChannel(focusedChannel.id, { savePhotos: next });
+                              setChannels((prev) =>
+                                prev.map((item) => (item.id === focusedChannel.id ? { ...item, savePhotos: next } : item)),
+                              );
+                            } catch {
+                              /* 실패하면 그대로 */
+                            }
+                          }}
+                          className={`ml-2 rounded-lg px-3 py-1 text-xs font-bold ${
+                            focusedChannel.savePhotos
+                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                              : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
+                          title="운영자와 협의된 방만 켜세요. 이 방 게시글 사진을 작게 줄여 우리 서버에 저장해서, 방이 없어져도 피드에 사진이 나와요. 영상은 저장하지 않아요."
+                        >
+                          {focusedChannel.savePhotos ? '📷 사진 저장 중 (끄기)' : '📷 사진 저장'}
+                        </button>
                       </p>
                       {focusedChannel.inflationSuspected && (
                         <p className="mt-1 text-sm font-semibold text-red-600">

@@ -429,6 +429,7 @@ export class AdminController {
         categoryLocked: dto.categoryLocked,
         illegalCleared: dto.illegalCleared,
         impersonation: dto.impersonation,
+        savePhotos: dto.savePhotos,
       },
       user.id,
     );

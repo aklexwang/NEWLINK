@@ -600,6 +600,7 @@ export async function updateAdminChannel(
     categoryLocked?: boolean;
     illegalCleared?: boolean;
     impersonation?: boolean;
+    savePhotos?: boolean;
   }>,
 ) {
   const { data } = await apiClient.patch(`/admin/channels/${id}`, payload, {

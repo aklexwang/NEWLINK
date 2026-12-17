@@ -78,6 +78,7 @@ import { AddFeedAds1764700000000 } from './1764700000000-AddFeedAds';
 import { AddChannelImpersonation1764800000000 } from './1764800000000-AddChannelImpersonation';
 import { AdLinkOptional1764900000000 } from './1764900000000-AdLinkOptional';
 import { AddVisitorBlocked1765000000000 } from './1765000000000-AddVisitorBlocked';
+import { AddSavedPostPhotos1765100000000 } from './1765100000000-AddSavedPostPhotos';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -152,4 +153,5 @@ export const ALL_MIGRATIONS = [
   AddChannelImpersonation1764800000000,
   AdLinkOptional1764900000000,
   AddVisitorBlocked1765000000000,
+  AddSavedPostPhotos1765100000000,
 ];

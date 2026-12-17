@@ -11,6 +11,7 @@ import { createPreviewTelegramFetcher } from './public-telegram-fetch.logic';
 import { firstExternalUrl } from './link-preview.logic';
 import { LinkPreviewService } from './link-preview.service';
 import { privateRoomKey, ProtectedPostService } from './protected-post.service';
+import { SavedPhotosService } from './saved-photos.service';
 
 const CACHE_MS = 3 * 60 * 60 * 1000;
 /** 텔레그램이 잠깐 막을 때(429)는 예전에 받아 둔 것을 대신 보여 준다 */
@@ -45,9 +46,109 @@ export class PostPreviewService {
     private readonly posts: Repository<ChannelPost>,
     private readonly links: LinkPreviewService,
     private readonly protectedPosts: ProtectedPostService,
+    private readonly saved: SavedPhotosService,
   ) {}
 
+  /** "사진 저장"을 켠 방인지 (1분 기억) */
+  private readonly saveOn = new Map<string, { on: boolean; at: number }>();
+  private async savesPhotos(channelId: string): Promise<boolean> {
+    const hit = this.saveOn.get(channelId);
+    if (hit && Date.now() - hit.at < 60_000) return hit.on;
+    const row = await this.channelRepository
+      .findOne({ where: { id: channelId }, select: ['id', 'savePhotos'] })
+      .catch(() => null);
+    const on = Boolean(row?.savePhotos);
+    this.saveOn.set(channelId, { on, at: Date.now() });
+    return on;
+  }
+
+  /**
+   * 글 미리보기. "사진 저장"을 켠 방(12/17)은 사진을 우리 DB 에 작게 저장해 우리 주소로 주고,
+   * 텔레그램에서 방이 없어져 글을 못 읽으면 저장해 둔 글·사진으로 보여 준다 (영상은 저장 안 함).
+   */
   async get(
+    channelId: string,
+    messageId: number,
+  ): Promise<PostEmbedPreview | null> {
+    let data: PostEmbedPreview | null = null;
+    let failure: unknown = null;
+    try {
+      data = await this.getLive(channelId, messageId);
+    } catch (error) {
+      failure = error;
+    }
+    if (!(await this.savesPhotos(channelId).catch(() => false))) {
+      if (failure) throw failure;
+      return data;
+    }
+    if (data && data.images.length > 0) {
+      const mine = await this.saved
+        .ensure(channelId, messageId, data.images)
+        .catch(() => null);
+      return mine ? { ...data, images: mine } : data;
+    }
+    if (data && (data.text || data.videoUrl || data.linkPreview)) return data;
+    // 텔레그램에서 못 읽음(방이 없어짐 등): 저장해 둔 것으로
+    const fallback = await this.fromSaved(channelId, messageId);
+    if (fallback) return fallback;
+    if (failure) throw failure;
+    return data;
+  }
+
+  private async fromSaved(
+    channelId: string,
+    messageId: number,
+  ): Promise<PostEmbedPreview | null> {
+    const images = await this.saved.list(channelId, messageId);
+    const channel = await this.channelRepository
+      .findOne({ where: { id: channelId }, select: ['id', 'username', 'link'] })
+      .catch(() => null);
+    const username = (
+      channel?.username?.replace(/^@/, '') ??
+      extractTelegramUsernameFromLink(channel?.link ?? '') ??
+      privateRoomKey(channelId)
+    ).toLowerCase();
+    const old = await this.stored
+      .findOne({ where: { key: `${username}/${messageId}` } })
+      .catch(() => null);
+    let base: PostEmbedPreview | null = null;
+    if (old) {
+      try {
+        base = JSON.parse(old.data) as PostEmbedPreview;
+      } catch {
+        base = null;
+      }
+    }
+    if (!base) {
+      const post = await this.posts
+        .findOne({ where: { channelId, messageId } })
+        .catch(() => null);
+      if (!post)
+        return images.length
+          ? {
+              text: '',
+              images,
+              hasVideo: false,
+              videoUrl: null,
+              views: null,
+              postedAt: null,
+            }
+          : null;
+      base = {
+        text: post.textExcerpt ?? post.searchText ?? '',
+        images: [],
+        hasVideo: post.mediaType === 'video',
+        videoUrl: null,
+        views: post.views ?? null,
+        postedAt: post.postedAt ? new Date(post.postedAt).toISOString() : null,
+      };
+    }
+    if (!base.text && images.length === 0) return null;
+    // 저장한 사진만 (텔레그램 주소는 이미 죽었을 수 있음). 영상은 저장 안 하므로 주소 비움
+    return { ...base, images, videoUrl: null };
+  }
+
+  private async getLive(
     channelId: string,
     messageId: number,
   ): Promise<PostEmbedPreview | null> {

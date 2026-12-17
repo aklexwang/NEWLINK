@@ -30,6 +30,8 @@ export interface Channel {
   isVerified?: boolean;
   /** 사칭 주의 표시 (12/16) */
   impersonation?: boolean;
+  /** 게시글 사진 저장 (12/17, 어드민) */
+  savePhotos?: boolean;
   score?: number | null;
   viewRate?: number | null;
   createdAt: string;

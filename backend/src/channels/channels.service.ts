@@ -1467,6 +1467,7 @@ export class ChannelsService implements OnModuleInit {
         | 'categoryLocked'
         | 'illegalCleared'
         | 'impersonation'
+        | 'savePhotos'
       >
     >,
     actorTelegramId?: number,
@@ -1506,6 +1507,7 @@ export class ChannelsService implements OnModuleInit {
     if (data.categoryLocked !== undefined) {
       channel.categoryLocked = data.categoryLocked;
     }
+    if (data.savePhotos !== undefined) channel.savePhotos = data.savePhotos;
     if (data.impersonation !== undefined) {
       channel.impersonation = data.impersonation;
     }

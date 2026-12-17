@@ -311,6 +311,10 @@ export class Channel {
   @Column({ name: 'impersonation', type: 'boolean', default: false })
   impersonation: boolean;
 
+  /** 게시글 사진 저장 (12/17 사장님: 운영자와 협의된 방만 어드민이 켠다. 방이 없어져도 피드에 사진) */
+  @Column({ name: 'save_photos', type: 'boolean', default: false })
+  savePhotos: boolean;
+
   /** 관리자가 불법 의심을 문제없음으로 풀었는지 */
   @Column({ name: 'illegal_cleared', default: false })
   illegalCleared: boolean;

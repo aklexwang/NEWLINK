@@ -179,23 +179,23 @@ export function SubmitPage() {
         </p>
       </header>
 
-      {/* 진행 순서 한눈에 */}
-      <ol className="mx-4 mt-3 grid grid-cols-3 gap-2 text-center [@media(max-height:780px)]:mt-2">
+      {/* 진행 순서 한눈에 (12/17 사장님: 이 모양으로 고정 — 같은 크기 정사각형 3개, 숫자 위·글자 아래, 화면 크기에 따라 바뀌지 않음) */}
+      <ol className="mx-4 mt-3 flex justify-center gap-2 text-center">
         {['제보하기', '관리자 확인', policyLoaded && rewardsEnabled ? '노출 · 보상' : 'TeleLink 노출'].map((label, i) => (
-          // 이 화면은 1단계(제보하기)라 1번만 파란색. 2·3번은 MY > 내 제보 내역에서 진행에 맞춰 켜진다
+          // 이 화면은 1단계(제보하기)라 1번만 보라색. 2·3번은 MY > 내 제보 내역에서 진행에 맞춰 켜진다
           <li
             key={label}
-            className={`flex flex-col items-center rounded-2xl px-2 py-2.5 [@media(max-height:780px)]:flex-row [@media(max-height:780px)]:justify-center [@media(max-height:780px)]:gap-1.5 [@media(max-height:780px)]:py-1.5 ${i === 0 ? 'bg-[#8774E0]/20' : 'bg-nl-card'}`}
+            className={`flex h-[100px] w-[100px] shrink-0 flex-col items-center justify-center rounded-2xl ${i === 0 ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
           >
             <span
-              className={`mx-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black [@media(max-height:780px)]:mx-0 [@media(max-height:780px)]:h-5 [@media(max-height:780px)]:w-5 [@media(max-height:780px)]:text-[11px] ${
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-black ${
                 i === 0 ? 'text-white' : 'bg-nl-elev text-nl-muted'
               }`}
               style={i === 0 ? { background: BLUE } : undefined}
             >
               {i + 1}
             </span>
-            <span className={`mt-1.5 block text-[12px] font-semibold [@media(max-height:780px)]:mt-0 [@media(max-height:780px)]:text-[11px] ${i === 0 ? 'text-nl-text' : 'text-nl-muted'}`}>
+            <span className={`mt-2 block whitespace-nowrap text-[13px] font-semibold ${i === 0 ? 'text-nl-text' : 'text-nl-muted'}`}>
               {label}
             </span>
           </li>
