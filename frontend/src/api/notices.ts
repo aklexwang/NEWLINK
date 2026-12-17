@@ -106,3 +106,37 @@ export async function saveAdminEmergencyNotice(input: {
   });
   return data;
 }
+
+/** 공지 채널(@telelink119) 글 올리기 (12/17, 글쓰기 전용 봇) */
+export type NoticeChannelStatus = {
+  ready: boolean;
+  reason: string | null;
+  bot?: string | null;
+  canPin?: boolean;
+  channel: string;
+};
+
+export async function getNoticeChannelStatus(): Promise<NoticeChannelStatus> {
+  const { data } = await apiClient.get<NoticeChannelStatus>('/admin/notice-channel/status', {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}
+
+export async function postToNoticeChannel(input: {
+  text: string;
+  buttons: Array<{ text: string; url: string }>;
+  pin: boolean;
+  photo: File | null;
+}): Promise<{ ok: boolean; pinned: boolean; link: string }> {
+  const form = new FormData();
+  form.append('text', input.text);
+  form.append('buttons', JSON.stringify(input.buttons));
+  form.append('pin', input.pin ? '1' : '0');
+  if (input.photo) form.append('photo', input.photo);
+  const { data } = await apiClient.post('/admin/notice-channel/post', form, {
+    headers: getAdminAuthHeaders(),
+    timeout: 60_000,
+  });
+  return data as { ok: boolean; pinned: boolean; link: string };
+}

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   getAdminEmergencyNotice,
+  getNoticeChannelStatus,
+  postToNoticeChannel,
+  type NoticeChannelStatus,
   saveAdminEmergencyNotice,
   type AdminEmergencyNotice,
 } from '../../api/notices';
@@ -215,6 +218,7 @@ export function AdminNoticesPage() {
   return (
     <div className="space-y-4">
       <EmergencyNoticeCard />
+      <NoticeChannelPostCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-subtle">
@@ -412,6 +416,175 @@ function EmergencyNoticeCard() {
           </button>
         )}
         {msg && <span className="text-sm text-subtle">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+
+/**
+ * 공지 채널(@telelink119)에 사진·글·버튼 올리기 (12/17 사장님 결정 B).
+ * 글쓰기 전용 봇으로만 올린다 (서비스 봇 @telllink_bot 으로는 보내지 않음).
+ */
+function NoticeChannelPostCard() {
+  const [status, setStatus] = useState<NoticeChannelStatus | null>(null);
+  const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [buttons, setButtons] = useState<Array<{ text: string; url: string }>>([
+    { text: '🔍 텔레링크 열기', url: 'https://t.me/telllink_bot' },
+  ]);
+  const [pin, setPin] = useState(true);
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [link, setLink] = useState<string | null>(null);
+
+  const loadStatus = useCallback(() => {
+    getNoticeChannelStatus()
+      .then(setStatus)
+      .catch(() => setStatus({ ready: false, reason: 'error', channel: 'telelink119' }));
+  }, []);
+  useEffect(loadStatus, [loadStatus]);
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const send = async () => {
+    if (!armed) {
+      setArmed(true);
+      window.setTimeout(() => setArmed(false), 4000);
+      return;
+    }
+    setArmed(false);
+    setBusy(true);
+    setMsg('');
+    setLink(null);
+    try {
+      const r = await postToNoticeChannel({ text, buttons, pin, photo });
+      setLink(r.link);
+      setMsg(pin && !r.pinned ? '올렸어요. (고정은 못 했어요: 봇에 메시지 고정 권한이 필요해요)' : '채널에 올렸어요.');
+    } catch (e) {
+      setMsg(adminApiErrorMessage(e, '올리지 못했어요.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputCls = 'mt-1 w-full rounded-xl bg-muted px-3 py-2.5 text-sm text-foreground outline-none';
+  const limit = photo ? 1024 : 4096;
+  return (
+    <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-base font-bold text-foreground">📣 공지 채널(@telelink119)에 글 올리기</p>
+        <button type="button" onClick={loadStatus} className="text-xs text-subtle underline">
+          상태 다시 보기
+        </button>
+      </div>
+      <p className="mt-1 text-xs">
+        {!status ? (
+          <span className="text-muted-foreground">글쓰기 봇 확인 중…</span>
+        ) : status.ready ? (
+          <span className="font-semibold text-emerald-600">
+            ● 준비됨 · 글쓰기 봇 @{status.bot} {status.canPin ? '· 고정 가능' : '· 고정 권한 없음'}
+          </span>
+        ) : status.reason === 'no-token' ? (
+          <span className="font-semibold text-amber-600">
+            ● 글쓰기 봇 토큰이 아직 없어요. 새 봇을 만들어 서버 설정(CHANNEL_POST_BOT_TOKEN)에 넣어 주세요.
+          </span>
+        ) : status.reason === 'not-admin' ? (
+          <span className="font-semibold text-amber-600">
+            ● 글쓰기 봇 @{status.bot}이 채널 관리자가 아니거나 "메시지 올리기" 권한이 없어요.
+          </span>
+        ) : (
+          <span className="font-semibold text-red-600">● 확인 실패: {status.reason}</span>
+        )}
+      </p>
+
+      <div className="mt-3 grid gap-4 md:grid-cols-[1fr_260px]">
+        <div>
+          <label className="block text-sm font-medium text-subtle">
+            사진 <span className="text-xs text-muted-foreground">(JPG·PNG·WebP, 10MB 까지 · 없으면 글만)</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              className="mt-1 block w-full text-sm"
+            />
+          </label>
+          <label className="mt-3 block text-sm font-medium text-subtle">
+            글 <span className="text-xs text-muted-foreground">({text.length.toLocaleString('ko-KR')}/{limit.toLocaleString('ko-KR')})</span>
+            <textarea value={text} maxLength={limit} rows={5} onChange={(e) => setText(e.target.value)} className={inputCls} placeholder="텔레링크 채널 방문을 환영합니다. 텔레링크 변동이 있을 시 이 채널에서 알려 드려요." />
+          </label>
+          <p className="mt-3 text-sm font-medium text-subtle">버튼 (글 아래 파란 버튼, 4개까지)</p>
+          {buttons.map((b, i) => (
+            <div key={i} className="mt-1.5 flex gap-2">
+              <input
+                value={b.text}
+                maxLength={40}
+                onChange={(e) => setButtons((prev) => prev.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                className={`${inputCls} !mt-0 w-[40%]`}
+                placeholder="버튼 글자"
+              />
+              <input
+                value={b.url}
+                onChange={(e) => setButtons((prev) => prev.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
+                className={`${inputCls} !mt-0 flex-1`}
+                placeholder="https://t.me/…"
+              />
+              <button type="button" onClick={() => setButtons((prev) => prev.filter((_, j) => j !== i))} className="shrink-0 rounded-xl bg-muted px-3 text-sm">
+                빼기
+              </button>
+            </div>
+          ))}
+          {buttons.length < 4 && (
+            <button type="button" onClick={() => setButtons((prev) => [...prev, { text: '', url: '' }])} className="mt-2 text-sm font-semibold text-primary">
+              + 버튼 추가
+            </button>
+          )}
+          <label className="mt-3 flex items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} />
+            올린 뒤 채널 맨 위에 고정하기
+          </label>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy || !status?.ready}
+              onClick={() => void send()}
+              className={`h-10 rounded-xl px-4 text-sm font-semibold text-white disabled:opacity-50 ${armed ? 'bg-red-600' : 'bg-primary'}`}
+            >
+              {busy ? '올리는 중…' : armed ? '한 번 더 누르면 채널에 올라가요' : '채널에 올리기'}
+            </button>
+            {msg && <span className="text-sm text-subtle">{msg}</span>}
+            {link && (
+              <a href={link} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary underline">
+                올라간 글 보기
+              </a>
+            )}
+          </div>
+        </div>
+        {/* 미리보기 (텔레그램 채널 글 모양) */}
+        <div className="rounded-2xl bg-[#7fa868]/30 p-3">
+          <p className="mb-2 text-xs text-muted-foreground">미리보기</p>
+          <div className="overflow-hidden rounded-xl bg-white text-[13px] text-black shadow">
+            <p className="px-3 pt-2 text-[12px] font-bold text-[#3a8fd6]">TeleLink 채널</p>
+            {preview && <img src={preview} alt="" className="mt-1.5 w-full" />}
+            {text && <p className="whitespace-pre-line break-words px-3 py-2">{text}</p>}
+          </div>
+          {buttons
+            .filter((b) => b.text)
+            .map((b, i) => (
+              <div key={i} className="mt-1 rounded-lg bg-black/25 py-2 text-center text-[13px] font-semibold text-white">
+                {b.text}
+              </div>
+            ))}
+        </div>
       </div>
     </div>
   );
