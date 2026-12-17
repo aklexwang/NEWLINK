@@ -1,3 +1,4 @@
+import { DataSource } from 'typeorm';
 import {
   Body,
   Controller,
@@ -37,6 +38,7 @@ export class AdminFeedFilterController {
     private readonly metrics: ChannelMetricsService,
     private readonly recommend: RecommendDiscoveryService,
     private readonly mtproto: MtprotoCollectorService,
+    private readonly dataSource: DataSource,
   ) {}
 
   /**
@@ -47,6 +49,33 @@ export class AdminFeedFilterController {
   async restoreUnknownInvalid() {
     const result = await this.publicStats.restoreUnknownInvalid();
     return result;
+  }
+
+  /**
+   * 진단 (12/17): 수집 계정별로 접근 정보를 가진 방 수. ?slot=2 면 그 계정에만 의지하는 비공개·초대 방 목록.
+   * (계정 교체 전에 어떤 방이 영향을 받는지 보려고 — 읽기만)
+   */
+  @Get('account-usage')
+  async accountUsage(@Query('slot') slot?: string) {
+    const q = (sql: string, p?: unknown[]) =>
+      this.dataSource.query(sql, p) as Promise<unknown[]>;
+    const counts = await q(
+      `SELECT telegram_access_account AS account, COUNT(*)::int AS rooms,
+              SUM(CASE WHEN link LIKE '%/+%' OR link LIKE '%joinchat%' OR username IS NULL THEN 1 ELSE 0 END)::int AS private_rooms
+         FROM channels WHERE telegram_access_hash IS NOT NULL GROUP BY telegram_access_account ORDER BY 1`,
+    );
+    const n = Number(slot);
+    const rooms =
+      Number.isInteger(n) && n >= 1
+        ? await q(
+            `SELECT id, title, link, status, feed_picked AS picked FROM channels
+              WHERE telegram_access_account = $1 AND telegram_access_hash IS NOT NULL
+                AND (link LIKE '%/+%' OR link LIKE '%joinchat%' OR username IS NULL)
+              ORDER BY title LIMIT 300`,
+            [n - 1],
+          )
+        : [];
+    return { counts, rooms };
   }
 
   /** 진단 (12/16): 초대 링크 방에 수집 계정마다 회원인지 (?link=t.me/+…) */
