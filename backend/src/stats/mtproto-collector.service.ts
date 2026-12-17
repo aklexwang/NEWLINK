@@ -789,23 +789,33 @@ export class MtprotoCollectorService implements OnModuleInit {
     ) as Promise<Buffer | null>;
   }
 
+  /** 마지막으로 방 사진 읽기가 안 된 이유 (어드민 진단용) */
+  lastPhotoMiss: { link: string; reason: string; at: string } | null = null;
+
+  private photoMiss(link: string, reason: string): null {
+    this.lastPhotoMiss = { link, reason, at: new Date().toISOString() };
+    return null;
+  }
+
   private async channelPhotoByLinkInner(link: string): Promise<Buffer | null> {
-    if (!this.canUseMtproto() || !this.canSpendCollect(false)) return null;
+    if (!this.canUseMtproto()) return this.photoMiss(link, 'mtproto-off');
+    if (!this.canSpendCollect(false))
+      return this.photoMiss(link, 'daily-limit');
     const row = await this.channelRepository
       .createQueryBuilder('c')
       .addSelect('c.telegramAccessHash')
       .where('LOWER(c.link) = LOWER(:link)', { link })
       .getOne();
-    if (!row) return null;
+    if (!row) return this.photoMiss(link, 'no-room');
     const stored = {
       telegramChatId: row.telegramChatId ?? null,
       telegramAccessHash: row.telegramAccessHash ?? null,
       telegramAccessAccount: row.telegramAccessAccount ?? null,
     };
     if (!canReuseStoredAccess(stored) || stored.telegramAccessAccount == null)
-      return null;
+      return this.photoMiss(link, 'no-stored-access');
     const hash = serializeAccessHash(stored.telegramAccessHash);
-    if (hash == null) return null;
+    if (hash == null) return this.photoMiss(link, 'no-hash');
     try {
       return await this.withAccount(stored.telegramAccessAccount, async () => {
         const Api = await this.api();
@@ -823,8 +833,9 @@ export class MtprotoCollectorService implements OnModuleInit {
         const chat = (full.chats ?? []).find(
           (c) => c.id != null && String(c.id) === String(stored.telegramChatId),
         );
-        if (!chat || !chat.photo || chat.photo.className === 'ChatPhotoEmpty')
-          return null;
+        if (!chat) return this.photoMiss(link, 'no-chat');
+        if (!chat.photo || chat.photo.className === 'ChatPhotoEmpty')
+          return this.photoMiss(link, 'no-photo');
         const account = this.activeAccount;
         if (!account) return null;
         if (!canSpendMtprotoRequest(this.requestsToday, this.dailyLimit()))
@@ -851,7 +862,7 @@ export class MtprotoCollectorService implements OnModuleInit {
       this.logger.warn(
         `방 사진 읽기 실패 ${link}: ${(error as Error).message}`,
       );
-      return null;
+      return this.photoMiss(link, `error:${mtprotoErrorCode(error)}`);
     }
   }
 

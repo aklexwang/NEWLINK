@@ -55,6 +55,18 @@ export class AdminFeedFilterController {
     return this.mtproto.inviteMembership(String(link ?? '').slice(0, 300));
   }
 
+  /** 진단 (12/17): 방 사진을 수집 계정으로 읽을 수 있는지 (?link=t.me/아이디). 안 되면 이유 */
+  @Get('photo-check')
+  async photoCheck(@Query('link') link?: string) {
+    const l = String(link ?? '').slice(0, 300);
+    const buf = await this.mtproto.channelPhotoByLink(l);
+    return {
+      ok: Boolean(buf),
+      bytes: buf?.length ?? 0,
+      miss: buf ? null : this.mtproto.lastPhotoMiss,
+    };
+  }
+
   /** 텔레그램 "비슷한 채널 추천"으로 새 방 찾기 현황 (run=1 이면 지금 한 번, 백그라운드) */
   @Get('recommend-discovery')
   recommendStatus(@Query('run') run?: string) {
