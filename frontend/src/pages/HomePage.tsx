@@ -1,5 +1,9 @@
 import { useIsDeadLink } from "../utils/deadLinks";
-import { ImpersonationTape } from "../components/ImpersonationTape";
+import {
+  IMPERSONATION_CHILDREN_ABOVE,
+  ImpersonationTag,
+  ImpersonationTape,
+} from "../components/ImpersonationTape";
 import { reportFeedReady } from "../utils/rum";
 import {
   Fragment,
@@ -999,8 +1003,14 @@ function ThreadItem({
 
   return (
     <article data-feed-anchor={item.key ?? item.id} className="px-4 pt-3.5">
-      <div className="relative border-b border-nl-line pb-3.5">
-        {item.impersonation && <ImpersonationTape />}
+      <div
+        className={
+          item.impersonation
+            ? `relative mb-1 px-3 pt-3 pb-3.5 ${IMPERSONATION_CHILDREN_ABOVE}`
+            : "border-b border-nl-line pb-3.5"
+        }
+      >
+        {item.impersonation && <ImpersonationTape tag="none" />}
         {/* 로고 + 방 이름 줄. 글 내용은 그 아래 왼쪽 끝부터 넓게 */}
         <div className="flex items-center gap-3">
           <button
@@ -1020,6 +1030,7 @@ function ThreadItem({
               <span className="text-[15px] font-bold break-keep text-nl-text [overflow-wrap:anywhere]">
                 {item.title}
               </span>
+              {item.impersonation && <ImpersonationTag />}
               <PublicPrivateBadge link={item.link} />
               <span className="shrink-0 text-[13px] text-nl-muted">
                 {item.bumped

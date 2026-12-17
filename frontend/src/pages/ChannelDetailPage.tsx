@@ -5,7 +5,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ImpersonationTape } from "../components/ImpersonationTape";
+import {
+  IMPERSONATION_CHILDREN_ABOVE,
+  ImpersonationTape,
+} from "../components/ImpersonationTape";
 import { InitialAvatar } from "../components/InitialAvatar";
 import { isBlankAvatarImage } from "../utils/avatarFallback";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -563,8 +566,14 @@ export function ChannelDetailPage() {
 
   return (
     <div className="pb-40">
-      <header className="relative px-4 pb-4 pt-5">
-        {detail.impersonation && <ImpersonationTape />}
+      <header
+        className={
+          detail.impersonation
+            ? `relative mx-2 mt-3 px-3 pt-4 pb-11 ${IMPERSONATION_CHILDREN_ABOVE}`
+            : "px-4 pb-4 pt-5"
+        }
+      >
+        {detail.impersonation && <ImpersonationTape tag="bottom" size="md" />}
         <div className="flex items-start gap-3">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-tg-secondary ring-1 ring-black/5">
             {avatarSrc && !avatarFailed ? (

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImpersonationTape } from "./ImpersonationTape";
+import {
+  IMPERSONATION_CHILDREN_ABOVE,
+  ImpersonationTape,
+} from "./ImpersonationTape";
 import { useNavigate } from "react-router-dom";
 import {
   POST_SEARCH_MIN_CHARS,
@@ -155,7 +158,11 @@ export function PostSearchResults({ keyword }: { keyword: string }) {
         return (
           <article
             key={`${item.kind}-${item.channel.id}-${item.messageId}`}
-            className="relative border-b border-nl-line py-3"
+            className={
+              item.channel.impersonation
+                ? `relative my-2 px-3 py-3 ${IMPERSONATION_CHILDREN_ABOVE}`
+                : "border-b border-nl-line py-3"
+            }
           >
             {item.channel.impersonation && <ImpersonationTape />}
             <button
