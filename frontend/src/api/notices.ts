@@ -57,3 +57,52 @@ export async function uploadNoticeMedia(file: File): Promise<NoticeMedia> {
   });
   return data;
 }
+
+/** 비상 공지 (12/17): 텔레링크를 연 사람 누구나, 한 번 [확인] 누르면 다시 안 뜸 */
+export type EmergencyNotice = {
+  version: number;
+  title: string;
+  body: string;
+  link: string | null;
+  button: string | null;
+};
+
+export async function getEmergencyNotice(): Promise<EmergencyNotice | null> {
+  const { data } = await apiClient.get<{ notice: EmergencyNotice | null }>('/emergency-notice');
+  return data?.notice ?? null;
+}
+
+export async function ackEmergencyNotice(version: number) {
+  await apiClient.post('/emergency-notice/ack', { version });
+}
+
+export type AdminEmergencyNotice = {
+  on: boolean;
+  version: number;
+  title: string;
+  body: string;
+  link: string;
+  button: string;
+  acked: number;
+};
+
+export async function getAdminEmergencyNotice(): Promise<AdminEmergencyNotice> {
+  const { data } = await apiClient.get<AdminEmergencyNotice>('/admin/emergency-notice', {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}
+
+export async function saveAdminEmergencyNotice(input: {
+  on: boolean;
+  title: string;
+  body: string;
+  link: string;
+  button: string;
+  reshow: boolean;
+}): Promise<AdminEmergencyNotice> {
+  const { data } = await apiClient.put<AdminEmergencyNotice>('/admin/emergency-notice', input, {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}

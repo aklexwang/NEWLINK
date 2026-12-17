@@ -1,3 +1,4 @@
+import { EmergencyNotice } from './EmergencyNotice';
 import { NoticeButton, NoticePanel } from './NoticePanel';
 import { FeedGearButton } from './FeedGearButton';
 import { SideDrawerHost } from './SideDrawerHost';
@@ -181,6 +182,7 @@ export function AppLayout() {
       <NoticePanel />
       <BottomNav />
       <SideDrawerHost />
+      <EmergencyNotice />
     </div>
   );
 }

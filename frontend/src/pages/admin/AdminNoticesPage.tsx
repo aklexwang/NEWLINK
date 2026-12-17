@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  getAdminEmergencyNotice,
+  saveAdminEmergencyNotice,
+  type AdminEmergencyNotice,
+} from '../../api/notices';
+import {
   createAdminNotice,
   deleteAdminNotice,
   getAdminNotices,
@@ -209,6 +214,7 @@ export function AdminNoticesPage() {
 
   return (
     <div className="space-y-4">
+      <EmergencyNoticeCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-subtle">
@@ -307,6 +313,106 @@ export function AdminNoticesPage() {
           ),
         )
       )}
+    </div>
+  );
+}
+
+
+/**
+ * 비상 공지 (12/17 사장님): 켜면 텔레링크를 여는 사람(회원·방문자 모두) 어느 화면이든 맨 위에 뜨고,
+ * [확인]을 한 번 눌러야 닫힌다. 한 번 확인한 사람에겐 다시 안 뜬다 ("다시 확인받기"를 고르면 모두에게 다시).
+ */
+function EmergencyNoticeCard() {
+  const [data, setData] = useState<AdminEmergencyNotice | null>(null);
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [link, setLink] = useState('');
+  const [button, setButton] = useState('');
+  const [reshow, setReshow] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  const fill = (d: AdminEmergencyNotice) => {
+    setData(d);
+    setTitle(d.title);
+    setBody(d.body);
+    setLink(d.link);
+    setButton(d.button);
+    setReshow(false);
+  };
+  useEffect(() => {
+    getAdminEmergencyNotice()
+      .then(fill)
+      .catch(() => setMsg('비상 공지를 불러오지 못했어요.'));
+  }, []);
+  const save = async (on: boolean) => {
+    setSaving(true);
+    setMsg('');
+    try {
+      const d = await saveAdminEmergencyNotice({ on, title, body, link, button, reshow });
+      fill(d);
+      setMsg(on ? '저장했어요. 다음에 텔레링크를 여는 사람부터 보여요.' : '비상 공지를 껐어요.');
+    } catch (e) {
+      setMsg(adminApiErrorMessage(e, '저장하지 못했어요.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const inputCls = 'mt-1 w-full rounded-xl bg-muted px-3 py-2.5 text-sm text-foreground outline-none';
+  return (
+    <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-base font-bold text-foreground">
+          📢 비상 공지{' '}
+          {data && (
+            <span className={`ml-1 rounded-md px-2 py-0.5 text-xs font-bold ${data.on ? 'bg-red-500 text-white' : 'bg-muted text-subtle'}`}>
+              {data.on ? '켜짐' : '꺼짐'}
+            </span>
+          )}
+        </p>
+        {data && data.version > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {data.version}번째 공지 · 확인한 사람 {data.acked.toLocaleString('ko-KR')}명
+          </p>
+        )}
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        켜면 회원·방문자 모두에게 어느 화면이든 맨 위에 뜨고, [확인]을 한 번 눌러야 닫혀요. 확인한 사람에겐 다시 안 떠요.
+      </p>
+      <label className="mt-3 block text-sm font-medium text-subtle">
+        제목
+        <input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} className={inputCls} placeholder="텔레링크 비상 공지 채널 안내" />
+      </label>
+      <label className="mt-3 block text-sm font-medium text-subtle">
+        내용 <span className="text-xs text-muted-foreground">({body.length}/450)</span>
+        <textarea value={body} maxLength={450} rows={4} onChange={(e) => setBody(e.target.value)} className={inputCls} placeholder="봇 주소가 바뀌면 이 채널에서 알려 드려요. 꼭 들어와 주세요." />
+      </label>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm font-medium text-subtle">
+          들어갈 채널 링크 <span className="text-xs text-muted-foreground">(없으면 비워 두기)</span>
+          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputCls} placeholder="https://t.me/채널아이디" />
+        </label>
+        <label className="block text-sm font-medium text-subtle">
+          버튼 글자
+          <input value={button} maxLength={30} onChange={(e) => setButton(e.target.value)} className={inputCls} placeholder="비상 공지 채널 들어가기" />
+        </label>
+      </div>
+      {data && data.version > 0 && (
+        <label className="mt-3 flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" checked={reshow} onChange={(e) => setReshow(e.target.checked)} />
+          이미 확인한 사람에게도 다시 보이기 (내용을 크게 바꿨을 때)
+        </label>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" disabled={saving} onClick={() => void save(true)} className="h-10 rounded-xl bg-red-500 px-4 text-sm font-semibold text-white disabled:opacity-50">
+          {data?.on ? '저장' : '저장하고 켜기'}
+        </button>
+        {data?.on && (
+          <button type="button" disabled={saving} onClick={() => void save(false)} className="h-10 rounded-xl bg-muted px-4 text-sm font-semibold text-foreground disabled:opacity-50">
+            끄기
+          </button>
+        )}
+        {msg && <span className="text-sm text-subtle">{msg}</span>}
+      </div>
     </div>
   );
 }
