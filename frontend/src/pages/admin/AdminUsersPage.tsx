@@ -736,9 +736,9 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
                     ) : v.isAdvertiser ? (
                       <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-500">광고회원</span>
                     ) : v.isMember ? (
-                      <span className="inline-flex h-8 items-center rounded-lg bg-[#2563eb] px-3.5 text-sm font-extrabold text-white">회원</span>
+                      <span className="inline-flex h-8 w-[68px] items-center justify-center rounded-lg bg-[#2563eb] text-sm font-extrabold text-white">회원</span>
                     ) : (
-                      <span className="inline-flex h-8 items-center rounded-lg bg-[#e11d48] px-3.5 text-sm font-extrabold text-white">비회원</span>
+                      <span className="inline-flex h-8 w-[68px] items-center justify-center rounded-lg bg-[#e11d48] text-sm font-extrabold text-white">비회원</span>
                     )}
                   </td>
                   {byDay && <td className="px-4 py-3 text-right font-bold tabular-nums text-primary">{(v.dayVisits ?? 1).toLocaleString()}회</td>}
