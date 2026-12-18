@@ -1027,11 +1027,12 @@ function ThreadItem({
               onClick={onOpen}
               className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left"
             >
+              {/* 12/18: 공·비 표시는 카테고리 목록처럼 로고 바로 옆(이름 앞) */}
+              <PublicPrivateBadge link={item.link} />
               <span className="text-[15px] font-bold break-keep text-nl-text [overflow-wrap:anywhere]">
                 {item.title}
               </span>
               {item.impersonation && <ImpersonationTag />}
-              <PublicPrivateBadge link={item.link} />
               <span className="shrink-0 text-[13px] text-nl-muted">
                 {item.bumped
                   ? "방금"
