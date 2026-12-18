@@ -1,48 +1,64 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { openSideDrawer } from '../utils/sideDrawer';
-import { getBanners, type PublicBanner } from '../api/ads';
-import { BannerCarousel } from '../components/BannerCarousel';
-import { Link } from 'react-router-dom';
-import { getMyFavorites } from '../api/channels';
-import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
-import { CategoryFilterDrawer } from '../components/CategoryFilterDrawer';
-import { Settings } from 'lucide-react';
-import { getRankingCategories } from '../api/ranking';
-import type { RankingCategoryItem } from '../types/ranking';
-import { ChannelList } from '../components/ChannelList';
-import { useCategories } from '../hooks/useCategories';
-import { useMyFavorites } from '../hooks/useMyFavorites';
-import { useMyRecommendations } from '../hooks/useMyRecommendations';
-import { useAuth } from '../providers/AuthProvider';
-import { hapticSuccess, notifyUser, useTelegram } from '../hooks/useTelegram';
-import type { Channel } from '../types/channel';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { openSideDrawer } from "../utils/sideDrawer";
+import { getBanners, type PublicBanner } from "../api/ads";
+import { BannerCarousel } from "../components/BannerCarousel";
+import { Link } from "react-router-dom";
+import { getMyFavorites } from "../api/channels";
+import {
+  AdultConfirmDialog,
+  hasConfirmedAdult,
+} from "../components/AdultConfirmDialog";
+import { CategoryFilterDrawer } from "../components/CategoryFilterDrawer";
+import { Settings } from "lucide-react";
+import { getRankingCategories } from "../api/ranking";
+import type { RankingCategoryItem } from "../types/ranking";
+import { ChannelList } from "../components/ChannelList";
+import { useCategories } from "../hooks/useCategories";
+import { useMyFavorites } from "../hooks/useMyFavorites";
+import { useMyRecommendations } from "../hooks/useMyRecommendations";
+import { useAuth } from "../providers/AuthProvider";
+import { hapticSuccess, notifyUser, useTelegram } from "../hooks/useTelegram";
+import type { Channel } from "../types/channel";
 
 export function FavoritesPage() {
   const { webApp, isLocalBrowser } = useTelegram();
   const { user, status: authStatus } = useAuth();
   const { searchCategories } = useCategories();
-  const { recommendedIds, recommend, load: loadRecommended } = useMyRecommendations();
-  const { favoriteIds, load: loadFavoriteIds, removeFromFavorites } = useMyFavorites();
+  const {
+    recommendedIds,
+    recommend,
+    load: loadRecommended,
+  } = useMyRecommendations();
+  const {
+    favoriteIds,
+    load: loadFavoriteIds,
+    removeFromFavorites,
+  } = useMyFavorites();
 
   // 골라보기: 여러 카테고리 (비어 있으면 전체)
   const [picked, setPicked] = useState<string[]>([]);
   // 즐겨찾기 배너 광고 (12/16): 맨 위, 홈 배너와 같은 크기
-  const [bannerAds, setBannerAds] = useState<{ rotateSeconds: number; banners: PublicBanner[] } | null>(null);
+  const [bannerAds, setBannerAds] = useState<{
+    rotateSeconds: number;
+    banners: PublicBanner[];
+  } | null>(null);
   useEffect(() => {
-    getBanners({ place: 'favorites' })
+    getBanners({ place: "favorites" })
       .then(setBannerAds)
       .catch(() => undefined);
   }, []);
   const [pendingAdult, setPendingAdult] = useState<string[] | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   /** 전체 · 채널 · 그룹 */
-  const [typeTab, setTypeTab] = useState<'' | 'channel' | 'group'>('');
+  const [typeTab, setTypeTab] = useState<"" | "channel" | "group">("");
   const [adultOpen, setAdultOpen] = useState(false);
   /** 즐겨찾기 전체 (카테고리는 화면에서 걸러 보여 준다) */
   const [allChannels, setAllChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(true);
   /** 카테고리 화면과 같은 아이콘·이름을 쓰기 위한 목록 */
-  const [baseCategories, setBaseCategories] = useState<RankingCategoryItem[]>([]);
+  const [baseCategories, setBaseCategories] = useState<RankingCategoryItem[]>(
+    [],
+  );
 
   useEffect(() => {
     getRankingCategories()
@@ -50,7 +66,7 @@ export function FavoritesPage() {
       .catch(() => setBaseCategories([]));
   }, []);
 
-  const isLoggedIn = authStatus === 'authenticated' && Boolean(user);
+  const isLoggedIn = authStatus === "authenticated" && Boolean(user);
 
   const loadList = useCallback(async () => {
     if (!isLoggedIn) {
@@ -64,14 +80,14 @@ export function FavoritesPage() {
       setAllChannels(items);
     } catch {
       setAllChannels([]);
-      notifyUser(webApp, isLocalBrowser, '즐겨찾기를 불러오지 못했습니다.');
+      notifyUser(webApp, isLocalBrowser, "즐겨찾기를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
   }, [isLoggedIn, webApp, isLocalBrowser]);
 
   useEffect(() => {
-    if (authStatus === 'loading') return;
+    if (authStatus === "loading") return;
     if (!isLoggedIn) {
       setLoading(false);
       return;
@@ -84,18 +100,27 @@ export function FavoritesPage() {
   const pickerCategories = useMemo<RankingCategoryItem[]>(() => {
     const counts = new Map<string, number>();
     for (const channel of allChannels) {
-      const name = channel.category || '기타';
+      const name = channel.category || "기타";
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
-    const base = baseCategories.filter((c) => c.id !== 'all');
+    const base = baseCategories.filter((c) => c.id !== "all");
     const known = new Set(base.map((c) => c.name));
-    const rows: RankingCategoryItem[] = base.map((c) => ({ ...c, count: counts.get(c.name) ?? 0 }));
+    const rows: RankingCategoryItem[] = base.map((c) => ({
+      ...c,
+      count: counts.get(c.name) ?? 0,
+    }));
     for (const [name, count] of counts) {
-      if (!known.has(name)) rows.push({ id: name, name, emoji: '📁', count });
+      if (!known.has(name)) rows.push({ id: name, name, emoji: "📁", count });
     }
-    const allRow = baseCategories.find((c) => c.id === 'all');
+    const allRow = baseCategories.find((c) => c.id === "all");
     return [
-      { id: 'all', name: allRow?.name ?? '전체', emoji: allRow?.emoji ?? '🏆', iconUrl: allRow?.iconUrl, count: allChannels.length },
+      {
+        id: "all",
+        name: allRow?.name ?? "전체",
+        emoji: allRow?.emoji ?? "🏆",
+        iconUrl: allRow?.iconUrl,
+        count: allChannels.length,
+      },
       ...rows,
     ];
   }, [allChannels, baseCategories]);
@@ -104,21 +129,25 @@ export function FavoritesPage() {
     const set = new Set(picked);
     return allChannels.filter(
       (c) =>
-        (!picked.length || set.has(c.category || '기타')) &&
-        (!typeTab || (c.linkType ?? 'channel') === typeTab),
+        (!picked.length || set.has(c.category || "기타")) &&
+        (!typeTab || (c.linkType ?? "channel") === typeTab),
     );
   }, [allChannels, picked, typeTab]);
 
   const handleRecommend = async (id: string) => {
     if (recommendedIds.has(id)) {
-      notifyUser(webApp, isLocalBrowser, '이미 추천한 채널/그룹입니다.');
+      notifyUser(webApp, isLocalBrowser, "이미 추천한 채널/그룹입니다.");
       return;
     }
     try {
       await recommend(id);
       hapticSuccess(webApp, isLocalBrowser);
     } catch {
-      notifyUser(webApp, isLocalBrowser, '이미 추천했거나 추천 처리에 실패했습니다.');
+      notifyUser(
+        webApp,
+        isLocalBrowser,
+        "이미 추천했거나 추천 처리에 실패했습니다.",
+      );
       await loadRecommended();
     }
   };
@@ -131,13 +160,16 @@ export function FavoritesPage() {
       await removeFromFavorites(id);
       hapticSuccess(webApp, isLocalBrowser);
     } catch {
-      notifyUser(webApp, isLocalBrowser, '즐겨찾기 해제에 실패했습니다.');
-      if (removed) setAllChannels((prev) => (prev.some((c) => c.id === id) ? prev : [removed, ...prev]));
+      notifyUser(webApp, isLocalBrowser, "즐겨찾기 해제에 실패했습니다.");
+      if (removed)
+        setAllChannels((prev) =>
+          prev.some((c) => c.id === id) ? prev : [removed, ...prev],
+        );
       await loadFavoriteIds();
     }
   };
 
-  if (authStatus === 'loading') {
+  if (authStatus === "loading") {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] items-center justify-center">
         <p className="text-sm text-tg-hint">확인 중…</p>
@@ -148,7 +180,9 @@ export function FavoritesPage() {
   if (!isLoggedIn) {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col px-4 pt-8">
-        <h1 className="text-[22px] font-bold tracking-tight text-tg-text">즐겨찾기</h1>
+        <h1 className="text-[22px] font-bold tracking-tight text-tg-text">
+          즐겨찾기
+        </h1>
         <p className="mt-3 text-sm leading-relaxed text-tg-hint">
           즐겨찾기는 회원 로그인 후 이용할 수 있습니다.
         </p>
@@ -156,7 +190,7 @@ export function FavoritesPage() {
           to="/my"
           onClick={(e) => {
             e.preventDefault();
-            openSideDrawer('my');
+            openSideDrawer("my");
           }}
           className="mt-6 inline-flex items-center justify-center rounded-2xl bg-tg-button px-4 py-3 text-sm font-semibold text-tg-button-text"
         >
@@ -170,7 +204,10 @@ export function FavoritesPage() {
     <div className="flex min-h-[calc(100dvh-68px)] flex-col">
       {bannerAds && bannerAds.banners.length > 0 ? (
         <div className="px-4 pt-3 pb-0">
-          <BannerCarousel banners={bannerAds.banners} rotateSeconds={bannerAds.rotateSeconds} />
+          <BannerCarousel
+            banners={bannerAds.banners}
+            rotateSeconds={bannerAds.rotateSeconds}
+          />
         </div>
       ) : (
         <div className="pt-1" />
@@ -180,11 +217,13 @@ export function FavoritesPage() {
         instant
         open={drawerOpen}
         // 즐겨찾기한 방이 있는 카테고리만 (없는 분야 카드는 아예 안 보임)
-        categories={pickerCategories.filter((c) => c.id !== 'all' && c.count > 0)}
+        categories={pickerCategories.filter(
+          (c) => c.id !== "all" && c.count > 0,
+        )}
         value={picked}
         onClose={() => setDrawerOpen(false)}
         onApply={(next) => {
-          if (next.includes('성인') && !hasConfirmedAdult()) {
+          if (next.includes("성인") && !hasConfirmedAdult()) {
             setPendingAdult(next);
             setAdultOpen(true);
             return;
@@ -196,12 +235,12 @@ export function FavoritesPage() {
         open={adultOpen}
         onCancel={() => {
           setAdultOpen(false);
-          if (pendingAdult) setPicked(pendingAdult.filter((c) => c !== '성인'));
+          if (pendingAdult) setPicked(pendingAdult.filter((c) => c !== "성인"));
           setPendingAdult(null);
         }}
         onConfirm={() => {
           setAdultOpen(false);
-          setPicked(pendingAdult ?? ['성인']);
+          setPicked(pendingAdult ?? ["성인"]);
           setPendingAdult(null);
         }}
       />
@@ -212,19 +251,21 @@ export function FavoritesPage() {
         <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
           {(
             [
-              { id: '', label: '전체' },
-              { id: 'channel', label: '채널' },
-              { id: 'group', label: '그룹' },
+              { id: "", label: "전체" },
+              { id: "channel", label: "채널" },
+              { id: "group", label: "그룹" },
             ] as const
           ).map((item) => {
             const active = typeTab === item.id;
             return (
               <button
-                key={item.id || 'all'}
+                key={item.id || "all"}
                 type="button"
                 onClick={() => setTypeTab(item.id)}
                 className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
-                  active ? 'bg-nl-card text-tg-text shadow-sm ring-1 ring-nl-line dark:bg-nl-elev dark:ring-white/10' : 'text-tg-hint'
+                  active
+                    ? "bg-nl-card text-tg-text shadow-sm ring-1 ring-nl-line dark:bg-nl-elev dark:ring-white/10"
+                    : "text-tg-hint"
                 }`}
               >
                 {item.label}
@@ -235,32 +276,62 @@ export function FavoritesPage() {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
+          aria-label={
+            picked.length
+              ? `카테고리 골라보기: ${picked.length}개 고름`
+              : "카테고리 골라보기"
+          }
           className={`relative flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
-            picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
+            picked.length ? "text-[#ff4d4f]" : "text-[var(--nl-day)]"
           }`}
         >
           <Settings size={23} strokeWidth={2} />
-          {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
+          {picked.length > 0 && (
+            <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />
+          )}
         </button>
       </div>
 
-      <ChannelList
-        channels={channels}
-        isLoading={loading}
-        recommendedIds={recommendedIds}
-        favoriteIds={favoriteIds}
-        categoryEmojis={searchCategories}
-        onRecommend={handleRecommend}
-        onToggleFavorite={handleToggleFavorite}
-        removeMode
-        sectionTitle=""
-        emptyMessage={
-          picked.length
-            ? '이 카테고리에 저장한 항목이 없습니다.'
-            : '아직 즐겨찾기가 없습니다. 검색 결과에서 ⭐를 눌러 추가해 보세요.'
-        }
-      />
+      {!loading && allChannels.length === 0 ? (
+        // 12/18 사장님 A안: 즐겨찾기가 하나도 없을 때 — 큰 별 + 안내 + [방 찾으러 가기]
+        <div className="flex flex-col items-center px-6 pt-14 pb-10 text-center">
+          <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[rgba(135,116,224,0.16)] text-[36px]">
+            ⭐
+          </div>
+          <p className="mt-4 text-[17px] font-bold text-nl-text">
+            아직 즐겨찾기가 없어요
+          </p>
+          <p className="mt-1.5 text-[14px] leading-[1.6] text-nl-muted">
+            마음에 드는 방에서 ⭐를 누르면
+            <br />
+            여기에 모아 볼 수 있어요
+          </p>
+          <Link
+            to="/"
+            className="mt-6 inline-flex h-11 items-center rounded-2xl px-6 text-[15px] font-bold text-white active:scale-[0.98]"
+            style={{ background: "var(--nl-day)" }}
+          >
+            🔍 방 찾으러 가기
+          </Link>
+        </div>
+      ) : (
+        <ChannelList
+          channels={channels}
+          isLoading={loading}
+          recommendedIds={recommendedIds}
+          favoriteIds={favoriteIds}
+          categoryEmojis={searchCategories}
+          onRecommend={handleRecommend}
+          onToggleFavorite={handleToggleFavorite}
+          removeMode
+          sectionTitle=""
+          emptyMessage={
+            picked.length
+              ? "이 카테고리에 저장한 항목이 없습니다."
+              : "아직 즐겨찾기가 없습니다. 검색 결과에서 ⭐를 눌러 추가해 보세요."
+          }
+        />
+      )}
     </div>
   );
 }
