@@ -861,7 +861,7 @@ export function HomePage() {
                     onClick={() =>
                       openSideDrawer("submit", { prefillLink: query.trim() })
                     }
-                    className="mt-4 h-11 w-full rounded-xl bg-[#229af0] text-[14px] font-bold text-white"
+                    className="mt-4 h-11 w-full rounded-xl bg-[var(--nl-day)] text-[14px] font-bold text-white"
                   >
                     이 방 제보하기
                   </button>
