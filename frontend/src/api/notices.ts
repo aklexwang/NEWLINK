@@ -134,8 +134,9 @@ export async function postToNoticeChannel(input: {
   form.append('buttons', JSON.stringify(input.buttons));
   form.append('pin', input.pin ? '1' : '0');
   if (input.photo) form.append('photo', input.photo);
+  // 기본 JSON 헤더면 axios 가 FormData 를 JSON 으로 바꿔 사진이 빠진다 → multipart 로
   const { data } = await apiClient.post('/admin/notice-channel/post', form, {
-    headers: getAdminAuthHeaders(),
+    headers: { ...getAdminAuthHeaders(), 'Content-Type': 'multipart/form-data' },
     timeout: 60_000,
   });
   return data as { ok: boolean; pinned: boolean; link: string };
