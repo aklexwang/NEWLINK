@@ -1,3 +1,4 @@
+import { AnalyticsModule } from '../analytics/analytics.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Channel } from '../channels/channel.entity';
@@ -43,6 +44,7 @@ import { AppSetting } from './app-setting.entity';
       User,
     ]),
     NotificationsModule,
+    AnalyticsModule,
   ],
   controllers: [
     PublicAdsController,

@@ -1,3 +1,4 @@
+import { SearchTermsService } from '../analytics/search-terms.service';
 import {
   Body,
   Controller,
@@ -48,6 +49,7 @@ export class PublicAdsController {
     private readonly stats: AdStatsService,
     private readonly textAds: TextAdsService,
     private readonly feedAds: FeedAdsService,
+    private readonly searchTerms: SearchTermsService,
   ) {}
 
   /** 홈 피드 광고 (피드 글 사이, 12/16) */
@@ -88,11 +90,14 @@ export class PublicAdsController {
 
   /** 회원 화면 배너. ?place=category&category=이름 이면 카테고리 화면 광고 */
   @Get('banners')
-  banners(
+  async banners(
     @Query('place') place?: string,
     @Query('category') category?: string,
     @Query('q') q?: string,
   ) {
+    // 검색 결과 배너: 금지어 검색이면 단어 맞춤 광고를 붙이지 않는다 (단어 없는 일반 광고만)
+    if (place === 'search' && q && (await this.searchTerms.check(q)).blocked)
+      q = undefined;
     return this.ads.listPublic(
       place === 'category'
         ? 'category'
