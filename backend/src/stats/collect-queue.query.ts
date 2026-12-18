@@ -13,6 +13,7 @@ export const COLLECT_QUEUE_COLUMNS = [
   'memberCount',
   'lastCollectedAt',
   'nextCollectAt',
+  'category',
 ] as const satisfies ReadonlyArray<keyof Channel>;
 
 /** 한 회차에 뽑는 최대 채널 수. 시간 예산이 끝나면 남은 것은 다음 회차에 그대로 대상이다 */

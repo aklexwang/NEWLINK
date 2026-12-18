@@ -485,6 +485,16 @@ export class StatsJobService implements OnModuleInit {
           `홈 피드 방 수집 실패: ${error instanceof Error ? error.message : error}`,
         );
       }
+      // 12/18: 박제방 중 light 가 못 읽는 방(초대방·미리보기 막힌 방)도 수집 시각이 지났으면 수집 계정으로
+      try {
+        await this.collector.collectFastCategoryDue({
+          deadlineMs: Date.now() + LIGHT_FIRST_COLLECT_BUDGET_MS,
+        });
+      } catch (error) {
+        this.logger.warn(
+          `박제방 수집 실패: ${error instanceof Error ? error.message : error}`,
+        );
+      }
       // 대기 중인 입장 요청이 승인됐는지 확인(승인됐으면 글·조회까지 읽어 "승인됨")
       await this.recheckPendingJoinRequests();
       await this.collector.collectLightAll(

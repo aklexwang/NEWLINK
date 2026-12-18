@@ -1,3 +1,4 @@
+import { FAST_COLLECT_CATEGORIES } from './collect-queue.logic';
 import { Injectable, Optional, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -358,6 +359,49 @@ export class ChannelCollectorService {
       );
     }
     return { ok, fail, ids };
+  }
+
+  /**
+   * light 회차 (12/18 사장님 결정): 박제방 중 light 가 못 읽는 방(초대방·그룹·미리보기 막힌 방)을
+   * 수집 시각(6시간)이 지났으면 수집 계정으로 읽는다. 회차마다 최대 30개.
+   */
+  async collectFastCategoryDue(options?: {
+    deadlineMs?: number;
+  }): Promise<{ ok: number; fail: number }> {
+    const due = await selectDueChannels(this.channelRepository, { limit: 200 });
+    const channels = due
+      .filter(
+        (c) =>
+          c.category != null &&
+          FAST_COLLECT_CATEGORIES[c.category] != null &&
+          !isLightCollectTarget(c),
+      )
+      .slice(0, 30);
+    let ok = 0;
+    let fail = 0;
+    for (let i = 0; i < channels.length; i += 1) {
+      if (i > 0 && isCollectBudgetOver(options?.deadlineMs)) break;
+      try {
+        const result = await withTimeout(
+          this.collectPublicPageNow(channels[i]),
+          CHANNEL_COLLECT_TIMEOUT_MS,
+          'timeout:channel',
+        );
+        if (result.ok) ok += 1;
+        else fail += 1;
+      } catch (error) {
+        fail += 1;
+        this.logger.warn(
+          `박제방 수집 실패(${channels[i].id}): ${error instanceof Error ? error.message : error}`,
+        );
+      }
+      if (i < channels.length - 1) await sleep(CHANNEL_GAP_MS);
+    }
+    if (channels.length > 0)
+      this.logger.log(
+        `박제방 수집: 성공 ${ok} / 실패 ${fail} (대상 ${channels.length})`,
+      );
+    return { ok, fail };
   }
 
   /** light 회차: 홈 피드에 고른 방을 다시 읽는다 (어드민 [지금 수집]과 같은 길: 초대방·미리보기 막힌 방은 수집 계정) */
