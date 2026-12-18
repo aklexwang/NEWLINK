@@ -86,10 +86,13 @@ export class TextAdsService {
     if (input.link !== undefined || creating) {
       // 링크는 비워도 된다 (12/17): 비우면 눌러도 아무 데도 안 감. 넣었는데 잘못된 링크면 알려 줌
       const empty =
-        input.link == null || (typeof input.link === 'string' && !input.link.trim());
+        input.link == null ||
+        (typeof input.link === 'string' && !input.link.trim());
       const link = empty ? null : normalizeBannerLink(input.link);
       if (!empty && !link)
-        throw new BadRequestException('텔레그램 링크(t.me/…)가 맞는지 확인해 주세요.');
+        throw new BadRequestException(
+          '텔레그램 링크(t.me/…)가 맞는지 확인해 주세요.',
+        );
       row.link = link;
     }
     if (input.startsOn !== undefined)

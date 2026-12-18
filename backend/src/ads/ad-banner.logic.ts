@@ -90,13 +90,49 @@ export const BANNER_PLACEMENT_HOME = 'home';
 export const BANNER_PLACEMENT_CATEGORY_MAIN = 'category:all';
 /** 즐겨찾기 화면 맨 위 (12/16) */
 export const BANNER_PLACEMENT_FAVORITES = 'favorites';
+/** 홈 검색 결과 맨 위 (12/18) */
+export const BANNER_PLACEMENT_SEARCH = 'search';
+
+/** "마사지, 스파" → ['마사지','스파'] (소문자·공백 제거, 최대 20개) */
+export function parseBannerKeywords(raw: unknown): string[] {
+  if (typeof raw !== 'string') return [];
+  return [
+    ...new Set(
+      raw
+        .split(/[,\n]/)
+        .map((w) => w.trim().toLowerCase().replace(/\s+/g, ''))
+        .filter((w) => w.length >= 1 && w.length <= 30),
+    ),
+  ].slice(0, 20);
+}
+
+/** 검색 결과 배너 고르기: 검색어에 단어가 들어 있는 광고 먼저. 단어 없는 광고는 모든 검색에 */
+export function pickSearchBanners<T extends { keywords?: string | null }>(
+  live: T[],
+  query: string | null | undefined,
+): T[] {
+  const q = (query ?? '').toLowerCase().replace(/\s+/g, '');
+  const matched: T[] = [];
+  const general: T[] = [];
+  for (const b of live) {
+    const words = parseBannerKeywords(b.keywords ?? '');
+    if (words.length === 0) general.push(b);
+    else if (q && words.some((w) => q.includes(w))) matched.push(b);
+  }
+  return matched.length > 0 ? matched : general;
+}
 
 export function normalizeBannerPlacement(raw: unknown): string | null {
   if (raw === undefined || raw === null || raw === '')
     return BANNER_PLACEMENT_HOME;
   if (typeof raw !== 'string') return null;
   const v = raw.trim();
-  if (v === BANNER_PLACEMENT_HOME || v === BANNER_PLACEMENT_FAVORITES) return v;
+  if (
+    v === BANNER_PLACEMENT_HOME ||
+    v === BANNER_PLACEMENT_FAVORITES ||
+    v === BANNER_PLACEMENT_SEARCH
+  )
+    return v;
   const m = /^category:(.{1,48})$/.exec(v);
   return m ? `category:${m[1].trim()}` : null;
 }
@@ -122,8 +158,13 @@ export function pickCategoryBanners<T extends { placement: string }>(
  * 초 단위 판매: 자리(홈 배너 / 카테고리 배너)마다 한 바퀴 총 노출시간을 정하고,
  * 광고마다 몇 초씩 보여 줄지 판다. 팔린 초의 합이 한 바퀴 길이가 된다(남은 초는 버림).
  */
-export type BannerSlot = 'home' | 'category' | 'favorites';
-export const BANNER_SLOTS: BannerSlot[] = ['home', 'category', 'favorites'];
+export type BannerSlot = 'home' | 'category' | 'favorites' | 'search';
+export const BANNER_SLOTS: BannerSlot[] = [
+  'home',
+  'category',
+  'favorites',
+  'search',
+];
 export const BANNER_SLOT_TOTAL_DEFAULT = 60;
 export const BANNER_SLOT_TOTAL_MAX = 3600;
 export const BANNER_SECONDS_DEFAULT = 5;
@@ -133,6 +174,7 @@ export function bannerSlotOf(placement: string | null | undefined): BannerSlot {
   const p = placement || BANNER_PLACEMENT_HOME;
   if (p === BANNER_PLACEMENT_HOME) return 'home';
   if (p === BANNER_PLACEMENT_FAVORITES) return 'favorites';
+  if (p === BANNER_PLACEMENT_SEARCH) return 'search';
   return 'category';
 }
 

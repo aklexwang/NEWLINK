@@ -55,6 +55,7 @@ function BannerEditor({
   const [isActive, setIsActive] = useState(banner?.isActive ?? true);
   const [seconds, setSeconds] = useState(String(banner?.displaySeconds ?? 5));
   const [placement, setPlacement] = useState(banner?.placement ?? defaultPlacement);
+  const [keywords, setKeywords] = useState(banner?.keywords ?? '');
   // 카테고리 자리는 얇은 배너(카테고리 선택 상자와 같은 높이)
   // 카테고리 배너도 홈 배너와 같은 크기(3:1)로 나온다 (12/13)
   const slim = false;
@@ -145,6 +146,7 @@ function BannerEditor({
         paidOn,
         advertiserTelegramId: advertiser,
         displaySeconds: Number(seconds) || 5,
+        ...(mode === 'search' ? { keywords } : {}),
         image,
       };
       if (banner) await updateAdminBanner(banner.id, form);
@@ -198,6 +200,20 @@ function BannerEditor({
               !categoryNames.includes(placement.slice(9)) && <option value={placement}>{bannerPlacementLabel(placement)}</option>}
           </select>
         </label>
+        )}
+        {mode === 'search' && (
+          <label className="block text-sm font-medium text-subtle sm:col-span-2">
+            이 단어로 검색할 때만 보이기 <span className="text-muted-foreground">(쉼표로 여러 개 · 비우면 모든 검색에 나옴)</span>
+            <input
+              value={keywords}
+              onChange={(e) => setKeywords(e.target.value)}
+              className={inputClass}
+              placeholder="예: 마사지, 스파, 마닐라"
+            />
+            <span className="mt-1 block text-xs text-muted-foreground">
+              검색어에 단어가 들어 있는 광고가 있으면 그 광고만, 없으면 단어를 비워 둔 광고가 나와요.
+            </span>
+          </label>
         )}
         <label className="block text-sm font-medium text-subtle">
           광고 이름 (관리용)
@@ -271,7 +287,7 @@ function BannerEditor({
   );
 }
 
-export type BannerMode = 'home' | 'category' | 'favorites';
+export type BannerMode = 'home' | 'category' | 'favorites' | 'search';
 
 const isCategoryPlacement = (p: string | undefined) => (p ?? 'home').startsWith('category:');
 
@@ -358,18 +374,25 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
   };
 
   const modeOf = (p: string | undefined): BannerMode =>
-    isCategoryPlacement(p) ? 'category' : p === 'favorites' ? 'favorites' : 'home';
+    isCategoryPlacement(p) ? 'category' : p === 'favorites' ? 'favorites' : p === 'search' ? 'search' : 'home';
   const modeBanners = banners.filter((b) => modeOf(b.placement) === mode);
   const shown = modeBanners;
   const liveCount = shown.filter((b) => b.live).length;
   // 카테고리 배너는 한 바퀴를 같이 쓰므로 새 배너는 '카테고리 메인' 자리로
-  const defaultPlacement = mode === 'category' ? 'category:all' : mode === 'favorites' ? 'favorites' : 'home';
+  const defaultPlacement =
+    mode === 'category' ? 'category:all' : mode === 'favorites' ? 'favorites' : mode === 'search' ? 'search' : 'home';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {mode === 'category' ? '카테고리 화면 위 · ' : mode === 'favorites' ? '즐겨찾기 화면 맨 위 · ' : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
+          {mode === 'category'
+            ? '카테고리 화면 위 · '
+            : mode === 'favorites'
+              ? '즐겨찾기 화면 맨 위 · '
+              : mode === 'search'
+                ? '홈 검색 결과 맨 위 · '
+                : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
         </p>
         <button type="button" onClick={() => setAdding((v) => !v)} className="h-11 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white">
           {adding ? '닫기' : '+ 배너 추가'}
@@ -379,7 +402,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
 
       <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
         <p className="text-base font-bold text-foreground">
-          ⏱ {mode === 'category' ? '카테고리 배너' : mode === 'favorites' ? '즐겨찾기 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
+          ⏱ {mode === 'category' ? '카테고리 배너' : mode === 'favorites' ? '즐겨찾기 배너' : mode === 'search' ? '검색 결과 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
         </p>
         <p className="mt-1 text-sm text-subtle">
           광고마다 산 초만큼 보여 주고 다음으로 넘어가요. 팔린 초를 합친 만큼이 한 바퀴이고, 남은 초는 그냥 건너뛰어요.
@@ -507,6 +530,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                     <p className="mt-1 text-sm text-subtle">
                       <span className="mr-1.5 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">
                         📍 {bannerPlacementLabel(banner.placement)}
+                        {banner.keywords ? ` · 🔑 ${banner.keywords}` : ''}
                       </span>
                       {secEditId === banner.id ? (
                         <span className="mr-1.5 inline-flex items-center gap-1 align-middle">

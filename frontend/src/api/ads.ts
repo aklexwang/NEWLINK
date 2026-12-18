@@ -1,5 +1,5 @@
-import { API_BASE, apiClient, gateHeaders } from './client';
-import { getAdminAuthHeaders } from '../utils/adminAccess';
+import { API_BASE, apiClient, gateHeaders } from "./client";
+import { getAdminAuthHeaders } from "../utils/adminAccess";
 
 export type PublicBanner = {
   id: string;
@@ -34,10 +34,16 @@ export type AdminBanner = PublicBanner & {
   displaySeconds: number;
   slot: BannerSlot;
   holdsSeconds: boolean;
+  /** 검색 결과 배너: 쉼표로 나눈 단어 (비우면 모든 검색) */
+  keywords?: string;
 };
 
-export type BannerSlot = 'home' | 'category' | 'favorites';
-export type BannerSlotInfo = { totalSeconds: number; pricePerSecond: number; usedSeconds: number };
+export type BannerSlot = "home" | "category" | "favorites" | "search";
+export type BannerSlotInfo = {
+  totalSeconds: number;
+  pricePerSecond: number;
+  usedSeconds: number;
+};
 
 /** 권장 배너 크기(픽셀). 서버 ad-banner.logic 과 같음 */
 export const BANNER_SIZE = { width: 1200, height: 400, maxMb: 1 };
@@ -45,31 +51,40 @@ export const BANNER_ROTATE_CHOICES = [1, 2, 3, 5, 7, 10];
 
 /** 회원 화면 배너. 카테고리 화면은 { place: 'category', category } (그 카테고리 → 카테고리 메인 → 홈 순) */
 export async function getBanners(
-  opts: { place?: 'home' | 'category' | 'favorites'; category?: string } = {},
+  opts: {
+    place?: "home" | "category" | "favorites" | "search";
+    category?: string;
+    q?: string;
+  } = {},
 ): Promise<{ rotateSeconds: number; banners: PublicBanner[] }> {
   const params: Record<string, string> = {};
-  if (opts.place === 'category') {
-    params.place = 'category';
+  if (opts.place === "category") {
+    params.place = "category";
     if (opts.category) params.category = opts.category;
   }
-  if (opts.place === 'favorites') params.place = 'favorites';
-  const { data } = await apiClient.get('/ads/banners', { params });
+  if (opts.place === "favorites") params.place = "favorites";
+  if (opts.place === "search") {
+    params.place = "search";
+    if (opts.q) params.q = opts.q.slice(0, 60);
+  }
+  const { data } = await apiClient.get("/ads/banners", { params });
   return data;
 }
 
 /** 광고 자리 이름 */
 export function bannerPlacementLabel(placement: string | undefined): string {
-  if (!placement || placement === 'home') return '홈';
-  if (placement === 'favorites') return '즐겨찾기';
-  if (placement === 'category:all') return '카테고리 메인';
-  return `카테고리 · ${placement.slice('category:'.length)}`;
+  if (!placement || placement === "home") return "홈";
+  if (placement === "favorites") return "즐겨찾기";
+  if (placement === "search") return "검색 결과";
+  if (placement === "category:all") return "카테고리 메인";
+  return `카테고리 · ${placement.slice("category:".length)}`;
 }
 
 /** 배너 클릭 기록. 이동을 막지 않게 기다리지 않는다 */
 export function trackBannerClick(id: string): void {
   try {
     void fetch(`${API_BASE}/ads/banners/${encodeURIComponent(id)}/click`, {
-      method: 'POST',
+      method: "POST",
       keepalive: true,
     }).catch(() => undefined);
   } catch {
@@ -82,7 +97,9 @@ export async function getAdminBanners(): Promise<{
   slots: Record<BannerSlot, BannerSlotInfo>;
   banners: AdminBanner[];
 }> {
-  const { data } = await apiClient.get('/admin/ad-banners', { headers: getAdminAuthHeaders() });
+  const { data } = await apiClient.get("/admin/ad-banners", {
+    headers: getAdminAuthHeaders(),
+  });
   return data;
 }
 
@@ -100,44 +117,57 @@ export type BannerForm = {
   advertiserTelegramId?: string;
   /** 노출 초 (1~600) */
   displaySeconds?: number;
+  /** 검색 결과 배너 단어 */
+  keywords?: string;
   image?: File | null;
 };
 
 function toFormData(form: BannerForm): FormData {
   const data = new FormData();
-  if (form.title !== undefined) data.append('title', form.title);
-  if (form.link !== undefined) data.append('link', form.link);
-  if (form.startsOn !== undefined) data.append('startsOn', form.startsOn);
-  if (form.endsOn !== undefined) data.append('endsOn', form.endsOn);
-  if (form.sortOrder !== undefined) data.append('sortOrder', String(form.sortOrder));
-  if (form.isActive !== undefined) data.append('isActive', String(form.isActive));
-  if (form.placement !== undefined) data.append('placement', form.placement);
-  if (form.paidUsdt !== undefined) data.append('paidUsdt', form.paidUsdt);
-  if (form.paidOn !== undefined) data.append('paidOn', form.paidOn);
+  if (form.title !== undefined) data.append("title", form.title);
+  if (form.link !== undefined) data.append("link", form.link);
+  if (form.startsOn !== undefined) data.append("startsOn", form.startsOn);
+  if (form.endsOn !== undefined) data.append("endsOn", form.endsOn);
+  if (form.sortOrder !== undefined)
+    data.append("sortOrder", String(form.sortOrder));
+  if (form.isActive !== undefined)
+    data.append("isActive", String(form.isActive));
+  if (form.placement !== undefined) data.append("placement", form.placement);
+  if (form.paidUsdt !== undefined) data.append("paidUsdt", form.paidUsdt);
+  if (form.paidOn !== undefined) data.append("paidOn", form.paidOn);
   if (form.advertiserTelegramId !== undefined)
-    data.append('advertiserTelegramId', form.advertiserTelegramId);
-  if (form.displaySeconds !== undefined) data.append('displaySeconds', String(form.displaySeconds));
-  if (form.image) data.append('image', form.image);
+    data.append("advertiserTelegramId", form.advertiserTelegramId);
+  if (form.displaySeconds !== undefined)
+    data.append("displaySeconds", String(form.displaySeconds));
+  if (form.keywords !== undefined) data.append("keywords", form.keywords);
+  if (form.image) data.append("image", form.image);
   return data;
 }
 
 /** 기본 JSON 헤더를 쓰면 axios가 FormData를 JSON으로 바꿔 파일이 빠진다 → multipart로 명시. */
 function multipartHeaders() {
-  return { ...getAdminAuthHeaders(), 'Content-Type': 'multipart/form-data' };
+  return { ...getAdminAuthHeaders(), "Content-Type": "multipart/form-data" };
 }
 
 export async function createAdminBanner(form: BannerForm): Promise<void> {
-  await apiClient.post('/admin/ad-banners', toFormData(form), { headers: multipartHeaders() });
+  await apiClient.post("/admin/ad-banners", toFormData(form), {
+    headers: multipartHeaders(),
+  });
 }
 
-export async function updateAdminBanner(id: string, form: BannerForm): Promise<void> {
+export async function updateAdminBanner(
+  id: string,
+  form: BannerForm,
+): Promise<void> {
   await apiClient.patch(`/admin/ad-banners/${id}`, toFormData(form), {
     headers: multipartHeaders(),
   });
 }
 
 export async function deleteAdminBanner(id: string): Promise<void> {
-  await apiClient.delete(`/admin/ad-banners/${id}`, { headers: getAdminAuthHeaders() });
+  await apiClient.delete(`/admin/ad-banners/${id}`, {
+    headers: getAdminAuthHeaders(),
+  });
 }
 
 /** 자리별 총 노출시간·1초당 한 달 단가 저장 */
@@ -145,7 +175,11 @@ export async function setBannerSlot(
   slot: BannerSlot,
   input: { totalSeconds?: number; pricePerSecond?: number },
 ): Promise<void> {
-  await apiClient.put('/admin/ad-banners/settings/slot', { slot, ...input }, { headers: getAdminAuthHeaders() });
+  await apiClient.put(
+    "/admin/ad-banners/settings/slot",
+    { slot, ...input },
+    { headers: getAdminAuthHeaders() },
+  );
 }
 
 /** 광고비 계산: 초 × 1초당 한 달 단가 × 개월 (기간이 없으면 1개월) */
@@ -157,15 +191,19 @@ export function bannerCost(
 ): { months: number; amount: number } {
   let months = 1;
   if (startsAt && endsAt) {
-    const days = (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 86_400_000;
+    const days =
+      (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 86_400_000;
     if (days > 0) months = Math.round((days / 30) * 10) / 10;
   }
-  return { months, amount: Math.round(seconds * pricePerSecond * months * 100) / 100 };
+  return {
+    months,
+    amount: Math.round(seconds * pricePerSecond * months * 100) / 100,
+  };
 }
 
 export async function setBannerRotateSeconds(seconds: number): Promise<number> {
   const { data } = await apiClient.put(
-    '/admin/ad-banners/settings/rotate',
+    "/admin/ad-banners/settings/rotate",
     { seconds },
     { headers: getAdminAuthHeaders() },
   );
@@ -173,13 +211,16 @@ export async function setBannerRotateSeconds(seconds: number): Promise<number> {
 }
 
 /** 광고 노출 기록: 같은 광고는 이 브라우저에서 하루 한 번만 센다 */
-export function trackAdImpressions(kind: 'banner' | 'rank', ids: string[]): void {
+export function trackAdImpressions(
+  kind: "banner" | "rank",
+  ids: string[],
+): void {
   const day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
   const fresh = ids.filter((id) => {
     const key = `tl-ad-seen:${kind}:${id}:${day}`;
     try {
       if (sessionStorage.getItem(key)) return false;
-      sessionStorage.setItem(key, '1');
+      sessionStorage.setItem(key, "1");
     } catch {
       /* 저장 못 하면 그냥 보낸다 */
     }
@@ -188,10 +229,12 @@ export function trackAdImpressions(kind: 'banner' | 'rank', ids: string[]): void
   if (fresh.length === 0) return;
   try {
     void fetch(`${API_BASE}/ads/impressions`, {
-      method: 'POST',
+      method: "POST",
       keepalive: true,
-      headers: { 'Content-Type': 'application/json', ...gateHeaders() },
-      body: JSON.stringify(kind === 'banner' ? { banners: fresh } : { rank: fresh }),
+      headers: { "Content-Type": "application/json", ...gateHeaders() },
+      body: JSON.stringify(
+        kind === "banner" ? { banners: fresh } : { rank: fresh },
+      ),
     }).catch(() => undefined);
   } catch {
     /* 기록 실패는 무시 */
@@ -200,10 +243,16 @@ export function trackAdImpressions(kind: 'banner' | 'rank', ids: string[]): void
 
 export type AdDailyRow = { day: string; impressions: number; clicks: number };
 
-export async function getAdDaily(kind: 'banner' | 'rank', id: string): Promise<AdDailyRow[]> {
-  const { data } = await apiClient.get<AdDailyRow[]>(`/admin/ad-stats/${kind}/${id}`, {
-    headers: getAdminAuthHeaders(),
-  });
+export async function getAdDaily(
+  kind: "banner" | "rank",
+  id: string,
+): Promise<AdDailyRow[]> {
+  const { data } = await apiClient.get<AdDailyRow[]>(
+    `/admin/ad-stats/${kind}/${id}`,
+    {
+      headers: getAdminAuthHeaders(),
+    },
+  );
   return data;
 }
 
@@ -211,14 +260,16 @@ export async function getAdDaily(kind: 'banner' | 'rank', id: string): Promise<A
 export type PublicTextAd = { id: string; text: string; link: string | null };
 
 export async function getTextAd(): Promise<PublicTextAd | null> {
-  const { data } = await apiClient.get<{ item: PublicTextAd | null }>('/ads/text');
+  const { data } = await apiClient.get<{ item: PublicTextAd | null }>(
+    "/ads/text",
+  );
   return data.item ?? null;
 }
 
 export function trackTextAdClick(id: string): void {
   try {
     void fetch(`${API_BASE}/ads/text/${encodeURIComponent(id)}/click`, {
-      method: 'POST',
+      method: "POST",
       keepalive: true,
     }).catch(() => undefined);
   } catch {
@@ -253,21 +304,32 @@ export type TextAdForm = {
 };
 
 export async function getAdminTextAds(): Promise<AdminTextAd[]> {
-  const { data } = await apiClient.get<AdminTextAd[]>('/admin/text-ads', { headers: getAdminAuthHeaders() });
+  const { data } = await apiClient.get<AdminTextAd[]>("/admin/text-ads", {
+    headers: getAdminAuthHeaders(),
+  });
   return data;
 }
 export async function createAdminTextAd(form: TextAdForm): Promise<void> {
-  await apiClient.post('/admin/text-ads', form, { headers: getAdminAuthHeaders() });
+  await apiClient.post("/admin/text-ads", form, {
+    headers: getAdminAuthHeaders(),
+  });
 }
-export async function updateAdminTextAd(id: string, form: TextAdForm): Promise<void> {
-  await apiClient.patch(`/admin/text-ads/${id}`, form, { headers: getAdminAuthHeaders() });
+export async function updateAdminTextAd(
+  id: string,
+  form: TextAdForm,
+): Promise<void> {
+  await apiClient.patch(`/admin/text-ads/${id}`, form, {
+    headers: getAdminAuthHeaders(),
+  });
 }
 export async function deleteAdminTextAd(id: string): Promise<void> {
-  await apiClient.delete(`/admin/text-ads/${id}`, { headers: getAdminAuthHeaders() });
+  await apiClient.delete(`/admin/text-ads/${id}`, {
+    headers: getAdminAuthHeaders(),
+  });
 }
 
 /** 홈 피드 광고 (피드 글 사이, 12/16) */
-export type FeedAdKind = 'chips' | 'card' | 'banner';
+export type FeedAdKind = "chips" | "card" | "banner";
 export type FeedAdChip = { emoji: string; label: string; link: string | null };
 export type PublicFeedAd = {
   id: string;
@@ -279,16 +341,23 @@ export type PublicFeedAd = {
   imageUrl: string | null;
 };
 
-export async function getFeedAds(): Promise<{ interval: number; items: PublicFeedAd[] }> {
-  const { data } = await apiClient.get<{ interval: number; items: PublicFeedAd[] }>('/ads/feed');
+export async function getFeedAds(): Promise<{
+  interval: number;
+  items: PublicFeedAd[];
+}> {
+  const { data } = await apiClient.get<{
+    interval: number;
+    items: PublicFeedAd[];
+  }>("/ads/feed");
   return { interval: data.interval || 5, items: data.items ?? [] };
 }
 
 export function trackFeedAdClick(id: string): void {
   try {
-    void fetch(`${API_BASE}/ads/feed/${encodeURIComponent(id)}/click`, { method: 'POST', keepalive: true }).catch(
-      () => undefined,
-    );
+    void fetch(`${API_BASE}/ads/feed/${encodeURIComponent(id)}/click`, {
+      method: "POST",
+      keepalive: true,
+    }).catch(() => undefined);
   } catch {
     /* 기록 실패는 무시 */
   }
@@ -324,36 +393,65 @@ export type FeedAdForm = {
 
 function feedAdFormData(form: FeedAdForm): FormData {
   const data = new FormData();
-  (['kind', 'title', 'text', 'link', 'startsOn', 'endsOn', 'paidUsdt', 'paidOn'] as const).forEach((k) => {
+  (
+    [
+      "kind",
+      "title",
+      "text",
+      "link",
+      "startsOn",
+      "endsOn",
+      "paidUsdt",
+      "paidOn",
+    ] as const
+  ).forEach((k) => {
     const v = form[k];
     if (v !== undefined) data.append(k, v);
   });
-  if (form.items !== undefined) data.append('items', JSON.stringify(form.items));
-  if (form.sortOrder !== undefined) data.append('sortOrder', String(form.sortOrder));
-  if (form.isActive !== undefined) data.append('isActive', String(form.isActive));
-  if (form.removeImage) data.append('removeImage', 'true');
-  if (form.image) data.append('image', form.image);
+  if (form.items !== undefined)
+    data.append("items", JSON.stringify(form.items));
+  if (form.sortOrder !== undefined)
+    data.append("sortOrder", String(form.sortOrder));
+  if (form.isActive !== undefined)
+    data.append("isActive", String(form.isActive));
+  if (form.removeImage) data.append("removeImage", "true");
+  if (form.image) data.append("image", form.image);
   return data;
 }
 
-export async function getAdminFeedAds(): Promise<{ interval: number; items: AdminFeedAd[] }> {
-  const { data } = await apiClient.get<{ interval: number; items: AdminFeedAd[] }>('/admin/feed-ads', {
+export async function getAdminFeedAds(): Promise<{
+  interval: number;
+  items: AdminFeedAd[];
+}> {
+  const { data } = await apiClient.get<{
+    interval: number;
+    items: AdminFeedAd[];
+  }>("/admin/feed-ads", {
     headers: getAdminAuthHeaders(),
   });
   return data;
 }
 export async function createAdminFeedAd(form: FeedAdForm): Promise<void> {
-  await apiClient.post('/admin/feed-ads', feedAdFormData(form), { headers: multipartHeaders() });
+  await apiClient.post("/admin/feed-ads", feedAdFormData(form), {
+    headers: multipartHeaders(),
+  });
 }
-export async function updateAdminFeedAd(id: string, form: FeedAdForm): Promise<void> {
-  await apiClient.patch(`/admin/feed-ads/${id}`, feedAdFormData(form), { headers: multipartHeaders() });
+export async function updateAdminFeedAd(
+  id: string,
+  form: FeedAdForm,
+): Promise<void> {
+  await apiClient.patch(`/admin/feed-ads/${id}`, feedAdFormData(form), {
+    headers: multipartHeaders(),
+  });
 }
 export async function deleteAdminFeedAd(id: string): Promise<void> {
-  await apiClient.delete(`/admin/feed-ads/${id}`, { headers: getAdminAuthHeaders() });
+  await apiClient.delete(`/admin/feed-ads/${id}`, {
+    headers: getAdminAuthHeaders(),
+  });
 }
 export async function setFeedAdInterval(interval: number): Promise<number> {
   const { data } = await apiClient.put<{ interval: number }>(
-    '/admin/feed-ads/settings/interval',
+    "/admin/feed-ads/settings/interval",
     { interval },
     { headers: getAdminAuthHeaders() },
   );
@@ -362,21 +460,31 @@ export async function setFeedAdInterval(interval: number): Promise<number> {
 
 /** 우리 텔레링크 제휴문의 배너(@Kplay33 로 연결된 배너): 앱 안 제휴문의 화면으로 */
 export function isHouseAdBanner(link: string | null | undefined): boolean {
-  return /t(elegram)?\.me\/kplay33\b/i.test(link ?? '');
+  return /t(elegram)?\.me\/kplay33\b/i.test(link ?? "");
 }
 
-export const AD_INQUIRY_PRODUCTS = ['홈 배너', '카테고리 배너', '카테고리 상위 노출', '한 줄 문구', '기타 제휴'] as const;
+export const AD_INQUIRY_PRODUCTS = [
+  "홈 배너",
+  "카테고리 배너",
+  "카테고리 상위 노출",
+  "한 줄 문구",
+  "기타 제휴",
+] as const;
 
 /** 제휴문의 처리 상태 */
 export const AD_INQUIRY_STATUSES = [
-  { id: 'new', label: '새 문의', tone: 'bg-sky-100 text-sky-800' },
-  { id: 'contacted', label: '연락함', tone: 'bg-indigo-100 text-indigo-800' },
-  { id: 'negotiating', label: '협의 중', tone: 'bg-amber-100 text-amber-800' },
-  { id: 'contracted', label: '계약 완료', tone: 'bg-emerald-100 text-emerald-800' },
-  { id: 'hold', label: '보류', tone: 'bg-zinc-200 text-zinc-700' },
-  { id: 'closed', label: '종료', tone: 'bg-rose-100 text-rose-800' },
+  { id: "new", label: "새 문의", tone: "bg-sky-100 text-sky-800" },
+  { id: "contacted", label: "연락함", tone: "bg-indigo-100 text-indigo-800" },
+  { id: "negotiating", label: "협의 중", tone: "bg-amber-100 text-amber-800" },
+  {
+    id: "contracted",
+    label: "계약 완료",
+    tone: "bg-emerald-100 text-emerald-800",
+  },
+  { id: "hold", label: "보류", tone: "bg-zinc-200 text-zinc-700" },
+  { id: "closed", label: "종료", tone: "bg-rose-100 text-rose-800" },
 ] as const;
-export type AdInquiryStatus = (typeof AD_INQUIRY_STATUSES)[number]['id'];
+export type AdInquiryStatus = (typeof AD_INQUIRY_STATUSES)[number]["id"];
 
 export async function submitAdInquiry(input: {
   products: string[];
@@ -384,7 +492,7 @@ export async function submitAdInquiry(input: {
   contact: string;
   message: string;
 }): Promise<void> {
-  await apiClient.post('/ad-inquiries', input);
+  await apiClient.post("/ad-inquiries", input);
 }
 
 export type AdminAdInquiry = {
@@ -402,14 +510,24 @@ export type AdminAdInquiry = {
 };
 
 export async function getAdminAdInquiries(): Promise<AdminAdInquiry[]> {
-  const { data } = await apiClient.get<AdminAdInquiry[]>('/admin/ad-inquiries', { headers: getAdminAuthHeaders() });
+  const { data } = await apiClient.get<AdminAdInquiry[]>(
+    "/admin/ad-inquiries",
+    { headers: getAdminAuthHeaders() },
+  );
   return data;
 }
 
-export async function updateAdminAdInquiry(id: string, body: { status?: AdInquiryStatus; memo?: string }): Promise<void> {
-  await apiClient.patch(`/admin/ad-inquiries/${id}`, body, { headers: getAdminAuthHeaders() });
+export async function updateAdminAdInquiry(
+  id: string,
+  body: { status?: AdInquiryStatus; memo?: string },
+): Promise<void> {
+  await apiClient.patch(`/admin/ad-inquiries/${id}`, body, {
+    headers: getAdminAuthHeaders(),
+  });
 }
 
 export async function deleteAdminAdInquiry(id: string): Promise<void> {
-  await apiClient.delete(`/admin/ad-inquiries/${id}`, { headers: getAdminAuthHeaders() });
+  await apiClient.delete(`/admin/ad-inquiries/${id}`, {
+    headers: getAdminAuthHeaders(),
+  });
 }

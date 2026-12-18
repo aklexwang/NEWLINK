@@ -21,6 +21,8 @@ import {
   sniffImageMime,
   BANNER_SLOTS,
   bannerSlotOf,
+  parseBannerKeywords,
+  pickSearchBanners,
   holdsSeconds,
   parseBannerSeconds,
   parseSlotPrice,
@@ -44,6 +46,7 @@ export type BannerInput = {
   advertiserTelegramId?: unknown;
   placement?: unknown;
   displaySeconds?: unknown;
+  keywords?: unknown;
 };
 
 function toBool(value: unknown, fallback: boolean): boolean {
@@ -179,7 +182,7 @@ export class AdsService {
     if (used + next.displaySeconds > total) {
       const left = Math.max(0, total - used);
       throw new BadRequestException(
-        `${slot === 'home' ? '홈 배너' : slot === 'favorites' ? '즐겨찾기 배너' : '카테고리 배너'} 남은 시간이 ${left}초예요 (사용 ${used}초 / 총 ${total}초). 초를 줄이거나 총 노출시간을 늘려 주세요.`,
+        `${slot === 'home' ? '홈 배너' : slot === 'favorites' ? '즐겨찾기 배너' : slot === 'search' ? '검색 결과 배너' : '카테고리 배너'} 남은 시간이 ${left}초예요 (사용 ${used}초 / 총 ${total}초). 초를 줄이거나 총 노출시간을 늘려 주세요.`,
       );
     }
   }
@@ -188,7 +191,7 @@ export class AdsService {
    * 회원 화면 배너 + 넘김 간격(1분 캐시).
    * place='home'(기본) 이면 홈 광고, 'category' 면 category 에 맞는 광고(없으면 카테고리 메인 → 홈).
    */
-  async listPublic(place: string = 'home', category?: string) {
+  async listPublic(place: string = 'home', category?: string, query?: string) {
     if (!this.publicCache || Date.now() - this.publicCache.at >= 60_000) {
       const rows = await this.bannerRepository.find({
         order: { sortOrder: 'ASC', createdAt: 'DESC' },
@@ -210,11 +213,16 @@ export class AdsService {
         ? live.filter((b) => bannerSlotOf(b.placement) === 'category')
         : place === 'favorites'
           ? live.filter((b) => bannerSlotOf(b.placement) === 'favorites')
-          : live.filter(
-              (b) =>
-                (b.placement || BANNER_PLACEMENT_HOME) ===
-                BANNER_PLACEMENT_HOME,
-            );
+          : place === 'search'
+            ? pickSearchBanners(
+                live.filter((b) => bannerSlotOf(b.placement) === 'search'),
+                query,
+              )
+            : live.filter(
+                (b) =>
+                  (b.placement || BANNER_PLACEMENT_HOME) ===
+                  BANNER_PLACEMENT_HOME,
+              );
     return {
       rotateSeconds,
       banners: picked.map((row) => this.publicShape(row)),
@@ -269,6 +277,7 @@ export class AdsService {
         endsAt: row.endsAt,
         sortOrder: row.sortOrder,
         placement: row.placement || BANNER_PLACEMENT_HOME,
+        keywords: row.keywords ?? '',
         isActive: row.isActive,
         clicks: row.clicks,
         paidUsdt: row.paidUsdt,
@@ -306,10 +315,13 @@ export class AdsService {
     if (input.link !== undefined || creating) {
       // 링크는 비워도 된다 (12/17): 비우면 눌러도 아무 데도 안 감. 넣었는데 잘못된 링크면 알려 줌
       const empty =
-        input.link == null || (typeof input.link === 'string' && !input.link.trim());
+        input.link == null ||
+        (typeof input.link === 'string' && !input.link.trim());
       const link = empty ? null : normalizeBannerLink(input.link);
       if (!empty && !link)
-        throw new BadRequestException('텔레그램 링크(t.me/…)가 맞는지 확인해 주세요.');
+        throw new BadRequestException(
+          '텔레그램 링크(t.me/…)가 맞는지 확인해 주세요.',
+        );
       row.link = link;
     }
     if (input.startsOn !== undefined)
@@ -328,6 +340,10 @@ export class AdsService {
       if (!placement)
         throw new BadRequestException('광고 자리를 다시 골라 주세요.');
       row.placement = placement;
+    }
+    if (input.keywords !== undefined) {
+      const words = parseBannerKeywords(input.keywords);
+      row.keywords = words.length ? words.join(', ') : null;
     }
     if (input.displaySeconds !== undefined || creating) {
       const sec =

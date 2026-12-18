@@ -91,14 +91,18 @@ export class PublicAdsController {
   banners(
     @Query('place') place?: string,
     @Query('category') category?: string,
+    @Query('q') q?: string,
   ) {
     return this.ads.listPublic(
       place === 'category'
         ? 'category'
         : place === 'favorites'
           ? 'favorites'
-          : 'home',
+          : place === 'search'
+            ? 'search'
+            : 'home',
       typeof category === 'string' ? category.slice(0, 48) : undefined,
+      typeof q === 'string' ? q.slice(0, 60) : undefined,
     );
   }
 

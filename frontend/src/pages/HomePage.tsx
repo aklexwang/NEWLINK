@@ -239,6 +239,23 @@ export function HomePage() {
   );
   const [searchKeyword, setSearchKeyword] = useState(restored?.keyword ?? "");
   const [searchMoreLoading, setSearchMoreLoading] = useState(false);
+  // 12/18: 검색 결과 배너 광고 (검색어마다 맞는 광고)
+  const [searchBannerAds, setSearchBannerAds] = useState<{
+    rotateSeconds: number;
+    banners: PublicBanner[];
+  } | null>(null);
+  useEffect(() => {
+    if (view !== "search" || !searchKeyword) return;
+    let cancelled = false;
+    getBanners({ place: "search", q: searchKeyword })
+      .then((data) => {
+        if (!cancelled) setSearchBannerAds(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [view, searchKeyword]);
   const [searchLoading, setSearchLoading] = useState(false);
   /** 검색 결과: 방 / 글(방 안 글 속 이름·단어 — 로그인 회원만) */
   const [resultTab, setResultTab] = useState<"rooms" | "posts">(
@@ -742,6 +759,15 @@ export function HomePage() {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg">
         {header}
+        {searchBannerAds && searchBannerAds.banners.length > 0 && (
+          <div className="px-4 pt-1 pb-2">
+            <BannerCarousel
+              key={searchKeyword}
+              banners={searchBannerAds.banners}
+              rotateSeconds={searchBannerAds.rotateSeconds}
+            />
+          </div>
+        )}
         <div className="px-4 pt-1 pb-3">
           <SearchBar {...searchBarProps} />
         </div>

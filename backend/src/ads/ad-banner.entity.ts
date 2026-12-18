@@ -46,6 +46,10 @@ export class AdBanner {
   @Column({ type: 'varchar', length: 60, default: 'home' })
   placement: string;
 
+  /** 검색 결과 배너(12/18): 쉼표로 나눈 단어. 검색어에 하나라도 들어 있으면 보인다. 비우면 모든 검색 */
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  keywords: string | null;
+
   /** 한 바퀴에서 이 광고를 보여 주는 초 (초 단위 판매) */
   @Column({ name: 'display_seconds', type: 'integer', default: 5 })
   displaySeconds: number;
