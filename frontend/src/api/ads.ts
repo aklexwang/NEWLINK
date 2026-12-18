@@ -459,6 +459,9 @@ export async function setFeedAdInterval(interval: number): Promise<number> {
 }
 
 /** 우리 텔레링크 제휴문의 배너(@Kplay33 로 연결된 배너): 앱 안 제휴문의 화면으로 */
+/** 우리 광고(제휴문의 연결)로 쓰는 링크 — 누르면 앱 안 제휴 문의 창 */
+export const HOUSE_AD_LINK = "https://t.me/Kplay33";
+
 export function isHouseAdBanner(link: string | null | undefined): boolean {
   return /t(elegram)?\.me\/kplay33\b/i.test(link ?? "");
 }

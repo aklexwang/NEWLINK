@@ -11,6 +11,8 @@ import {
   type AdminBanner,
   type BannerForm,
   bannerPlacementLabel,
+  isHouseAdBanner,
+  HOUSE_AD_LINK,
 } from '../../api/ads';
 import { getAdminCategories } from '../../api/admin';
 import { AdPaymentChips, AdPaymentFields } from '../../components/admin/AdPayment';
@@ -49,6 +51,9 @@ function BannerEditor({
 }) {
   const [title, setTitle] = useState(banner?.title ?? '');
   const [link, setLink] = useState(banner?.link ?? '');
+  const [linkMode, setLinkMode] = useState<'link' | 'inquiry' | 'none'>(
+    isHouseAdBanner(banner?.link) ? 'inquiry' : banner?.link ? 'link' : 'none',
+  );
   const [startsOn, setStartsOn] = useState(kstDateInput(banner?.startsAt ?? null, false));
   const [endsOn, setEndsOn] = useState(kstDateInput(banner?.endsAt ?? null, true));
   const [sortOrder, setSortOrder] = useState(String(banner?.sortOrder ?? 0));
@@ -219,10 +224,43 @@ function BannerEditor({
           광고 이름 (관리용)
           <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} placeholder="예: AXPAY 11월" />
         </label>
-        <label className="block text-sm font-medium text-subtle">
-          누르면 이동할 텔레그램 링크 <span className="text-muted-foreground">(없으면 비워 두기)</span>
-          <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="비워 두면 눌러도 이동 안 함" />
-        </label>
+        <div className="block text-sm font-medium text-subtle">
+          누르면 어디로 갈지
+          {/* 12/18: 우리 광고는 [제휴문의 연결]을 고르면 앱 안 제휴 문의 창이 열린다 (속으로는 t.me/Kplay33) */}
+          <div className="mt-1.5 flex gap-1.5">
+            {(
+              [
+                ['link', '텔레그램 링크'],
+                ['inquiry', '📨 제휴문의 연결'],
+                ['none', '이동 안 함'],
+              ] as const
+            ).map(([id, label]) => {
+              const cur = isHouseAdBanner(link) ? 'inquiry' : link.trim() ? 'link' : linkMode === 'link' ? 'link' : 'none';
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setLinkMode(id);
+                    if (id === 'inquiry') setLink(HOUSE_AD_LINK);
+                    else if (id === 'none') setLink('');
+                    else if (isHouseAdBanner(link)) setLink('');
+                  }}
+                  className={`h-9 flex-1 rounded-lg text-xs font-bold ${cur === id ? 'bg-primary text-white' : 'bg-muted text-foreground'}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          {isHouseAdBanner(link) ? (
+            <p className="mt-2 text-xs text-muted-foreground">누르면 앱 안의 제휴 문의 창이 열려요.</p>
+          ) : (link.trim() || linkMode === 'link') ? (
+            <input value={link} onChange={(e) => setLink(e.target.value)} className={inputClass} placeholder="https://t.me/아이디 또는 초대 링크" />
+          ) : (
+            <p className="mt-2 text-xs text-muted-foreground">보여 주기만 하고 눌러도 이동하지 않아요.</p>
+          )}
+        </div>
         <div className="block text-sm font-medium text-subtle">
           시작일 (비우면 바로)
           <AdminDatePicker className="mt-1.5" value={startsOn} onChange={setStartsOn} placeholder="바로 시작" />
@@ -511,7 +549,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                       </span>
                     </p>
                     <p className="mt-1 truncate text-sm text-primary">
-                      {banner.link || "(링크 없음)"}
+                      {isHouseAdBanner(banner.link) ? '📨 제휴문의 연결' : banner.link || '(링크 없음)'}
                       {banner.advertiserName && (
                         <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
                           📢 {banner.advertiserName}
