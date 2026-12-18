@@ -804,7 +804,7 @@ export function HomePage() {
                   setResultTab(id);
                 }}
                 className={`h-10 flex-1 rounded-xl text-[14px] font-semibold transition ${
-                  resultTab === id ? "bg-[#2AABEE] text-white" : "text-nl-muted"
+                  resultTab === id ? "bg-[var(--nl-day)] text-white" : "text-nl-muted"
                 }`}
               >
                 {label}
