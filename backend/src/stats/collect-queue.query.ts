@@ -1,3 +1,4 @@
+import { FAST_COLLECT_CATEGORIES } from './collect-queue.logic';
 import { Repository } from 'typeorm';
 import { Channel, ChannelStatus, LinkType } from '../channels/channel.entity';
 import { INVITE_EXPIRED_RECHECK_MS } from './collect-fetch';
@@ -60,6 +61,12 @@ export async function selectDueChannels(
       });
   }
 
+  // 12/18 사장님 결정: 박제방은 줄 맨 앞 (수집 시각이 지난 박제방을 먼저 — 읽는 횟수는 그대로, 순서만)
+  qb.orderBy(
+    '(CASE WHEN c.category IN (:...fastCats) THEN 0 ELSE 1 END)',
+    'ASC',
+  ).setParameter('fastCats', Object.keys(FAST_COLLECT_CATEGORIES));
+
   if (!options.light) {
     // 새벽 full: MTProto 로만 글을 읽을 수 있는데 아직 접근 정보(access hash)가 없는
     // "값나가는 미읽음 방"을 맨 앞에. 포함 대상:
@@ -68,7 +75,7 @@ export async function selectDueChannels(
     // 한정된 하루 조회·가입 한도를 이 방들이 먼저 쓰고, 그 안에서 회원 많은 방(값나가는)부터.
     const unreadValuable =
       "((c.collectError IN ('preview:disabled', 'preview:no_posts') OR c.collectStatus = 'invite_only') AND c.telegramAccessHash IS NULL)";
-    qb.orderBy(`(CASE WHEN ${unreadValuable} THEN 0 ELSE 1 END)`, 'ASC')
+    qb.addOrderBy(`(CASE WHEN ${unreadValuable} THEN 0 ELSE 1 END)`, 'ASC')
       // 위 우선군 안에서만 회원 많은 순(큰 음수가 먼저). 우선군 밖은 0 으로 묶여 기존 순서 유지.
       .addOrderBy(
         `(CASE WHEN ${unreadValuable} THEN -COALESCE(c.memberCount, 0) ELSE 0 END)`,
@@ -79,7 +86,10 @@ export async function selectDueChannels(
         'ASC',
       );
   } else {
-    qb.orderBy('(CASE WHEN c.nextCollectAt IS NULL THEN 0 ELSE 1 END)', 'ASC');
+    qb.addOrderBy(
+      '(CASE WHEN c.nextCollectAt IS NULL THEN 0 ELSE 1 END)',
+      'ASC',
+    );
   }
 
   return qb
