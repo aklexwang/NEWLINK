@@ -59,7 +59,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
         ) : (
           <mark
             key={idx}
-            className="rounded bg-amber-300/30 px-0.5 font-bold text-nl-text"
+            className="rounded bg-[var(--nl-day)] px-1 font-bold text-white"
           >
             {p.hit}
           </mark>
