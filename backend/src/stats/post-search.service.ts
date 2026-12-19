@@ -16,7 +16,7 @@ export { normalizePostQuery, postQueryLength } from './post-search.logic';
 /** 글 검색: 띄어쓰기를 뺀 글자 수가 이만큼 이상이어야 한다 (두 글자는 색인을 못 써서 느림 — 사장님 결정 12/9) */
 export const POST_SEARCH_MIN_CHARS = 2;
 /** 2글자는 빠른 검색 색인(3글자 단위)을 못 써서 최근 이 날짜만 찾는다 */
-export const SHORT_QUERY_DAYS = 90;
+export const SHORT_QUERY_DAYS = 30;
 function shortSince(q: string): Date | null {
   return postQueryLength(q) < 3
     ? new Date(Date.now() - SHORT_QUERY_DAYS * 86_400_000)
