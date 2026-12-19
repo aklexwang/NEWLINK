@@ -9,6 +9,7 @@ import { dateTimeColumnType } from '../common/db-types';
  */
 @Entity('group_messages')
 @Index('idx_group_messages_channel', ['channelId'])
+@Index('idx_group_messages_posted_at', ['postedAt'])
 export class GroupMessage {
   @PrimaryColumn({ name: 'channel_id', type: 'uuid' })
   channelId: string;

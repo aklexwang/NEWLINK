@@ -22,6 +22,13 @@ function shortSince(q: string): Date | null {
     ? new Date(Date.now() - SHORT_QUERY_DAYS * 86_400_000)
     : null;
 }
+/**
+ * 두 글자 검색어는 글자 조각(3글자) 색인을 못 쓴다. 그 색인을 타면 색인 전체를 뒤져 10~50초 걸렸다(12/19).
+ * 그래서 짧은 검색어는 칸을 식으로 감싸 그 색인을 피하고, 날짜 색인으로 최신 글부터 훑다가 다 차면 멈춘다.
+ */
+function textExpr(col: string, short: boolean): string {
+  return short ? `(${col} || '')` : col;
+}
 const PAGE_SIZE = 20;
 const FETCH_EACH = 60;
 const CACHE_MS = 10 * 60 * 1000;
@@ -127,12 +134,12 @@ export class PostSearchService {
     const rows: RawRow[] = await this.channels.query(
       `(SELECT 'channel' AS kind, x.channel_id, x.message_id, x.posted_at, x.views, x.search_text AS text
           FROM channel_posts x JOIN channels c ON c.id = x.channel_id
-         WHERE x.search_text ILIKE $1 AND x.deleted_at IS NULL ${beforeSql} AND ${channelFilter}
+         WHERE ${textExpr('x.search_text', !!since)} ILIKE $1 AND x.deleted_at IS NULL ${beforeSql} AND ${channelFilter}
          ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})
        UNION ALL
        (SELECT 'group' AS kind, x.channel_id, x.message_id, x.posted_at, NULL AS views, x.text
           FROM group_messages x JOIN channels c ON c.id = x.channel_id
-         WHERE x.text ILIKE $1 ${beforeSql} AND ${channelFilter}
+         WHERE ${textExpr('x.text', !!since)} ILIKE $1 ${beforeSql} AND ${channelFilter}
          ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})`,
       params,
     );
@@ -215,9 +222,9 @@ export class PostSearchService {
     const rows = (await this.channels.query(
       `SELECT
          (SELECT COUNT(*) FROM (SELECT 1 FROM channel_posts x JOIN channels c ON c.id = x.channel_id
-            WHERE x.search_text ILIKE $1 AND x.deleted_at IS NULL ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) a)::int
+            WHERE ${textExpr('x.search_text', !!since)} ILIKE $1 AND x.deleted_at IS NULL ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) a)::int
        + (SELECT COUNT(*) FROM (SELECT 1 FROM group_messages x JOIN channels c ON c.id = x.channel_id
-            WHERE x.text ILIKE $1 ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) b)::int AS n`,
+            WHERE ${textExpr('x.text', !!since)} ILIKE $1 ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) b)::int AS n`,
       since
         ? [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT, since]
         : [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT],
