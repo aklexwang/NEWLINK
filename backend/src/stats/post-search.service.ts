@@ -16,7 +16,7 @@ export { normalizePostQuery, postQueryLength } from './post-search.logic';
 /** 글 검색: 띄어쓰기를 뺀 글자 수가 이만큼 이상이어야 한다 (두 글자는 색인을 못 써서 느림 — 사장님 결정 12/9) */
 export const POST_SEARCH_MIN_CHARS = 2;
 /** 2글자는 빠른 검색 색인(3글자 단위)을 못 써서 최근 이 날짜만 찾는다 */
-export const SHORT_QUERY_DAYS = 30;
+export const SHORT_QUERY_DAYS = 90;
 function shortSince(q: string): Date | null {
   return postQueryLength(q) < 3
     ? new Date(Date.now() - SHORT_QUERY_DAYS * 86_400_000)
@@ -104,19 +104,11 @@ export class PostSearchService {
     }
   }
 
-  async search(
-    rawQuery: string,
-    before?: string | null,
-    opts: { log?: boolean } = {},
-  ): Promise<PostSearchResult> {
-    const q = normalizePostQuery(rawQuery);
-    const beforeDate =
-      before && !Number.isNaN(Date.parse(before)) ? new Date(before) : null;
-    const key = `${q.toLowerCase()}|${beforeDate?.toISOString() ?? ''}`;
-    const hit = this.cache.get(key);
-    if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
-
-    const started = Date.now();
+  /** 글 목록 SQL (검색·점검 같이 씀) */
+  private listQuery(
+    q: string,
+    beforeDate: Date | null,
+  ): { sql: string; params: unknown[] } {
     const pattern = likePattern(q);
     const params: unknown[] = [pattern, EXCLUDED_CATEGORIES, HIDDEN_COLLECT];
     let beforeSql = '';
@@ -131,8 +123,8 @@ export class PostSearchService {
     }
     const channelFilter = `c.status = 'active' AND (c.is_visible IS NULL OR c.is_visible = true)
          AND c.category <> ALL($2) AND (c.collect_status IS NULL OR c.collect_status <> ALL($3))`;
-    const rows: RawRow[] = await this.channels.query(
-      `(SELECT 'channel' AS kind, x.channel_id, x.message_id, x.posted_at, x.views, x.search_text AS text
+    return {
+      sql: `(SELECT 'channel' AS kind, x.channel_id, x.message_id, x.posted_at, x.views, x.search_text AS text
           FROM channel_posts x JOIN channels c ON c.id = x.channel_id
          WHERE ${textExpr('x.search_text', !!since)} ILIKE $1 AND x.deleted_at IS NULL ${beforeSql} AND ${channelFilter}
          ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})
@@ -142,7 +134,42 @@ export class PostSearchService {
          WHERE ${textExpr('x.text', !!since)} ILIKE $1 ${beforeSql} AND ${channelFilter}
          ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})`,
       params,
-    );
+    };
+  }
+
+  /** 어드민 점검: 글 검색이 왜 느린지 DB 실행 계획을 그대로 보여 준다 (읽기만 함) */
+  async explain(
+    rawQuery: string,
+  ): Promise<{ q: string; ms: number; plan: string[] }> {
+    const q = normalizePostQuery(rawQuery);
+    const { sql, params } = this.listQuery(q, null);
+    const started = Date.now();
+    const rows = (await this.channels.query(
+      `EXPLAIN (ANALYZE, BUFFERS) ${sql}`,
+      params,
+    )) as Record<string, string>[];
+    return {
+      q,
+      ms: Date.now() - started,
+      plan: rows.map((r) => Object.values(r)[0]),
+    };
+  }
+
+  async search(
+    rawQuery: string,
+    before?: string | null,
+    opts: { log?: boolean } = {},
+  ): Promise<PostSearchResult> {
+    const q = normalizePostQuery(rawQuery);
+    const beforeDate =
+      before && !Number.isNaN(Date.parse(before)) ? new Date(before) : null;
+    const key = `${q.toLowerCase()}|${beforeDate?.toISOString() ?? ''}`;
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+
+    const started = Date.now();
+    const { sql, params } = this.listQuery(q, beforeDate);
+    const rows: RawRow[] = await this.channels.query(sql, params);
     rows.sort(
       (a, b) =>
         new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime(),

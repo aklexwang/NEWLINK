@@ -59,6 +59,13 @@ export class AdminSearchController {
     return this.postSearch.insights(Number(days) || 7);
   }
 
+  /** 글 검색 속도 점검: DB 실행 계획 (읽기만) */
+  @Get('post-explain')
+  async postExplain(@Query('q') q?: string) {
+    if (!this.postSearch) return null;
+    return this.postSearch.explain(q ?? '');
+  }
+
   /** 어드민이 글 검색을 직접 시험 (기록 안 남김) */
   @Get('post-test')
   async postTest(@Query('q') q?: string) {
