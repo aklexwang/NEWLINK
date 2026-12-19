@@ -147,9 +147,17 @@ export function AdminUsersPage() {
   const normalCount = users.length - advertiserCount;
   // 위 카드 이름 옆 숫자: 방문자(비회원 포함) 전체 · 오늘 접속자 (12/16)
   const [visitorCounts, setVisitorCounts] = useState<{ total: number; today: number } | null>(null);
+  const [todaySignupCount, setTodaySignupCount] = useState<number | null>(null);
   useEffect(() => {
     getAdminVisitors()
       .then((r) => setVisitorCounts({ total: r.total ?? 0, today: r.today ?? 0 }))
+      .catch(() => undefined);
+    // 오늘 가입자 수 — 아래 가입 그래프와 같은 숫자
+    void getAdminVisitorsDaily(1)
+      .then((rows) => {
+        const last = rows[rows.length - 1];
+        setTodaySignupCount(last && last.day === kstToday() ? last.signups : 0);
+      })
       .catch(() => undefined);
   }, []);
   const countTag = (n: number | null | undefined) => (n == null ? '' : ` ${n.toLocaleString('ko-KR')}명`);
@@ -219,8 +227,8 @@ export function AdminUsersPage() {
               { id: 'normal', label: '👤 일반회원', count: normalCount, desc: '가입해서 제보·즐겨찾기를 쓰는 회원' },
               { id: 'advertiser', label: '📢 광고회원', count: advertiserCount, desc: '광고문의로 텔레그램 광고를 하는 회원' },
               { id: 'visitor', label: '👀 방문자(비회원 포함)', count: visitorCounts?.total, desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
-              { id: 'today', label: '🟢 금일접속자', count: visitorCounts?.today, desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
-            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; count?: number | null; desc: string; ownerOnly?: boolean }[]
+              { id: 'today', label: '🟢 금일접속자', count: visitorCounts?.today, extra: todaySignupCount == null ? null : `가입 ${todaySignupCount.toLocaleString('ko-KR')}명`, desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
+            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; count?: number | null; extra?: string | null; desc: string; ownerOnly?: boolean }[]
           )
             .filter((item) => !item.ownerOnly || isAdminOwner())
             .map((item) => {
@@ -238,6 +246,11 @@ export function AdminUsersPage() {
                 <p className="text-[17px] font-bold">
                   {item.label}
                   <span className={active ? 'text-white' : 'text-primary'}>{countTag(item.count)}</span>
+                  {item.extra && (
+                    <span className={`ml-2 inline-block rounded-full px-2.5 py-0.5 align-middle text-[13px] font-bold ${active ? 'bg-white text-[#2563eb]' : 'bg-[#2563eb] text-white'}`}>
+                      {item.extra}
+                    </span>
+                  )}
                 </p>
                 <p className={`mt-1 text-sm ${active ? 'text-white/80' : 'text-subtle'}`}>{item.desc}</p>
               </button>
