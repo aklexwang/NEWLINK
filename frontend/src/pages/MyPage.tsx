@@ -259,8 +259,9 @@ export function MyPage() {
           {/* 아래 메뉴와 같은 프로필 사진 (없으면 첫 글자) */}
           <MyAvatar px={58} active={false} />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[18px] font-bold text-nl-text">{displayName}</h2>
-            <p className="truncate text-[13px] text-nl-muted">{username}</p>
+            {/* 12/19: 회원 ID·아이디 줄은 빼고 닉네임만 크게 */}
+            <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
+            {!profile && <p className="truncate text-[13px] text-nl-muted">{username}</p>}
           </div>
           {!walletEnabled ? null : walletShort ? (
             <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-400">
