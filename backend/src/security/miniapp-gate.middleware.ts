@@ -88,7 +88,7 @@ export class MiniAppGateMiddleware implements NestMiddleware {
       hasValidAdmin: isAdmin,
     });
     if (decision === 'deny') {
-      miniAppGateCounters.blocked += 1;
+      // 이미 위에서 unsigned 로 한 번 셌다 — 여기서 또 세면 1건이 2건으로 보인다
       this.noteDenied();
       res.status(403).json({
         statusCode: 403,
