@@ -148,6 +148,21 @@ export function AdminUsersPage() {
   // 위 카드 이름 옆 숫자: 방문자(비회원 포함) 전체 · 오늘 접속자 (12/16)
   const [visitorCounts, setVisitorCounts] = useState<{ total: number; today: number } | null>(null);
   const [todaySignupCount, setTodaySignupCount] = useState<number | null>(null);
+  const [simpleView, setSimpleView] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('admin.users.view') !== 'full';
+    } catch {
+      return true;
+    }
+  });
+  const changeView = (simple: boolean) => {
+    setSimpleView(simple);
+    try {
+      localStorage.setItem('admin.users.view', simple ? 'simple' : 'full');
+    } catch {
+      /* 무시 */
+    }
+  };
   useEffect(() => {
     getAdminVisitors()
       .then((r) => setVisitorCounts({ total: r.total ?? 0, today: r.today ?? 0 }))
@@ -178,6 +193,8 @@ export function AdminUsersPage() {
     );
   });
 
+  // 일반회원 탭에서만 간단히/자세히 보기
+  const full = kind !== 'normal' || !simpleView;
   const registeredCount = users.filter((u) => u.isRegistered).length;
   const blockedCount = users.filter((u) => u.isBlocked).length;
   const overuseUsers = users.filter((u) => u.detailOveruse && !u.isBlocked);
@@ -283,6 +300,23 @@ export function AdminUsersPage() {
             className="w-full max-w-md rounded-xl bg-card px-4 py-3 text-sm outline-none focus:ring-ring/40 shadow-[var(--hz-shadow)]"
           />
           <DateFilter value={dateQ} onChange={setDateQ} hint={isAdminOwner() ? '그날 가입·방문한 회원' : '그날 가입한 회원'} />
+          {kind === 'normal' && (
+            <div className="flex overflow-hidden rounded-xl bg-card shadow-[var(--hz-shadow)]">
+              {([true, false] as const).map((simple) => (
+                <button
+                  key={String(simple)}
+                  type="button"
+                  onClick={() => changeView(simple)}
+                  aria-pressed={simpleView === simple}
+                  className={`px-4 py-2.5 text-sm font-semibold ${
+                    simpleView === simple ? 'bg-[var(--nl-day)] text-white' : 'text-subtle hover:bg-muted'
+                  }`}
+                >
+                  {simple ? '간단히 보기' : '자세히 보기'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -300,11 +334,11 @@ export function AdminUsersPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">회원</th>
                   <th className="px-4 py-3 font-medium">Telegram ID</th>
-                  <th className="px-4 py-3 font-medium">TON 지갑</th>
-                  <th className="px-4 py-3 font-medium">지갑 종류</th>
+                  {full && (<><th className="px-4 py-3 font-medium">TON 지갑</th>
+                  <th className="px-4 py-3 font-medium">지갑 종류</th></>)}
                   {kind === 'advertiser' && <th className="px-4 py-3 font-medium">광고</th>}
                   <th className="px-4 py-3 font-medium">방문</th>
-                  <th className="px-4 py-3 font-medium">제보 수</th>
+                  {full && (<><th className="px-4 py-3 font-medium">제보 수</th>
                   <th className="px-4 py-3 font-medium">지급 건수</th>
                   <th className="px-4 py-3 font-medium">TON</th>
                   <th className="px-4 py-3 font-medium">USDT</th>
@@ -312,7 +346,7 @@ export function AdminUsersPage() {
                   <th className="px-4 py-3 font-medium">상태</th>
                   <th className="px-4 py-3 font-medium">가입일</th>
                   {isAdminOwner() && <th className="px-4 py-3 font-medium">접속 IP</th>}
-                  <th className="px-4 py-3 font-medium">관리</th>
+                  <th className="px-4 py-3 font-medium">관리</th></>)}
                 </tr>
               </thead>
               <tbody>
@@ -375,6 +409,7 @@ export function AdminUsersPage() {
                           </button>
                         </div>
                       </td>
+                      {full && (<>
                       <td className="max-w-[200px] px-4 py-3">
                         {user.tonWalletAddress ? (
                           <div className="space-y-1.5">
@@ -403,6 +438,7 @@ export function AdminUsersPage() {
                             ? 'USDT TRC-20'
                             : '미등록'}
                       </td>
+                      </>)}
                       {kind === 'advertiser' && (
                         <td className="min-w-[150px] whitespace-nowrap px-4 py-3">
                           <p className="font-semibold text-foreground">
@@ -425,6 +461,7 @@ export function AdminUsersPage() {
                           </div>
                         )}
                       </td>
+                      {full && (<>
                       <td className="px-4 py-3 text-subtle">{user.submissionCount}</td>
                       <td className="px-4 py-3 text-subtle">{user.payoutCount ?? 0}</td>
                       <td className="px-4 py-3 text-subtle">
@@ -493,6 +530,7 @@ export function AdminUsersPage() {
                           </button>
                         </div>
                       </td>
+                      </>)}
                     </tr>
                   );
                 })}
