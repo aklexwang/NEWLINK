@@ -59,6 +59,20 @@ export class AdminSearchController {
     return this.postSearch.insights(Number(days) || 7);
   }
 
+  /** 두 글자 검색 색인 상태 */
+  @Get('post-bi-index')
+  async postBiIndex() {
+    if (!this.postSearch) return null;
+    return this.postSearch.biStatus();
+  }
+
+  /** 두 글자 검색 색인 만들기 시작 (서비스 멈춤 없이 10~30분) */
+  @Post('post-bi-index/build')
+  async buildPostBiIndex() {
+    if (!this.postSearch) return null;
+    return this.postSearch.buildBiIndexes();
+  }
+
   /** 글 검색 속도 점검: DB 실행 계획 (읽기만) */
   @Get('post-explain')
   async postExplain(@Query('q') q?: string) {

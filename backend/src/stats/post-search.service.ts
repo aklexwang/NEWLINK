@@ -6,6 +6,7 @@ import { Channel } from '../channels/channel.entity';
 import { PostSearchLog } from './post-search-log.entity';
 import { describeMemberPageVisibility } from './public-list-visibility.logic';
 import {
+  doubleChars,
   likePattern,
   makeSnippet,
   normalizePostQuery,
@@ -24,11 +25,24 @@ function shortSince(q: string): Date | null {
 }
 /**
  * 두 글자 검색어는 글자 조각(3글자) 색인을 못 쓴다. 그 색인을 타면 색인 전체를 뒤져 10~50초 걸렸다(12/19).
- * 그래서 짧은 검색어는 칸을 식으로 감싸 그 색인을 피하고, 날짜 색인으로 최신 글부터 훑다가 다 차면 멈춘다.
+ * 그래서 짧은 검색어는:
+ *  - 두 글자 색인(글자를 두 번씩 쓴 칸의 조각 색인)이 다 만들어졌으면 그걸 쓴다 ("문신" → "문문신신")
+ *  - 아직이면 칸을 식으로 감싸 3글자 색인을 피하고, 날짜 색인으로 최신 글부터 훑는다
  */
-function textExpr(col: string, short: boolean): string {
+const DOUBLED = (col: string) => `regexp_replace(${col}, '(.)', '\\1\\1', 'g')`;
+function textExpr(col: string, short: boolean, bi = false): string {
+  if (short && bi) return DOUBLED(col);
   return short ? `(${col} || '')` : col;
 }
+/** 두 글자 색인 이름 */
+export const BI_INDEXES = {
+  posts: 'idx_channel_posts_search_bi',
+  groups: 'idx_group_messages_text_bi',
+} as const;
+const BI_INDEX_SQL = {
+  posts: `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${BI_INDEXES.posts} ON channel_posts USING gin ((${DOUBLED('search_text')}) gin_trgm_ops)`,
+  groups: `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${BI_INDEXES.groups} ON group_messages USING gin ((${DOUBLED('text')}) gin_trgm_ops)`,
+};
 const PAGE_SIZE = 20;
 const FETCH_EACH = 60;
 const CACHE_MS = 10 * 60 * 1000;
@@ -88,6 +102,110 @@ export class PostSearchService {
     private readonly logs: Repository<PostSearchLog>,
   ) {}
 
+  private biCache: {
+    at: number;
+    value: { posts: boolean; groups: boolean };
+  } | null = null;
+  private biBuilding = false;
+
+  /** 두 글자 색인이 다 만들어졌는지 (만드는 중·실패한 색인은 쓰지 않는다). 1분 기억 */
+  async biReady(): Promise<{ posts: boolean; groups: boolean }> {
+    if (this.biCache && Date.now() - this.biCache.at < 60_000)
+      return this.biCache.value;
+    let value = { posts: false, groups: false };
+    try {
+      const rows = (await this.channels.query(
+        `SELECT c.relname AS name, i.indisvalid AND i.indisready AS ok
+           FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+          WHERE c.relname IN ($1, $2)`,
+        [BI_INDEXES.posts, BI_INDEXES.groups],
+      )) as { name: string; ok: boolean }[];
+      const ok = (n: string) => rows.some((r) => r.name === n && r.ok);
+      value = { posts: ok(BI_INDEXES.posts), groups: ok(BI_INDEXES.groups) };
+    } catch {
+      /* sqlite 등: 없음 */
+    }
+    this.biCache = { at: Date.now(), value };
+    return value;
+  }
+
+  /** 어드민: 두 글자 색인 상태 (만드는 중이면 진행률) */
+  async biStatus() {
+    const ready = await this.biReady();
+    let progress: { phase: string; done: number; total: number }[] = [];
+    try {
+      progress = (
+        (await this.channels.query(
+          `SELECT phase, blocks_done, blocks_total, tuples_done, tuples_total FROM pg_stat_progress_create_index`,
+        )) as Record<string, string>[]
+      ).map((r) => ({
+        phase: r.phase,
+        done: Number(r.blocks_done) || Number(r.tuples_done) || 0,
+        total: Number(r.blocks_total) || Number(r.tuples_total) || 0,
+      }));
+    } catch {
+      /* 무시 */
+    }
+    return { ready, building: this.biBuilding, progress };
+  }
+
+  /**
+   * 두 글자 색인 만들기. 서비스를 멈추지 않는 방식(CONCURRENTLY)이라 10~30분 걸린다.
+   * 실패해서 반쯤 만들어진 색인이 남아 있으면 지우고 다시 만든다.
+   */
+  async buildBiIndexes(): Promise<{ started: boolean; reason?: string }> {
+    if (this.biBuilding) return { started: false, reason: 'already_building' };
+    if (String(this.channels.manager.connection.options.type) !== 'postgres')
+      return { started: false, reason: 'not_postgres' };
+    const ready = await this.biReady();
+    if (ready.posts && ready.groups)
+      return { started: false, reason: 'already_ready' };
+    this.biBuilding = true;
+    void (async () => {
+      const runner = this.channels.manager.connection.createQueryRunner();
+      try {
+        await runner.connect();
+        await runner.query('SET statement_timeout = 0');
+        // 작은 것(그룹 대화) 먼저, 그다음 게시글
+        for (const key of ['groups', 'posts'] as const) {
+          if ((await this.biReadyFresh())[key]) continue;
+          await runner.query(
+            `DROP INDEX CONCURRENTLY IF EXISTS ${BI_INDEXES[key]}`,
+          );
+          const started = Date.now();
+          this.logger.log(`두 글자 색인 만들기 시작: ${BI_INDEXES[key]}`);
+          await runner.query(BI_INDEX_SQL[key]);
+          this.logger.log(
+            `두 글자 색인 완료: ${BI_INDEXES[key]} (${Math.round((Date.now() - started) / 1000)}초)`,
+          );
+        }
+      } catch (error) {
+        this.logger.warn(
+          `두 글자 색인 만들기 실패: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      } finally {
+        this.biBuilding = false;
+        this.biCache = null;
+        this.cache.clear();
+        this.countCache.clear();
+        await runner.release().catch(() => undefined);
+      }
+    })();
+    return { started: true };
+  }
+
+  /** 사장님 결정(12/19): 두 글자 색인은 사람이 적은 새벽 5:10 에 만든다 (이미 있으면 아무것도 안 함) */
+  @Cron('10 5 * * *', { timeZone: 'Asia/Seoul' })
+  async nightlyBiIndex(): Promise<void> {
+    const r = await this.buildBiIndexes().catch(() => null);
+    if (r?.started) this.logger.log('새벽 두 글자 색인 만들기 시작');
+  }
+
+  private async biReadyFresh() {
+    this.biCache = null;
+    return this.biReady();
+  }
+
   /** 글자 조각 색인이 만들어졌는지 (어드민 확인용) */
   async indexStatus(): Promise<{ posts: boolean; groups: boolean }> {
     try {
@@ -108,9 +226,19 @@ export class PostSearchService {
   private listQuery(
     q: string,
     beforeDate: Date | null,
+    bi: { posts: boolean; groups: boolean } = { posts: false, groups: false },
   ): { sql: string; params: unknown[] } {
+    const short = shortSince(q) != null;
     const pattern = likePattern(q);
     const params: unknown[] = [pattern, EXCLUDED_CATEGORIES, HIDDEN_COLLECT];
+    // 두 글자 색인용 검색어 ("문신" → "%문문신신%"). 쓰지 않는 $번호가 있으면 PG 가 오류를 내므로 쓸 때만 넣는다
+    let biParam = '$1';
+    if (short && bi.posts && bi.groups) {
+      params[0] = likePattern(doubleChars(q)); // 둘 다 두 글자 색인 → $1 을 바꿔 쓴다
+    } else if (short && (bi.posts || bi.groups)) {
+      params.push(likePattern(doubleChars(q)));
+      biParam = `$${params.length}`;
+    }
     let beforeSql = '';
     if (beforeDate) {
       params.push(beforeDate);
@@ -126,12 +254,12 @@ export class PostSearchService {
     return {
       sql: `(SELECT 'channel' AS kind, x.channel_id, x.message_id, x.posted_at, x.views, x.search_text AS text
           FROM channel_posts x JOIN channels c ON c.id = x.channel_id
-         WHERE ${textExpr('x.search_text', !!since)} ILIKE $1 AND x.deleted_at IS NULL ${beforeSql} AND ${channelFilter}
+         WHERE ${textExpr('x.search_text', short, bi.posts)} ILIKE ${short && bi.posts ? biParam : '$1'} AND x.deleted_at IS NULL ${beforeSql} AND ${channelFilter}
          ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})
        UNION ALL
        (SELECT 'group' AS kind, x.channel_id, x.message_id, x.posted_at, NULL AS views, x.text
           FROM group_messages x JOIN channels c ON c.id = x.channel_id
-         WHERE ${textExpr('x.text', !!since)} ILIKE $1 ${beforeSql} AND ${channelFilter}
+         WHERE ${textExpr('x.text', short, bi.groups)} ILIKE ${short && bi.groups ? biParam : '$1'} ${beforeSql} AND ${channelFilter}
          ORDER BY x.posted_at DESC LIMIT ${FETCH_EACH})`,
       params,
     };
@@ -142,7 +270,7 @@ export class PostSearchService {
     rawQuery: string,
   ): Promise<{ q: string; ms: number; plan: string[] }> {
     const q = normalizePostQuery(rawQuery);
-    const { sql, params } = this.listQuery(q, null);
+    const { sql, params } = this.listQuery(q, null, await this.biReady());
     const started = Date.now();
     const rows = (await this.channels.query(
       `EXPLAIN (ANALYZE, BUFFERS) ${sql}`,
@@ -168,7 +296,7 @@ export class PostSearchService {
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
 
     const started = Date.now();
-    const { sql, params } = this.listQuery(q, beforeDate);
+    const { sql, params } = this.listQuery(q, beforeDate, await this.biReady());
     const rows: RawRow[] = await this.channels.query(sql, params);
     rows.sort(
       (a, b) =>
@@ -245,16 +373,32 @@ export class PostSearchService {
     const channelFilter = `c.status = 'active' AND (c.is_visible IS NULL OR c.is_visible = true)
          AND c.category <> ALL($2) AND (c.collect_status IS NULL OR c.collect_status <> ALL($3))`;
     const since = shortSince(q);
-    const sinceSql = since ? 'AND x.posted_at >= $4' : '';
+    const short = since != null;
+    const bi = await this.biReady();
+    const params: unknown[] = [
+      likePattern(q),
+      EXCLUDED_CATEGORIES,
+      HIDDEN_COLLECT,
+    ];
+    let biParam = '$1';
+    if (short && bi.posts && bi.groups) {
+      params[0] = likePattern(doubleChars(q)); // 둘 다 두 글자 색인 → $1 을 바꿔 쓴다
+    } else if (short && (bi.posts || bi.groups)) {
+      params.push(likePattern(doubleChars(q)));
+      biParam = `$${params.length}`;
+    }
+    let sinceSql = '';
+    if (since) {
+      params.push(since);
+      sinceSql = `AND x.posted_at >= $${params.length}`;
+    }
     const rows = (await this.channels.query(
       `SELECT
          (SELECT COUNT(*) FROM (SELECT 1 FROM channel_posts x JOIN channels c ON c.id = x.channel_id
-            WHERE ${textExpr('x.search_text', !!since)} ILIKE $1 AND x.deleted_at IS NULL ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) a)::int
+            WHERE ${textExpr('x.search_text', short, bi.posts)} ILIKE ${short && bi.posts ? biParam : '$1'} AND x.deleted_at IS NULL ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) a)::int
        + (SELECT COUNT(*) FROM (SELECT 1 FROM group_messages x JOIN channels c ON c.id = x.channel_id
-            WHERE ${textExpr('x.text', !!since)} ILIKE $1 ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) b)::int AS n`,
-      since
-        ? [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT, since]
-        : [likePattern(q), EXCLUDED_CATEGORIES, HIDDEN_COLLECT],
+            WHERE ${textExpr('x.text', short, bi.groups)} ILIKE ${short && bi.groups ? biParam : '$1'} ${sinceSql} AND ${channelFilter} LIMIT ${COUNT_CAP}) b)::int AS n`,
+      params,
     )) as { n: number }[];
     const value = Math.min(Number(rows[0]?.n ?? 0), COUNT_CAP);
     if (this.countCache.size >= CACHE_MAX) this.countCache.clear();

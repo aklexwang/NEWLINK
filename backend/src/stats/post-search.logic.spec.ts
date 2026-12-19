@@ -18,3 +18,12 @@ describe('post search helpers', () => {
     expect(s.length).toBeLessThan(200);
   });
 });
+
+import { doubleChars as dbl } from './post-search.logic';
+describe('두 글자 색인용 글자 겹치기', () => {
+  it('글자를 하나씩 두 번 쓴다', () => {
+    expect(dbl('문신')).toBe('문문신신');
+    expect(dbl('Ai 1')).toBe('AAii  11');
+    expect(dbl('😀a')).toBe('😀😀aa');
+  });
+});

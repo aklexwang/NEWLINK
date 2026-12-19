@@ -23,3 +23,13 @@ export function makeSnippet(text: string, q: string): string {
   const end = Math.min(flat.length, i + q.length + 120);
   return `${start > 0 ? '…' : ''}${flat.slice(start, end)}${end < flat.length ? '…' : ''}`;
 }
+
+/**
+ * 두 글자 검색용: 글자를 하나씩 두 번 쓴다 ("문신" → "문문신신").
+ * DB 쪽 regexp_replace(칸, '(.)', '\1\1', 'g') 와 똑같이 만들어야 두 글자 색인(글자 조각 3개)을 쓸 수 있다.
+ */
+export function doubleChars(q: string): string {
+  return Array.from(q)
+    .map((ch) => ch + ch)
+    .join('');
+}
