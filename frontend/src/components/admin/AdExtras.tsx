@@ -73,8 +73,9 @@ export function AdPerfLine({ impressions, clicks }: { impressions: number; click
 
 /** [📈 성과] 를 누르면 최근 14일 날짜별 노출·클릭 막대 */
 export function AdPerfPanel({ kind, id }: { kind: 'banner' | 'rank'; id: string }) {
-  const [rows, setRows] = useState<AdDailyRow[] | null>(null);
+  const [allRows, setRows] = useState<AdDailyRow[] | null>(null);
   const [error, setError] = useState(false);
+  const [span, setSpan] = useState<1 | 7 | 14>(14);
 
   useEffect(() => {
     let alive = true;
@@ -91,8 +92,10 @@ export function AdPerfPanel({ kind, id }: { kind: 'banner' | 'rank'; id: string 
   }, [kind, id]);
 
   if (error) return <p className="text-sm text-destructive">성과를 불러오지 못했어요.</p>;
-  if (!rows) return <p className="text-sm text-muted-foreground">불러오는 중…</p>;
+  if (!allRows) return <p className="text-sm text-muted-foreground">불러오는 중…</p>;
 
+  // 서버가 최근 14일을 주므로 뒤에서부터 잘라 쓴다 (1일 = 오늘)
+  const rows = allRows.slice(-span);
   const maxImp = Math.max(1, ...rows.map((r) => r.impressions));
   const totalImp = rows.reduce((a, r) => a + r.impressions, 0);
   const totalClk = rows.reduce((a, r) => a + r.clicks, 0);
@@ -100,7 +103,20 @@ export function AdPerfPanel({ kind, id }: { kind: 'banner' | 'rank'; id: string 
   return (
     <div className="rounded-xl bg-background p-4 ring-1 ring-border">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-sm font-bold text-foreground">📈 최근 14일 성과</p>
+        <p className="text-sm font-bold text-foreground">📈 {span === 1 ? '오늘' : `최근 ${span}일`} 성과</p>
+        <div className="mr-auto flex overflow-hidden rounded-lg ring-1 ring-border">
+          {([1, 7, 14] as const).map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setSpan(d)}
+              aria-pressed={span === d}
+              className={`px-3 py-1 text-xs font-bold ${span === d ? 'bg-primary text-white' : 'bg-card text-muted-foreground hover:bg-muted'}`}
+            >
+              {d}일
+            </button>
+          ))}
+        </div>
         <AdPerfLine impressions={totalImp} clicks={totalClk} />
       </div>
       <div className="mt-4 flex h-32 items-end gap-1.5">
@@ -117,7 +133,7 @@ export function AdPerfPanel({ kind, id }: { kind: 'banner' | 'rank'; id: string 
       <div className="mt-1 flex gap-1.5">
         {rows.map((r, i) => (
           <span key={r.day} className="flex-1 text-center text-[10px] text-muted-foreground">
-            {i % 2 === 0 ? r.day.slice(5).replace('-', '/') : ''}
+            {span <= 7 || i % 2 === 0 ? r.day.slice(5).replace('-', '/') : ''}
           </span>
         ))}
       </div>
