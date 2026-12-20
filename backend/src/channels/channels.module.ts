@@ -11,6 +11,7 @@ import { ChannelsService } from './channels.service';
 import { TelegramAdminNotifyService } from '../common/telegram-admin-notify.service';
 import { TelegramAvatarController } from './telegram-avatar.controller';
 import { TelegramAvatarService } from './telegram-avatar.service';
+import { AvatarCache } from './avatar-cache.entity';
 import { TelegramPreviewService } from './telegram-preview.service';
 import { ChannelVerifyService } from './channel-verify.service';
 import { ChannelShareService } from './channel-share.service';
@@ -24,6 +25,7 @@ import { ChannelEvent } from '../stats/channel-event.entity';
       ChannelFavorite,
       ChannelEvent,
       RewardSettings,
+      AvatarCache,
     ]),
     UsersModule,
     AnalyticsModule,
