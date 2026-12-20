@@ -26,7 +26,10 @@ export class NoticeChannelService {
     url.searchParams.set('chat_id', `@${NOTICE_CHANNEL_USERNAME}`);
     url.searchParams.set('user_id', String(telegramId));
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
+      // 오래 쉰 뒤 첫 연결이 끊기는 일이 있어 한 번 더 해 본다 (읽기만 하는 확인)
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(8_000),
+      }).catch(() => fetch(url, { signal: AbortSignal.timeout(8_000) }));
       const body = (await res.json().catch(() => null)) as {
         ok?: boolean;
         description?: string;

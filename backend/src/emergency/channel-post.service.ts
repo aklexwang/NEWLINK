@@ -42,10 +42,20 @@ export class ChannelPostService {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
           };
-    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-      ...init,
-      signal: AbortSignal.timeout(30_000),
-    });
+    const send = () =>
+      fetch(`https://api.telegram.org/bot${token}/${method}`, {
+        ...init,
+        signal: AbortSignal.timeout(30_000),
+      });
+    let res: Response;
+    try {
+      res = await send();
+    } catch (error) {
+      // 오래 쉰 뒤 첫 연결이 끊겨 "fetch failed" 가 나곤 한다 (12/20).
+      // 읽기만 하는 확인(get…)은 한 번 더 해 본다. 글 올리기는 두 번 올라갈 수 있어 다시 하지 않는다.
+      if (!method.startsWith('get')) throw error;
+      res = await send();
+    }
     const data = (await res.json().catch(() => null)) as {
       ok?: boolean;
       description?: string;
