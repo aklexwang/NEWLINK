@@ -1,3 +1,4 @@
+import { RetryAvatar } from './RetryAvatar';
 import { useCallback, useEffect, useState } from 'react';
 import { getAdminFeedRooms, setAdminFeedBump, setAdminFeedPicked, type AdminFeedRoom } from '../../api/admin';
 import type { CategoryItem } from '../../types/categoryItem';
@@ -270,7 +271,7 @@ export function FeedPickSection({ categories }: { categories: CategoryItem[] }) 
               className={`flex items-start gap-3 rounded-xl p-3 ring-1 ${room.feedPicked ? 'bg-primary/5 ring-primary/40' : 'bg-background ring-border'}`}
             >
               {room.avatarUrl ? (
-                <img src={resolveMediaUrl(room.avatarUrl)} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                <RetryAvatar src={resolveMediaUrl(room.avatarUrl)} title={room.title} className="h-11 w-11 shrink-0 rounded-full object-cover" />
               ) : (
                 <div className="h-11 w-11 shrink-0 rounded-full bg-muted" />
               )}
