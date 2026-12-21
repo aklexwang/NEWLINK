@@ -276,7 +276,7 @@ export function AdminUsersPage() {
         </div>
 
         <p className="mb-3 text-xs text-muted-foreground">
-          ✉️ 메시지를 누르면 PC·폰의 텔레그램 앱에서 그 회원과 1:1 대화가 바로 열려요(앱이 안 열리면 옆의 [웹]). 관리자 계정{' '}
+          ✉️ 메시지를 누르면 PC·폰의 텔레그램 앱에서 그 회원과 1:1 대화가 바로 열려요. 관리자 계정{' '}
           <a href={ADMIN_TELEGRAM} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-600 hover:underline">
             @Kplay33
           </a>{' '}
@@ -858,41 +858,17 @@ const ADMIN_TELEGRAM = 'https://t.me/Kplay33';
  * - [웹]: 앱이 안 열리면 브라우저의 텔레그램 웹(web.telegram.org)에서 연다(@아이디 있는 회원만).
  */
 function MessageButton({ telegramId, username }: { telegramId: number; username: string | null }) {
+  // 사장님 결정(12/21): 앱·웹 아이콘은 빼고 [✉️ 메시지] 하나만. 누르면 텔레그램 앱이 열린다.
   const appHref = username ? `tg://resolve?domain=${username}` : `tg://user?id=${telegramId}`;
-  const webHref = username ? `https://web.telegram.org/k/#@${username}` : null;
-  const seg = 'flex items-center px-2 text-[13px] leading-none';
   return (
-    <span
-      className="inline-flex shrink-0 items-stretch overflow-hidden rounded-lg"
+    <a
+      href={appHref}
       onClick={(e) => e.stopPropagation()}
+      title={`텔레그램 앱에서 ${username ? '@' + username : '이 회원'} 과 대화 열기 (관리자 계정 @Kplay33 으로 보내세요)`}
+      className="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-1.5 text-[13px] font-semibold leading-none text-white hover:opacity-90"
     >
-      <span className={`${seg} bg-primary py-1.5 pl-2.5 pr-2 font-semibold text-white`}>✉️ 메시지</span>
-      <a
-        href={appHref}
-        title={`텔레그램 앱에서 ${username ? '@' + username : '이 회원'} 과 대화 열기 (관리자 계정 @Kplay33 으로 보내세요)`}
-        className={`${seg} border-l border-white/40 bg-primary/85 text-white hover:bg-primary`}
-      >
-        📱
-      </a>
-      {webHref ? (
-        <a
-          href={webHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="브라우저의 텔레그램 웹에서 열기"
-          className={`${seg} border-l border-white/40 bg-primary/85 text-white hover:bg-primary`}
-        >
-          🌐
-        </a>
-      ) : (
-        <span
-          title="@아이디가 없는 회원이라 웹에서는 열 수 없어요"
-          className={`${seg} border-l border-white/40 bg-primary/85 opacity-40`}
-        >
-          🌐
-        </span>
-      )}
-    </span>
+      ✉️ 메시지
+    </a>
   );
 }
 
