@@ -894,7 +894,7 @@ function MessageButton({ telegramId, username }: { telegramId: number; username:
 /** 날짜별 방문자 · 신규 방문자 · 가입 (최근 14/30일) */
 function SignupsPanel({ users }: { users: AdminUser[] }) {
   void users;
-  const [range, setRange] = useState<14 | 30>(14);
+  const [range, setRange] = useState<1 | 14 | 30>(14);
   const [metric, setMetric] = useState<'visitors' | 'newVisitors' | 'signups'>('newVisitors');
   const [rows, setRows] = useState<{ day: string; visitors: number | null; newVisitors: number; signups: number }[]>([]);
   useEffect(() => {
@@ -925,14 +925,14 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-[16px] font-bold">📈 날짜별 신규 방문자 · 재방문자 · 가입</p>
         <div className="flex gap-1.5">
-          {([14, 30] as const).map((r) => (
+          {([1, 14, 30] as const).map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRange(r)}
               className={`h-8 rounded-lg px-3 text-sm font-semibold ${range === r ? 'bg-primary text-white' : 'bg-muted text-subtle'}`}
             >
-              {r}일
+              {r === 1 ? '금일' : `${r}일`}
             </button>
           ))}
         </div>
@@ -951,6 +951,31 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
           </div>
         ))}
       </div>
+      {range === 1 ? (
+        // 금일: 오늘 하루의 세 숫자를 나란히
+        (() => {
+          const items = metrics.map((m) => ({
+            ...m,
+            n: m.id === 'visitors' ? (returning(last) ?? 0) : (last?.[m.id] ?? 0),
+          }));
+          const top = Math.max(1, ...items.map((x) => x.n));
+          return (
+            <div className="mt-4 flex h-44 items-end justify-center gap-6">
+              {items.map((x) => (
+                <div key={x.id} className="flex h-full w-28 flex-col items-center justify-end">
+                  <span className="mb-1 text-sm font-bold text-foreground">{x.n.toLocaleString('ko-KR')}명</span>
+                  <div
+                    className={`w-full rounded-t-lg ${x.color}`}
+                    style={{ height: `${Math.max(x.n > 0 ? 4 : 1, (x.n / top) * 78)}%` }}
+                  />
+                  <span className="mt-1.5 text-xs font-semibold text-subtle">{x.label}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })()
+      ) : (
+        <>
       <div className="mt-4 flex flex-wrap gap-1.5">
         {metrics.map((m) => (
           <button
@@ -989,6 +1014,8 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
           </span>
         ))}
       </div>
+        </>
+      )}
       <p className="mt-2 text-xs text-muted-foreground">
         신규 방문자 = 처음 온 사람 · 재방문자 = 예전에도 왔다가 그날 다시 연 사람(하루 1번, 비회원 포함) · 가입 = 텔레그램으로 처음 로그인한 사람. 한국 시간.
         재방문자 수는 11/29부터 쌓여요(그 전 날짜는 회색).
