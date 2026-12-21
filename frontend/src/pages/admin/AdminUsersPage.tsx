@@ -175,7 +175,8 @@ export function AdminUsersPage() {
       })
       .catch(() => undefined);
   }, []);
-  const countTag = (n: number | null | undefined) => (n == null ? '' : ` ${n.toLocaleString('ko-KR')}명`);
+  const joinedOn = (user: AdminUser) =>
+    Boolean(dateQ && user.createdAt && kstToday(0, undefined, user.createdAt) === dateQ);
 
   const filtered = users.filter((user) => {
     if (kind === 'advertiser' ? !user.isAdvertiser : user.isAdvertiser) return false;
@@ -195,6 +196,7 @@ export function AdminUsersPage() {
 
   // 일반회원 탭에서만 간단히/자세히 보기
   const full = kind !== 'normal' || !simpleView;
+  const dayJoinedCount = dateQ ? filtered.filter(joinedOn).length : 0;
   const registeredCount = users.filter((u) => u.isRegistered).length;
   const blockedCount = users.filter((u) => u.isBlocked).length;
   const overuseUsers = users.filter((u) => u.detailOveruse && !u.isBlocked);
@@ -238,17 +240,31 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        <div className="mb-5 grid max-w-6xl grid-cols-2 gap-3 md:grid-cols-4">
+        {/* 12/21 A안: 숫자 한 줄 요약 + 알약 탭 */}
+        <div className="mb-3 flex max-w-6xl flex-wrap items-center gap-x-7 gap-y-3 rounded-2xl bg-card px-5 py-3.5 shadow-[var(--hz-shadow)]">
           {(
             [
-              { id: 'normal', label: '👤 일반회원', count: normalCount, desc: '가입해서 제보·즐겨찾기를 쓰는 회원' },
-              { id: 'advertiser', label: '📢 광고회원', count: advertiserCount, desc: '광고문의로 텔레그램 광고를 하는 회원' },
-              { id: 'visitor', label: '👀 방문자(비회원 포함)', count: visitorCounts?.total, desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
-              { id: 'today', label: '🟢 금일접속자', count: visitorCounts?.today, extra: todaySignupCount == null ? null : `가입 ${todaySignupCount.toLocaleString('ko-KR')}명`, desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원' },
-            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; count?: number | null; extra?: string | null; desc: string; ownerOnly?: boolean }[]
-          )
-            .filter((item) => !item.ownerOnly || isAdminOwner())
-            .map((item) => {
+              { label: '전체 회원', n: users.length, color: 'text-foreground' },
+              { label: '오늘 가입', n: todaySignupCount, color: 'text-emerald-600' },
+              { label: '오늘 접속', n: visitorCounts?.today, color: 'text-foreground' },
+              { label: '광고회원', n: advertiserCount, color: 'text-foreground' },
+            ] as { label: string; n?: number | null; color: string }[]
+          ).map((x) => (
+            <div key={x.label}>
+              <p className="text-xs text-subtle">{x.label}</p>
+              <p className={`text-xl font-bold ${x.color}`}>{x.n == null ? '…' : `${x.n.toLocaleString('ko-KR')}명`}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'normal', label: '👤 일반회원', count: normalCount },
+              { id: 'advertiser', label: '📢 광고회원', count: advertiserCount },
+              { id: 'visitor', label: '👀 비회원 방문자', count: visitorCounts?.total },
+              { id: 'today', label: '🟢 금일접속자', count: visitorCounts?.today },
+            ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today'; label: string; count?: number | null }[]
+          ).map((item) => {
             const active = kind === item.id;
             return (
               <button
@@ -256,20 +272,12 @@ export function AdminUsersPage() {
                 type="button"
                 onClick={() => setParams(item.id === 'normal' ? {} : { kind: item.id }, { replace: true })}
                 aria-pressed={active}
-                className={`rounded-2xl px-5 py-4 text-left shadow-[var(--hz-shadow)] transition-colors ${
-                  active ? 'bg-primary text-white' : 'bg-card text-foreground hover:bg-muted'
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                  active ? 'bg-primary text-white' : 'bg-card text-subtle shadow-[var(--hz-shadow)] hover:bg-muted'
                 }`}
               >
-                <p className="text-[17px] font-bold">
-                  {item.label}
-                  <span className={active ? 'text-white' : 'text-primary'}>{countTag(item.count)}</span>
-                  {item.extra && (
-                    <span className={`ml-2 inline-block rounded-full px-2.5 py-0.5 align-middle text-[13px] font-bold ${active ? 'bg-white text-[#2563eb]' : 'bg-[#2563eb] text-white'}`}>
-                      {item.extra}
-                    </span>
-                  )}
-                </p>
-                <p className={`mt-1 text-sm ${active ? 'text-white/80' : 'text-subtle'}`}>{item.desc}</p>
+                {item.label}
+                {item.count != null && <span className="ml-1 font-bold">{item.count.toLocaleString('ko-KR')}</span>}
               </button>
             );
           })}
@@ -300,6 +308,32 @@ export function AdminUsersPage() {
             className="w-full max-w-md rounded-xl bg-card px-4 py-3 text-sm outline-none focus:ring-ring/40 shadow-[var(--hz-shadow)]"
           />
           <DateFilter value={dateQ} onChange={setDateQ} hint={isAdminOwner() ? '그날 가입·방문한 회원' : '그날 가입한 회원'} />
+        </div>
+
+        {loading ? (
+          <div className="h-32 animate-pulse rounded-[20px] bg-card shadow-[var(--hz-shadow)]" />
+        ) : filtered.length === 0 ? (
+          <div className="rounded-[20px] bg-card px-6 py-16 text-center text-sm text-muted-foreground shadow-[var(--hz-shadow)]">
+            {kind === 'advertiser'
+              ? '광고회원이 없어요. 일반회원 목록에서 [광고회원으로]를 누르면 여기로 옮겨져요.'
+              : '등록된 회원이 없습니다.'}
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-[20px] bg-card shadow-[var(--hz-shadow)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2.5">
+              <p className="text-xs text-subtle">
+                {dateQ ? (
+                  <>
+                    {dateQ.slice(5).replace('-', '월 ')}일 ·{' '}
+                    <b className="text-emerald-700">가입 {dayJoinedCount.toLocaleString('ko-KR')}명</b>
+                    {' · 다시 들어온 회원 '}
+                    {(filtered.length - dayJoinedCount).toLocaleString('ko-KR')}명
+                  </>
+                ) : (
+                  <>{kind === 'advertiser' ? '광고회원' : '일반회원'} {filtered.length.toLocaleString('ko-KR')}명</>
+                )}
+              </p>
+              <div className="flex items-center gap-2">
           {kind === 'normal' && (
             <div className="flex overflow-hidden rounded-xl bg-card shadow-[var(--hz-shadow)]">
               {([true, false] as const).map((simple) => (
@@ -317,18 +351,8 @@ export function AdminUsersPage() {
               ))}
             </div>
           )}
-        </div>
-
-        {loading ? (
-          <div className="h-32 animate-pulse rounded-[20px] bg-card shadow-[var(--hz-shadow)]" />
-        ) : filtered.length === 0 ? (
-          <div className="rounded-[20px] bg-card px-6 py-16 text-center text-sm text-muted-foreground shadow-[var(--hz-shadow)]">
-            {kind === 'advertiser'
-              ? '광고회원이 없어요. 일반회원 목록에서 [광고회원으로]를 누르면 여기로 옮겨져요.'
-              : '등록된 회원이 없습니다.'}
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-[20px] bg-card shadow-[var(--hz-shadow)]">
+              </div>
+            </div>
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-muted text-xs text-muted-foreground">
                 <tr>
@@ -386,6 +410,15 @@ export function AdminUsersPage() {
                               {user.username ? `@${user.username}` : 'username 없음'}
                             </p>
                           </div>
+                          {dateQ && (
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold leading-none ${
+                                joinedOn(user) ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-subtle'
+                              }`}
+                            >
+                              {joinedOn(user) ? '오늘 가입' : '그날 방문'}
+                            </span>
+                          )}
                           <JoinBadge joinedAt={user.noticeChannelJoinedAt} />
                           <MessageButton telegramId={user.telegramId} username={user.username} />
                         </div>
