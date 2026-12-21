@@ -13,6 +13,9 @@ export async function getAdminVisitors() {
     total: number;
     last7d: number;
     today: number;
+    /** 오늘 접속 중 회원 / 비회원 (12/21) */
+    todayMembers?: number;
+    todayGuests?: number;
     items: Array<{
       telegramId: number;
       firstName: string | null;

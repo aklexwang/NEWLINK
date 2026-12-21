@@ -441,15 +441,23 @@ export class VisitorService {
     const shareMap = new Map(sharers.map((r) => [r.ip, Number(r.n)]));
     const today = kstDay();
     const since7 = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const [total, last7d, todayCount] = await Promise.all([
+    const [total, last7d, todayCount, todayRows] = await Promise.all([
       this.repo.count(),
       this.repo.count({ where: { lastSeenAt: MoreThanOrEqual(since7) } }),
       this.repo.count({ where: { lastDay: today } }),
+      // 12/21: 오늘 접속자를 회원/비회원으로 나눠 센다
+      this.repo.find({ where: { lastDay: today }, select: ['telegramId'] }),
     ]);
+    const todayIds = todayRows.map((r) => Number(r.telegramId));
+    const todayMembers = todayIds.length
+      ? await this.users.count({ where: { telegramId: In(todayIds) } })
+      : 0;
     return {
       total,
       last7d,
       today: todayCount,
+      todayMembers,
+      todayGuests: Math.max(0, todayCount - todayMembers),
       items: rows.map((r) => {
         const m = memberMap.get(Number(r.telegramId));
         return {

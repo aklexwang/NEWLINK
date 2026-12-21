@@ -146,7 +146,12 @@ export function AdminUsersPage() {
   const advertiserCount = users.filter((u) => u.isAdvertiser).length;
   const normalCount = users.length - advertiserCount;
   // 위 카드 이름 옆 숫자: 방문자(비회원 포함) 전체 · 오늘 접속자 (12/16)
-  const [visitorCounts, setVisitorCounts] = useState<{ total: number; today: number } | null>(null);
+  const [visitorCounts, setVisitorCounts] = useState<{
+    total: number;
+    today: number;
+    todayMembers?: number;
+    todayGuests?: number;
+  } | null>(null);
   const [todaySignupCount, setTodaySignupCount] = useState<number | null>(null);
   const [simpleView, setSimpleView] = useState<boolean>(() => {
     try {
@@ -165,7 +170,14 @@ export function AdminUsersPage() {
   };
   useEffect(() => {
     getAdminVisitors()
-      .then((r) => setVisitorCounts({ total: r.total ?? 0, today: r.today ?? 0 }))
+      .then((r) =>
+        setVisitorCounts({
+          total: r.total ?? 0,
+          today: r.today ?? 0,
+          todayMembers: r.todayMembers,
+          todayGuests: r.todayGuests,
+        }),
+      )
       .catch(() => undefined);
     // 오늘 가입자 수 — 아래 가입 그래프와 같은 숫자
     void getAdminVisitorsDaily(1)
@@ -246,13 +258,22 @@ export function AdminUsersPage() {
             [
               { label: '전체 회원', n: users.length, color: 'text-foreground' },
               { label: '오늘 가입', n: todaySignupCount, color: 'text-emerald-600' },
-              { label: '오늘 접속', n: visitorCounts?.today, color: 'text-foreground' },
+              {
+                label: '오늘 접속',
+                n: visitorCounts?.today,
+                color: 'text-foreground',
+                sub:
+                  visitorCounts?.todayMembers == null
+                    ? null
+                    : `회원 ${visitorCounts.todayMembers.toLocaleString('ko-KR')} · 비회원 ${(visitorCounts.todayGuests ?? 0).toLocaleString('ko-KR')}`,
+              },
               { label: '광고회원', n: advertiserCount, color: 'text-foreground' },
-            ] as { label: string; n?: number | null; color: string }[]
+            ] as { label: string; n?: number | null; color: string; sub?: string | null }[]
           ).map((x) => (
             <div key={x.label}>
               <p className="text-xs text-subtle">{x.label}</p>
               <p className={`text-xl font-bold ${x.color}`}>{x.n == null ? '…' : `${x.n.toLocaleString('ko-KR')}명`}</p>
+              {x.sub && <p className="text-[11px] text-subtle">{x.sub}</p>}
             </div>
           ))}
         </div>
