@@ -252,30 +252,49 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        {/* 12/21 A안: 숫자 한 줄 요약 + 알약 탭 */}
-        <div className="mb-3 flex max-w-6xl flex-wrap items-center gap-x-7 gap-y-3 rounded-2xl bg-card px-5 py-3.5 shadow-[var(--hz-shadow)]">
-          {(
-            [
-              { label: '전체 회원', n: users.length, color: 'text-foreground' },
-              { label: '오늘 가입', n: todaySignupCount, color: 'text-emerald-600' },
-              {
-                label: '오늘 접속',
-                n: visitorCounts?.today,
-                color: 'text-foreground',
-                sub:
-                  visitorCounts?.todayMembers == null
-                    ? null
-                    : `회원 ${visitorCounts.todayMembers.toLocaleString('ko-KR')} · 비회원 ${(visitorCounts.todayGuests ?? 0).toLocaleString('ko-KR')}`,
-              },
-              { label: '광고회원', n: advertiserCount, color: 'text-foreground' },
-            ] as { label: string; n?: number | null; color: string; sub?: string | null }[]
-          ).map((x) => (
-            <div key={x.label}>
-              <p className="text-xs text-subtle">{x.label}</p>
-              <p className={`text-xl font-bold ${x.color}`}>{x.n == null ? '…' : `${x.n.toLocaleString('ko-KR')}명`}</p>
-              {x.sub && <p className="text-[11px] text-subtle">{x.sub}</p>}
+        {/* 12/21 A안 2번: 전체회원 / 오늘가입 / [오늘접속 · 회원 · 비회원] / 광고회원 */}
+        <div className="mb-3 flex max-w-6xl flex-wrap items-stretch gap-x-5 gap-y-3 rounded-2xl bg-card px-5 py-3.5 shadow-[var(--hz-shadow)]">
+          <div className="self-center">
+            <p className="text-xs text-subtle">전체 회원</p>
+            <p className="text-[26px] font-bold leading-tight text-foreground">
+              {users.length.toLocaleString('ko-KR')}명
+            </p>
+          </div>
+          <div className="w-px self-stretch bg-border" />
+          <div className="self-center">
+            <p className="text-xs text-subtle">오늘 가입</p>
+            <p className="text-[26px] font-bold leading-tight text-emerald-600">
+              {todaySignupCount == null ? '…' : `${todaySignupCount.toLocaleString('ko-KR')}명`}
+            </p>
+          </div>
+          <div className="flex flex-1 items-center gap-7 rounded-xl bg-primary/10 px-5 py-2.5">
+            <div>
+              <p className="text-xs text-primary">오늘 접속</p>
+              <p className="text-[28px] font-bold leading-tight text-[#26215C]">
+                {visitorCounts == null ? '…' : `${visitorCounts.today.toLocaleString('ko-KR')}명`}
+              </p>
             </div>
-          ))}
+            <div className="w-px self-stretch bg-primary/30" />
+            <div>
+              <p className="text-xs text-primary">회원</p>
+              <p className="text-[26px] font-bold leading-tight text-primary">
+                {visitorCounts?.todayMembers == null ? '…' : `${visitorCounts.todayMembers.toLocaleString('ko-KR')}명`}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-primary">비회원</p>
+              <p className="text-[26px] font-bold leading-tight text-primary">
+                {visitorCounts?.todayGuests == null ? '…' : `${visitorCounts.todayGuests.toLocaleString('ko-KR')}명`}
+              </p>
+            </div>
+          </div>
+          <div className="w-px self-stretch bg-border" />
+          <div className="self-center">
+            <p className="text-xs text-subtle">광고회원</p>
+            <p className="text-[26px] font-bold leading-tight text-foreground">
+              {advertiserCount.toLocaleString('ko-KR')}명
+            </p>
+          </div>
         </div>
         <div className="mb-4 flex flex-wrap gap-2">
           {(
