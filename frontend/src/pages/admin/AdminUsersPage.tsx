@@ -366,21 +366,13 @@ export function AdminUsersPage() {
                       }`}
                     >
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
                             {(user.firstName?.[0] ?? user.username?.[0] ?? '?').toUpperCase()}
                           </div>
-                          <div>
-                            <p className="flex items-center gap-1.5 font-medium text-foreground">
+                          <div className="min-w-0 flex-1">
+                            <p className="flex items-center gap-1.5 truncate font-medium text-foreground">
                               {user.firstName ?? '-'}
-                              {user.noticeChannelJoinedAt && (
-                                <span
-                                  title={`가입할 때 공지 채널 입장 확인 · ${new Date(user.noticeChannelJoinedAt).toLocaleString('ko-KR')}`}
-                                  className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600"
-                                >
-                                  채널 입장 ✓
-                                </span>
-                              )}
                               {user.detailOveruse && (
                                 <span
                                   title={`최근 7일 중 ${user.detailOveruse.count}일 하루 100개 넘게 상세 조회 · 마지막 ${new Date(user.detailOveruse.lastAt).toLocaleString('ko-KR')}`}
@@ -390,11 +382,12 @@ export function AdminUsersPage() {
                                 </span>
                               )}
                             </p>
-                            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <p className="truncate text-xs text-muted-foreground">
                               {user.username ? `@${user.username}` : 'username 없음'}
-                              <MessageButton telegramId={user.telegramId} username={user.username} />
                             </p>
                           </div>
+                          <JoinBadge joinedAt={user.noticeChannelJoinedAt} />
+                          <MessageButton telegramId={user.telegramId} username={user.username} />
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -867,26 +860,59 @@ const ADMIN_TELEGRAM = 'https://t.me/Kplay33';
 function MessageButton({ telegramId, username }: { telegramId: number; username: string | null }) {
   const appHref = username ? `tg://resolve?domain=${username}` : `tg://user?id=${telegramId}`;
   const webHref = username ? `https://web.telegram.org/k/#@${username}` : null;
+  const seg = 'flex items-center px-2 text-[13px] leading-none';
   return (
-    <span className="inline-flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+    <span
+      className="inline-flex shrink-0 items-stretch overflow-hidden rounded-lg"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span className={`${seg} bg-primary py-1.5 pl-2.5 pr-2 font-semibold text-white`}>✉️ 메시지</span>
       <a
         href={appHref}
         title={`텔레그램 앱에서 ${username ? '@' + username : '이 회원'} 과 대화 열기 (관리자 계정 @Kplay33 으로 보내세요)`}
-        className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-sky-600 hover:bg-sky-500/20"
+        className={`${seg} border-l border-white/40 bg-primary/85 text-white hover:bg-primary`}
       >
-        ✉️ 메시지
+        📱
       </a>
-      {webHref && (
+      {webHref ? (
         <a
           href={webHref}
           target="_blank"
           rel="noopener noreferrer"
-          title="앱이 안 열리면 텔레그램 웹에서 열기"
-          className="rounded-md border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-secondary"
+          title="브라우저의 텔레그램 웹에서 열기"
+          className={`${seg} border-l border-white/40 bg-primary/85 text-white hover:bg-primary`}
         >
-          웹
+          🌐
         </a>
+      ) : (
+        <span
+          title="@아이디가 없는 회원이라 웹에서는 열 수 없어요"
+          className={`${seg} border-l border-white/40 bg-primary/85 opacity-40`}
+        >
+          🌐
+        </span>
       )}
+    </span>
+  );
+}
+
+/** 가입할 때 공지 채널(@telelink119) 입장 확인 결과 */
+function JoinBadge({ joinedAt }: { joinedAt?: string | null }) {
+  if (joinedAt)
+    return (
+      <span
+        title={`가입할 때 공지 채널 입장 확인 · ${new Date(joinedAt).toLocaleString('ko-KR')}`}
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1.5 text-[13px] font-semibold leading-none text-white"
+      >
+        ✓ 채널 입장
+      </span>
+    );
+  return (
+    <span
+      title="가입할 때 채널 입장이 확인되지 않았어요 (12/17 이전 가입자이거나, 그때 텔레그램 확인이 안 된 회원)"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1.5 text-[13px] font-semibold leading-none text-muted-foreground"
+    >
+      ? 확인 안 됨
     </span>
   );
 }
