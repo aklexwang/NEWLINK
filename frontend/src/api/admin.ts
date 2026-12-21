@@ -1502,6 +1502,8 @@ export interface AdminFeedRoom {
   /** 다시 올리기 분 (null 이면 끔) */
   feedBumpMinutes?: number | null;
   linkType?: 'channel' | 'group';
+  /** 고른 방인데 수집이 막혔을 때 그 이유 (12/21: 텔레그램 알림 대신 여기에 표시) */
+  collectWarning?: string | null;
   latestPost: { text: string | null; mediaType: string; postedAt: string } | null;
 }
 

@@ -1,3 +1,4 @@
+import { collectErrorText } from './telegram-preview-html';
 import { TelegramAvatarService } from '../channels/telegram-avatar.service';
 import { Cron } from '@nestjs/schedule';
 import {
@@ -1072,6 +1073,11 @@ export class PublicStatsService implements OnApplicationBootstrap {
         feedPicked: c.feedPicked,
         feedBumpMinutes: bumpById.get(c.id) ?? null,
         linkType: c.linkType,
+        // 12/21: 수집이 막힌 고른 방을 어드민에서 바로 볼 수 있게 (알림 대신)
+        collectWarning:
+          c.feedPicked && c.collectStatus === 'failed' && c.collectError
+            ? collectErrorText(c.collectError).text
+            : null,
         latestPost: posts.get(c.id) ?? null,
       })),
     };

@@ -555,3 +555,33 @@ export function extractTmeInvitesFromText(
   }
   return found;
 }
+
+/**
+ * 수집이 실패한 이유를 사장님이 읽을 말로 (12/21: 알림에 page:unknown 이 그대로 나왔다).
+ * transient = 텔레그램이 잠깐 이상하게 답한 것 → 다음 수집에서 저절로 풀리는 경우
+ */
+export function collectErrorText(raw: string | null | undefined): {
+  text: string;
+  transient: boolean;
+} {
+  const key = String(raw ?? '')
+    .split(' (')[0]
+    .trim();
+  const table: Record<string, { text: string; transient: boolean }> = {
+    'page:unknown': {
+      text: '텔레그램이 알 수 없는 페이지를 줬어요 (잠깐 그럴 수 있어요)',
+      transient: true,
+    },
+    'page:not_found': {
+      text: '텔레그램 주소가 없다고 나와요',
+      transient: false,
+    },
+    'page:user': { text: '개인 계정 주소로 나와요', transient: false },
+    'page:bot': { text: '봇 주소로 나와요', transient: false },
+    'invite:expired': { text: '초대 링크가 만료됐어요', transient: false },
+    gone: { text: '주소가 여러 번 연속 안 열려요', transient: false },
+    timeout: { text: '텔레그램이 제때 답하지 않았어요', transient: true },
+    network: { text: '텔레그램에 연결하지 못했어요', transient: true },
+  };
+  return table[key] ?? { text: key || '알 수 없는 이유', transient: false };
+}

@@ -73,6 +73,7 @@ import { ChannelSnapshot } from './channel-snapshot.entity';
 import {
   classifyTelegramAccountHtml,
   clipCollectError,
+  collectErrorText,
   formatBotCollectError,
   isMissingChannelHtml,
   isPlaceholderTitle,
@@ -1852,23 +1853,20 @@ export class ChannelCollectorService {
       Math.max(1, channel.collectFailCount ?? 1),
     );
     await this.channelRepository.save(channel);
+    const { text, transient } = collectErrorText(why);
+    // 사장님 결정(12/21): 잠깐 그런 것(텔레그램이 이상하게 답한 경우)은 텔레그램 알림을 보내지 않는다.
+    // 어드민 [홈 피드 방 고르기] 목록에 표시만 남는다.
+    if (transient) return true;
     const last = this.pickedAlertAt.get(channel.id) ?? 0;
     if (Date.now() - last > 12 * 3_600_000) {
       this.pickedAlertAt.set(channel.id, Date.now());
-      const label: Record<string, string> = {
-        'page:not_found': '텔레그램 주소가 없다고 나옴',
-        'page:user': '개인 계정 주소로 나옴',
-        'page:bot': '봇 주소로 나옴',
-        'invite:expired': '초대 링크가 만료됨',
-        gone: '주소가 여러 번 연속 안 열림',
-      };
       void this.alert
         ?.send(
           [
             '⚠️ 홈 피드 고른 방 확인 필요',
             `· 방: ${channel.title}`,
             `· 링크: ${channel.link}`,
-            `· 이유: ${label[why] ?? why}`,
+            `· 이유: ${text}`,
             '자동으로 숨기지 않았어요. 어드민 [홈 피드 방 고르기]에서 확인해 주세요.',
           ].join('\n'),
         )

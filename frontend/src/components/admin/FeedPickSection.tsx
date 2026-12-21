@@ -303,6 +303,11 @@ export function FeedPickSection({ categories }: { categories: CategoryItem[] }) 
                     </a>
                   )}
                 </p>
+                {room.collectWarning && (
+                  <p className="mt-1 rounded-lg bg-amber-500/15 px-2 py-1 text-[12px] font-semibold text-amber-800">
+                    ⚠️ 글을 못 가져오고 있어요 · {room.collectWarning}
+                  </p>
+                )}
                 <p className="mt-1 line-clamp-2 text-[13px] text-foreground/80">
                   {room.latestPost
                     ? `${ago(room.latestPost.postedAt)} · ${room.latestPost.text?.trim() || (room.latestPost.mediaType !== 'text' ? '[사진·영상]' : '')}`
