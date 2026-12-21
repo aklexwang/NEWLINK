@@ -238,13 +238,13 @@ export function AdminUsersPage() {
           </div>
         )}
 
-        <div className={`mb-5 grid gap-3 ${isAdminOwner() ? 'max-w-6xl grid-cols-2 md:grid-cols-4' : 'max-w-5xl grid-cols-3'}`}>
+        <div className="mb-5 grid max-w-6xl grid-cols-2 gap-3 md:grid-cols-4">
           {(
             [
               { id: 'normal', label: '👤 일반회원', count: normalCount, desc: '가입해서 제보·즐겨찾기를 쓰는 회원' },
               { id: 'advertiser', label: '📢 광고회원', count: advertiserCount, desc: '광고문의로 텔레그램 광고를 하는 회원' },
               { id: 'visitor', label: '👀 방문자(비회원 포함)', count: visitorCounts?.total, desc: '미니앱을 열어 본 사람 · 텔레그램 ID·이름만, 90일 보관' },
-              { id: 'today', label: '🟢 금일접속자', count: visitorCounts?.today, extra: todaySignupCount == null ? null : `가입 ${todaySignupCount.toLocaleString('ko-KR')}명`, desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원', ownerOnly: true },
+              { id: 'today', label: '🟢 금일접속자', count: visitorCounts?.today, extra: todaySignupCount == null ? null : `가입 ${todaySignupCount.toLocaleString('ko-KR')}명`, desc: '오늘(한국 시간) 접속한 사람 전부 · 회원·비회원' },
             ] as { id: 'normal' | 'advertiser' | 'visitor' | 'today' | 'day'; label: string; count?: number | null; extra?: string | null; desc: string; ownerOnly?: boolean }[]
           )
             .filter((item) => !item.ownerOnly || isAdminOwner())

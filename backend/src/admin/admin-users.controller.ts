@@ -41,6 +41,24 @@ class SetUserAdvertiserDto {
   isAdvertiser: boolean;
 }
 
+/** 하위 어드민에게는 IP 기록을 감춘다 */
+function hideIpForSub<T extends { items: Record<string, unknown>[] }>(
+  data: T,
+  tier?: string,
+): T {
+  if (tier !== 'sub') return data;
+  return {
+    ...data,
+    items: data.items.map((v) => ({
+      ...v,
+      lastIp: null,
+      lastCountry: null,
+      ipCount: 0,
+      sameIpAccounts: 0,
+    })),
+  };
+}
+
 @Controller('admin/users')
 @UseGuards(TelegramAuthGuard, TelegramAdminGuard)
 export class AdminUsersController {
@@ -165,29 +183,20 @@ export class AdminUsersController {
     return this.visitors.byDay(String(day ?? ''));
   }
 
+  /** 금일 접속자 (12/21 사장님: 하위 관리자도 봄 — 단 IP 는 가린다) */
   @Get('visitors/today')
-  @UseGuards(AdminOwnerGuard)
-  async visitorsToday() {
+  async visitorsToday(@Req() req: AuthenticatedRequest) {
     if (!this.visitors) return { total: 0, last7d: 0, today: 0, items: [] };
-    return this.visitors.list(5000, { todayOnly: true });
+    return hideIpForSub(
+      await this.visitors.list(5000, { todayOnly: true }),
+      req.adminTier,
+    );
   }
 
   @Get('visitors')
   async visitorList(@Req() req: AuthenticatedRequest) {
     if (!this.visitors) return { total: 0, last7d: 0, today: 0, items: [] };
-    const data = await this.visitors.list(300);
-    // 하위 어드민에게는 IP 기록을 감춘다
-    if (req.adminTier !== 'sub') return data;
-    return {
-      ...data,
-      items: data.items.map((v) => ({
-        ...v,
-        lastIp: null,
-        lastCountry: null,
-        ipCount: 0,
-        sameIpAccounts: 0,
-      })),
-    };
+    return hideIpForSub(await this.visitors.list(300), req.adminTier);
   }
 
   /** 회원 오른쪽 패널: 성향·검색 키워드·이동한 방 (최근 90일) */
