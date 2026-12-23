@@ -53,6 +53,9 @@ services:
         sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
+      # 비상용 봇 토큰 (12/23). 미니앱 서명 확인에만 쓴다. 쉼표로 여러 개 가능. 없으면 비워 둔다
+      - key: BACKUP_BOT_TOKEN
+        sync: false
       - key: TELEGRAM_ADMIN_IDS
         sync: false
       - key: TELEGRAM_PAYMENT_PROVIDER_TOKEN
