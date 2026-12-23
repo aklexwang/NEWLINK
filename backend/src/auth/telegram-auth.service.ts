@@ -11,12 +11,23 @@ import { TelegramLoginWidgetDto } from './dto/telegram-login-widget.dto';
 @Injectable()
 export class TelegramAuthService {
   private readonly botToken: string;
+  /**
+   * 미니앱을 열 수 있는 봇들의 토큰 (12/23).
+   * 본 봇이 막혔을 때 쓸 비상용 봇으로 열어도 회원이 그대로 쓸 수 있게 한다.
+   * 서명 확인에만 쓰고, 이 봇으로 메시지를 보내지는 않는다.
+   */
+  private readonly miniAppTokens: string[];
   private readonly maxAuthAgeSeconds = 86400;
 
   constructor(private readonly configService: ConfigService) {
     this.botToken = (
       this.configService.getOrThrow<string>('TELEGRAM_BOT_TOKEN') ?? ''
     ).trim();
+    const extra = (this.configService.get<string>('BACKUP_BOT_TOKEN') ?? '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0 && t !== this.botToken);
+    this.miniAppTokens = [this.botToken, ...extra];
   }
 
   private buildDataCheckString(
@@ -30,9 +41,9 @@ export class TelegramAuthService {
       .join('\n');
   }
 
-  private calcInitDataHash(dataCheckString: string): string {
+  private calcInitDataHash(dataCheckString: string, botToken: string): string {
     const secretKey = createHmac('sha256', 'WebAppData')
-      .update(this.botToken)
+      .update(botToken)
       .digest();
     return createHmac('sha256', secretKey)
       .update(dataCheckString)
@@ -67,8 +78,11 @@ export class TelegramAuthService {
       this.buildDataCheckString(params, ['hash', 'signature']),
     ];
 
-    const matched = candidates.some((checkString) =>
-      this.hashesEqual(this.calcInitDataHash(checkString), hash),
+    // 본 봇 + 비상용 봇 중 하나라도 맞으면 통과
+    const matched = this.miniAppTokens.some((token) =>
+      candidates.some((checkString) =>
+        this.hashesEqual(this.calcInitDataHash(checkString, token), hash),
+      ),
     );
 
     if (!matched) {
