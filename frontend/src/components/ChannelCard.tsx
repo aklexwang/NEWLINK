@@ -89,7 +89,6 @@ export function ChannelCard({
     isInviteLink(channel.link) ||
     (!handle && !extractTelegramUsername(channel.link ?? ""));
   // 수집 계정이 회원이라 글을 읽은 비공개 방은 숫자를 그대로 보여 준다
-  const isPrivate = isInviteOnly && !(summary && summary.collectedPosts > 0);
 
   const openDetail = () => {
     if (path) navigate(path);
@@ -237,7 +236,8 @@ export function ChannelCard({
           <span>
             <span className="text-nl-muted">최근 게시글</span>{" "}
             <b className="text-tg-text">
-              {isPrivate || (summary?.posts7d ?? channel.posts7d) == null
+              {/* 12/23 사장님: 비공개 방도 글 수를 보여 준다 */}
+              {(summary?.posts7d ?? channel.posts7d) == null
                 ? "-"
                 : `${formatNumber(summary?.posts7d ?? channel.posts7d ?? 0)}개`}
             </b>
