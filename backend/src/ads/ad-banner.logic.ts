@@ -2,7 +2,14 @@
 export const BANNER_WIDTH = 1200;
 export const BANNER_HEIGHT = 400;
 export const BANNER_MAX_BYTES = 1024 * 1024;
-export const BANNER_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+/** 올릴 때 받아 주는 원본 크기 (12/24: 움직이는 GIF 는 서버가 줄여 준다) */
+export const BANNER_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+export const BANNER_MIMES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+] as const;
 
 /** 넘김 간격(초) 고를 수 있는 값 */
 export const BANNER_ROTATE_CHOICES = [1, 2, 3, 5, 7, 10] as const;
@@ -72,6 +79,11 @@ export function sniffImageMime(
     data.subarray(8, 12).toString('ascii') === 'WEBP'
   ) {
     return 'image/webp';
+  }
+  // GIF87a / GIF89a
+  if (data.length >= 6 && data.subarray(0, 3).toString('ascii') === 'GIF') {
+    const v = data.subarray(3, 6).toString('ascii');
+    if (v === '87a' || v === '89a') return 'image/gif';
   }
   return null;
 }

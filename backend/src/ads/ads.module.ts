@@ -7,6 +7,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { User } from '../users/user.entity';
 import { AdDailyStat } from './ad-daily-stat.entity';
 import { AdExpiryService } from './ad-expiry.service';
+import { BannerImageService } from './banner-image.service';
 import { AdStatsService } from './ad-stats.service';
 import { AdBanner } from './ad-banner.entity';
 import { RankAd } from './rank-ad.entity';
@@ -57,6 +58,7 @@ import { AppSetting } from './app-setting.entity';
     AdminAdInquiriesController,
   ],
   providers: [
+    BannerImageService,
     AdsService,
     RankAdsService,
     TextAdsService,

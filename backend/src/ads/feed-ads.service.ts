@@ -1,3 +1,4 @@
+import { BannerImageService } from './banner-image.service';
 import { randomUUID } from 'crypto';
 import {
   BadRequestException,
@@ -7,11 +8,9 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
-  BANNER_MAX_BYTES,
   isBannerLive,
   kstDateBoundary,
   normalizeBannerLink,
-  sniffImageMime,
 } from './ad-banner.logic';
 import { applyPayment, daysLeft } from './ad-payment.logic';
 import { AppSetting } from './app-setting.entity';
@@ -95,6 +94,7 @@ export class FeedAdsService {
     private readonly repo: Repository<FeedAd>,
     @InjectRepository(AppSetting)
     private readonly settings: Repository<AppSetting>,
+    private readonly bannerImage: BannerImageService,
   ) {}
 
   async interval(): Promise<number> {
@@ -177,14 +177,8 @@ export class FeedAdsService {
     };
   }
 
-  private checkImage(file: { buffer?: Buffer } | undefined) {
-    if (!file?.buffer?.length) return null;
-    if (file.buffer.length > BANNER_MAX_BYTES)
-      throw new BadRequestException('이미지는 1MB 이하로 올려 주세요.');
-    const mime = sniffImageMime(file.buffer);
-    if (!mime)
-      throw new BadRequestException('JPG·PNG·WebP 이미지만 올릴 수 있어요.');
-    return { mime, data: file.buffer };
+  private async checkImage(file: { buffer?: Buffer } | undefined) {
+    return this.bannerImage.prepare(file?.buffer);
   }
 
   private apply(
@@ -241,7 +235,7 @@ export class FeedAdsService {
       throw new BadRequestException(
         '광고 모양(버튼 묶음·광고 글·이미지)을 골라 주세요.',
       );
-    const image = this.checkImage(file);
+    const image = await this.checkImage(file);
     if (kind === 'banner' && !image)
       throw new BadRequestException('이미지를 올려 주세요.');
     const row: Partial<FeedAd> = {
@@ -271,7 +265,7 @@ export class FeedAdsService {
     if (!existing) throw new NotFoundException('피드 광고가 없습니다.');
     const patch: Partial<FeedAd> = {};
     this.apply(patch, input, existing.kind, false);
-    const image = this.checkImage(file);
+    const image = await this.checkImage(file);
     if (image) {
       patch.imageMime = image.mime;
       patch.imageData = image.data;

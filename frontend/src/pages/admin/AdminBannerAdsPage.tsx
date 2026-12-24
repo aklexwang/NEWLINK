@@ -78,8 +78,12 @@ function BannerEditor({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
+  // 움직이는 GIF·WebP 는 손대면 움직임이 사라진다 → 그대로 올리고 서버가 줄인다 (12/24)
+  const isAnimated = (file: File) => /gif$/i.test(file.type) || /\.gif$/i.test(file.name);
+
   // 크거나 무거운 그림은 브라우저에서 권장 크기(가로 1200)로 줄이고 1MB 아래로 맞춘다
   const shrink = async (file: File, img: HTMLImageElement): Promise<File> => {
+    if (isAnimated(file)) return file;
     const tooBig = file.size > BANNER_SIZE.maxMb * 1024 * 1024;
     const tooWide = img.width > size.w * 1.05;
     if (!tooBig && !tooWide) return file;
@@ -115,11 +119,18 @@ function BannerEditor({
       void (async () => {
         const ratio = img.width / img.height;
         const fitted = await shrink(file, img);
-        if (fitted.size > BANNER_SIZE.maxMb * 1024 * 1024) {
-          setSizeNote(`이미지가 너무 커요 (${(fitted.size / 1024 / 1024).toFixed(1)}MB). 1MB 이하로 올려 주세요.`);
+        const limitMb = isAnimated(file) ? BANNER_SIZE.uploadMaxMb : BANNER_SIZE.maxMb;
+        if (fitted.size > limitMb * 1024 * 1024) {
+          setSizeNote(`이미지가 너무 커요 (${(fitted.size / 1024 / 1024).toFixed(1)}MB). ${limitMb}MB 이하로 올려 주세요.`);
           return;
         }
         setImage(fitted);
+        if (isAnimated(file)) {
+          setSizeNote(
+            `${img.width}×${img.height} 움직이는 그림 (${Math.round(file.size / 1024)}KB) — [저장]을 누르면 서버가 가로 ${size.w}로 줄이고 움직임은 그대로 둬요`,
+          );
+          return;
+        }
         const shrunk = fitted !== file;
         const base = shrunk
           ? `${img.width}×${img.height} → 자동으로 줄였어요 (${Math.round(fitted.size / 1024)}KB)`
@@ -131,7 +142,7 @@ function BannerEditor({
         );
       })();
     };
-    img.onerror = () => setSizeNote('그림을 읽지 못했어요. JPG·PNG·WebP 파일인지 확인해 주세요.');
+    img.onerror = () => setSizeNote('그림을 읽지 못했어요. JPG·PNG·WebP·GIF 파일인지 확인해 주세요.');
     img.src = url;
   };
 
@@ -169,7 +180,7 @@ function BannerEditor({
       <h3 className="text-base font-bold text-foreground">{banner ? '배너 수정' : '새 배너'}</h3>
       <div>
         <p className="text-sm font-medium text-subtle">
-          배너 이미지 · {size.label}, JPG·PNG·WebP, {BANNER_SIZE.maxMb}MB 이하
+          배너 이미지 · {size.label}, JPG·PNG·WebP, {BANNER_SIZE.maxMb}MB 이하 · 움직이는 GIF 는 {BANNER_SIZE.uploadMaxMb}MB 까지 (서버가 줄여요)
           
         </p>
         <label className="mt-2 block max-w-[600px] cursor-pointer overflow-hidden rounded-xl bg-muted ring-1 ring-border">
@@ -182,7 +193,7 @@ function BannerEditor({
           )}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             className="hidden"
             onChange={(e) => pick(e.target.files?.[0] ?? null)}
           />

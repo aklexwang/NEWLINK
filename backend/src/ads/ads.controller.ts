@@ -21,7 +21,7 @@ import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
-import { BANNER_MAX_BYTES } from './ad-banner.logic';
+import { BANNER_UPLOAD_MAX_BYTES } from './ad-banner.logic';
 import { AdStatsService } from './ad-stats.service';
 import { AdsService, type BannerInput } from './ads.service';
 import { RankAdsService, type RankAdInput } from './rank-ads.service';
@@ -38,7 +38,7 @@ type UploadFile = { buffer?: Buffer; size?: number };
 
 const uploadOptions = {
   storage: memoryStorage(),
-  limits: { fileSize: BANNER_MAX_BYTES + 1, files: 1 },
+  limits: { fileSize: BANNER_UPLOAD_MAX_BYTES + 1, files: 1 },
 };
 
 /** 회원 화면 배너 */

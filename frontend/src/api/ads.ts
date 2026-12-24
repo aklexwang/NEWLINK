@@ -46,7 +46,7 @@ export type BannerSlotInfo = {
 };
 
 /** 권장 배너 크기(픽셀). 서버 ad-banner.logic 과 같음 */
-export const BANNER_SIZE = { width: 1200, height: 400, maxMb: 1 };
+export const BANNER_SIZE = { width: 1200, height: 400, maxMb: 1, uploadMaxMb: 8 };
 export const BANNER_ROTATE_CHOICES = [1, 2, 3, 5, 7, 10];
 
 /** 회원 화면 배너. 카테고리 화면은 { place: 'category', category } (그 카테고리 → 카테고리 메인 → 홈 순) */

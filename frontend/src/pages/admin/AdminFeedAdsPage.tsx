@@ -142,11 +142,11 @@ function FeedAdEditor({ ad, onDone, onCancel }: { ad?: AdminFeedAd; onDone: () =
 
       {kind !== 'chips' && (
         <div className="text-sm font-medium text-subtle">
-          {kind === 'banner' ? '이미지 (필수 · 1MB 이하 · JPG/PNG/WebP)' : '사진 (선택 · 1MB 이하)'}
+          {kind === 'banner' ? '이미지 (필수 · 1MB 이하 · JPG/PNG/WebP/GIF)' : '사진 (선택 · 1MB 이하)'}
           <div className="mt-1.5 flex flex-wrap items-center gap-3">
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={(e) => {
                 setImage(e.target.files?.[0] ?? null);
                 setRemoveImage(false);

@@ -7,10 +7,10 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AdBanner } from './ad-banner.entity';
+import { BannerImageService } from './banner-image.service';
 import { AdStatsService } from './ad-stats.service';
 import { AppSetting } from './app-setting.entity';
 import {
-  BANNER_MAX_BYTES,
   BANNER_PLACEMENT_HOME,
   normalizeBannerPlacement,
   BANNER_ROTATE_KEY,
@@ -18,7 +18,6 @@ import {
   kstDateBoundary,
   normalizeBannerLink,
   parseRotateSeconds,
-  sniffImageMime,
   BANNER_SLOTS,
   bannerSlotOf,
   parseBannerKeywords,
@@ -67,6 +66,7 @@ export class AdsService {
     @InjectRepository(AppSetting)
     private readonly settingRepository: Repository<AppSetting>,
     private readonly stats: AdStatsService,
+    private readonly bannerImage: BannerImageService,
   ) {}
 
   /** 입력의 광고회원 값을 확인해서 row 에 넣는다 */
@@ -289,16 +289,14 @@ export class AdsService {
     };
   }
 
-  private checkImage(file: { buffer?: Buffer; size?: number } | undefined) {
+  private async checkImage(
+    file: { buffer?: Buffer; size?: number } | undefined,
+  ) {
     if (!file?.buffer?.length)
       throw new BadRequestException('배너 이미지를 올려 주세요.');
-    if (file.buffer.length > BANNER_MAX_BYTES) {
-      throw new BadRequestException('이미지는 1MB 이하로 올려 주세요.');
-    }
-    const mime = sniffImageMime(file.buffer);
-    if (!mime)
-      throw new BadRequestException('JPG·PNG·WebP 이미지만 올릴 수 있어요.');
-    return { mime, data: file.buffer };
+    const out = await this.bannerImage.prepare(file.buffer);
+    if (!out) throw new BadRequestException('배너 이미지를 올려 주세요.');
+    return out;
   }
 
   private applyInput(
@@ -361,7 +359,7 @@ export class AdsService {
     input: BannerInput,
     file: { buffer?: Buffer; size?: number } | undefined,
   ) {
-    const image = this.checkImage(file);
+    const image = await this.checkImage(file);
     const row: Partial<AdBanner> = {
       id: randomUUID(),
       imageMime: image.mime,
@@ -392,7 +390,7 @@ export class AdsService {
     await this.applyAdvertiser(patch, input);
     await this.checkSlotRoom({ ...existing, ...patch }, id);
     if (file?.buffer?.length) {
-      const image = this.checkImage(file);
+      const image = await this.checkImage(file);
       patch.imageMime = image.mime;
       patch.imageData = image.data;
       patch.imageVersion = Date.now().toString(36);
