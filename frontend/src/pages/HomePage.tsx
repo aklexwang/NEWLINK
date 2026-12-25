@@ -758,14 +758,14 @@ export function HomePage() {
 
   /* 일식비행 머리: 하늘 사진 위에 큰 로고와 종이비행기 (스크롤하면 같이 올라간다) */
   const hero = (
-    <div className="relative h-[132px]">
+    <div className="relative h-[150px]">
       <UmbraSky />
       <UmbraPlane />
       <div className="nl-hide-fs relative z-[2] flex h-[52px] items-center justify-end gap-1.5 px-3">
         <NoticeButton />
         <FeedGearButton />
       </div>
-      <div className="relative z-[2] flex justify-center">
+      <div className="relative z-[2] flex h-[60px] items-center justify-center">
         <button
           type="button"
           onClick={resetToHome}
