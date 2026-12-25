@@ -164,7 +164,7 @@ export function CategoriesPage() {
                 type="button"
                 onClick={() => patchParams({ type: item.id })}
                 className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
-                  active ? 'bg-[var(--nl-day)] text-white shadow-sm' : 'text-tg-hint'
+                  active ? 'bg-[var(--nl-day)] text-[var(--nl-day-text)] shadow-sm' : 'text-tg-hint'
                 }`}
               >
                 {item.label}

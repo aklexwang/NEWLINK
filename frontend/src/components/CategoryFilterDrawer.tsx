@@ -159,7 +159,7 @@ export function CategoryFilterDrawer({
                   onApply(picked);
                   setAppliedKey(pickedKey);
                 }}
-                className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-white transition-colors ${
+                className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-[var(--nl-day-text)] transition-colors ${
                   applied ? "bg-[var(--nl-day)]/70" : "bg-[var(--nl-day)]"
                 }`}
               >

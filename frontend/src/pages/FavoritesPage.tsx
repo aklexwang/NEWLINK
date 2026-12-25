@@ -264,7 +264,7 @@ export function FavoritesPage() {
                 onClick={() => setTypeTab(item.id)}
                 className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
                   active
-                    ? "bg-[var(--nl-day)] text-white shadow-sm"
+                    ? "bg-[var(--nl-day)] text-[var(--nl-day-text)] shadow-sm"
                     : "text-tg-hint"
                 }`}
               >
@@ -308,7 +308,7 @@ export function FavoritesPage() {
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex h-11 items-center rounded-2xl px-6 text-[15px] font-bold text-white active:scale-[0.98]"
+            className="mt-6 inline-flex h-11 items-center rounded-2xl px-6 text-[15px] font-bold text-[var(--nl-day-text)] active:scale-[0.98]"
             style={{ background: "var(--nl-day)" }}
           >
             🔍 방 찾으러 가기

@@ -175,7 +175,7 @@ export function FeedFilterSheet({
                   setSaving(false);
                 }
               }}
-              className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-white transition-colors disabled:opacity-60 ${
+              className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-[var(--nl-day-text)] transition-colors disabled:opacity-60 ${
                 applied ? "bg-[var(--nl-day)]/70" : "bg-[var(--nl-day)]"
               }`}
             >

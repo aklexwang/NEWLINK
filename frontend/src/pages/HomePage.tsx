@@ -800,7 +800,7 @@ export function HomePage() {
         </div>
         </div>
         {!blockedMessage && searchKeyword && (
-          <div className="mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
+          <div className="relative z-[2] mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
               [
                 [
@@ -832,7 +832,7 @@ export function HomePage() {
                   setResultTab(id);
                 }}
                 className={`h-10 flex-1 rounded-xl text-[14px] font-semibold transition ${
-                  resultTab === id ? "bg-[var(--nl-day)] text-white" : "text-nl-muted"
+                  resultTab === id ? "bg-[var(--nl-day)] text-[var(--nl-day-text)]" : "text-nl-muted"
                 }`}
               >
                 {label}
