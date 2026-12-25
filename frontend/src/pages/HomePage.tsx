@@ -1009,8 +1009,13 @@ function ThreadItem({
   const { webApp, isLocalBrowser } = useTelegram();
   const post = item.latestPost ?? null;
   const linkDead = useIsDeadLink(item.link);
+  // 공개 채널이면 그 글로 바로 간다 (12/25: 방만 열려 최신 글로 가던 문제)
+  const postLink =
+    item.linkType !== "group" && item.username && post?.messageId
+      ? `https://t.me/${item.username}/${post.messageId}`
+      : null;
   const openRoom = () => {
-    openRoomLink(webApp, isLocalBrowser, item.link);
+    openRoomLink(webApp, isLocalBrowser, postLink ?? item.link);
     trackTelegramOpen(item.id);
   };
   // 아이폰은 텔레그램 게시글 상자(iframe)가 터치를 가로채서, 글·사진을 우리가 직접 그린다
