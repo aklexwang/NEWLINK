@@ -1,4 +1,3 @@
-import { ChristmasBokeh, isChristmasSeason } from './ChristmasLights';
 import { useEffect, useRef } from 'react';
 import type { Channel } from '../types/channel';
 import { linkTypeLabel } from '../utils/linkType';
@@ -116,32 +115,26 @@ export function SearchBar({
   ) : null;
 
   if (variant === 'dashboard') {
-    const xmas = isChristmasSeason();
     return (
       <div id="search-section" ref={rootRef} className={`relative w-full ${className}`}>
-        {/* 일식비행 검색창: 뒤에 구름빛(코로나)이 번지는 검은 알약 */}
-        {!xmas && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2"
-            style={{
-              width: '128%',
-              height: 132,
-              background:
-                'radial-gradient(ellipse at center, rgba(228,239,255,0.50), rgba(210,228,250,0.22) 42%, rgba(180,206,240,0.07) 62%, transparent 76%)',
-              filter: 'blur(6px)',
-            }}
-          />
-        )}
+        {/* 일식비행 검색창: 시안 사진에서 오려낸 구름빛을 뒤에 깔고 검은 알약을 올린다 */}
+        <img
+          src="/umbra/glow.webp"
+          alt=""
+          aria-hidden
+          draggable={false}
+          decoding="async"
+          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 max-w-none -translate-x-1/2 -translate-y-1/2 select-none"
+          style={{ width: '116.61%' }}
+        />
         <div
-          className={`rounded-[28px] ${xmas ? 'xmas-ring p-[2px]' : ''} ${open ? 'rounded-b-none' : ''}`}
+          className={`rounded-[28px] ${open ? 'rounded-b-none' : ''}`}
         >
         <div
           className={`relative flex h-[53px] items-stretch overflow-hidden rounded-[28px] bg-black ${
             open ? 'rounded-b-none' : ''
           }`}
         >
-          {xmas && <ChristmasBokeh />}
           {/* 돋보기를 눌러도 검색 ([검색] 버튼은 없앰: 키보드 검색/엔터 또는 돋보기) */}
           <button
             type="button"
