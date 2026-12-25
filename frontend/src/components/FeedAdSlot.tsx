@@ -86,7 +86,7 @@ export function FeedAdSlot({ ad }: { ad: PublicFeedAd }) {
           <button
             type="button"
             onClick={() => open(ad.link)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#2AABEE] px-3 py-1 text-[12px] font-semibold text-white active:scale-95"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#dbe7f5] px-3 py-1 text-[12px] font-semibold text-[#0f1d30] active:scale-95"
           >
             이동
           </button>

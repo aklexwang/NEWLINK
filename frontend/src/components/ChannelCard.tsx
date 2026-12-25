@@ -251,7 +251,7 @@ export function ChannelCard({
             className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] ring-1 active:scale-95 ${
               linkDead
                 ? "bg-nl-card text-nl-muted ring-nl-line"
-                : "bg-[#2AABEE] text-white ring-[#2AABEE]"
+                : "bg-[#dbe7f5] text-[#0f1d30] ring-[#dbe7f5]"
             }`}
           >
             <svg

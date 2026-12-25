@@ -189,7 +189,7 @@ export function PostSearchResults({ keyword }: { keyword: string }) {
                 type="button"
                 onClick={() => openRoomLink(webApp, isLocalBrowser, item.url)}
                 aria-label={`${item.channel.title} 텔레그램으로 이동`}
-                className="inline-flex items-center gap-1 rounded-full bg-[#2AABEE] px-3 py-1 text-[12px] font-semibold text-white active:scale-95"
+                className="inline-flex items-center gap-1 rounded-full bg-[#dbe7f5] px-3 py-1 text-[12px] font-semibold text-[#0f1d30] active:scale-95"
               >
                 <svg
                   viewBox="0 0 24 24"

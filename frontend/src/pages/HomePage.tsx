@@ -44,6 +44,7 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
+import { UmbraSky } from "../components/UmbraSky";
 import {
   getBanners,
   getFeedAds,
@@ -736,7 +737,7 @@ export function HomePage() {
   };
 
   const header = (
-    <header className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg/95 backdrop-blur-md">
+    <header className="sticky top-[var(--nl-safe-top)] z-30">
       <div className="nl-hide-fs relative flex h-[52px] items-center justify-center px-2">
         <button
           type="button"
@@ -758,6 +759,9 @@ export function HomePage() {
   if (view === "search") {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg">
+        <div className="relative">
+        <UmbraSky src="/umbra/sky.webp" />
+        <div className="relative z-[1]">
         {header}
         {searchBannerAds && searchBannerAds.banners.length > 0 && (
           <div className="px-4 pt-1 pb-2">
@@ -770,6 +774,8 @@ export function HomePage() {
         )}
         <div className="px-4 pt-1 pb-3">
           <SearchBar {...searchBarProps} />
+        </div>
+        </div>
         </div>
         {!blockedMessage && searchKeyword && (
           <div className="mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
@@ -890,8 +896,10 @@ export function HomePage() {
       {/* 로고·배너·검색창만 위에 고정. 탭 줄과 이번 주 순위 줄은 피드와 같이 올라간다 */}
       <div
         data-feed-top
-        className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
+        className="relative sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
       >
+        <UmbraSky />
+        <div className="relative z-[1]">
         {header}
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}
@@ -901,6 +909,7 @@ export function HomePage() {
             <SearchBar {...searchBarProps} />
           </div>
           <FeedViewButton />
+        </div>
         </div>
       </div>
 
@@ -1081,7 +1090,7 @@ function ThreadItem({
               className={`inline-flex shrink-0 items-center gap-1 self-center rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
                 linkDead
                   ? "bg-nl-card text-nl-muted ring-1 ring-nl-line"
-                  : "bg-[#2AABEE] text-white"
+                  : "bg-[#dbe7f5] text-[#0f1d30]"
               }`}
             >
               <svg
@@ -1184,7 +1193,7 @@ function ThreadItem({
                 className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
                   linkDead
                     ? "bg-nl-card text-nl-muted ring-1 ring-nl-line"
-                    : "bg-[#2AABEE] text-white"
+                    : "bg-[#dbe7f5] text-[#0f1d30]"
                 }`}
               >
                 <svg

@@ -47,21 +47,21 @@ html.light {
 }
 
 html.dark {
-  /* 스레드형 어두운 톤 (2026-10-31): 검정 바탕 + 텔레그램 파랑 */
-  --nl-bg: #000000;
-  --nl-card: #121212;
-  --nl-elev: #1c1c1e;
-  --nl-text: #f5f5f5;
-  --nl-muted: #a8a8a8;
-  --nl-accent: #2aabee;
-  --nl-line: rgba(255, 255, 255, 0.14);
-  --tg-theme-bg-color: #000000 !important;
-  --tg-theme-text-color: #f5f5f5 !important;
-  --tg-theme-hint-color: #a8a8a8 !important;
-  --tg-theme-link-color: #2aabee !important;
-  --tg-theme-secondary-bg-color: #121212 !important;
-  --nl-open-bg: rgba(42, 171, 238, 0.14);
-  --nl-open-text: #2aabee;
+  /* 일식비행(umbra) 톤 (2026-12-25): 짙은 남색 바탕 + 하늘빛 글씨 */
+  --nl-bg: #0c141f;
+  --nl-card: #131e2c;
+  --nl-elev: #1c2939;
+  --nl-text: #f1f5fa;
+  --nl-muted: #93a3b7;
+  --nl-accent: #9cc4ee;
+  --nl-line: rgba(178, 204, 234, 0.13);
+  --tg-theme-bg-color: #0c141f !important;
+  --tg-theme-text-color: #f1f5fa !important;
+  --tg-theme-hint-color: #93a3b7 !important;
+  --tg-theme-link-color: #9cc4ee !important;
+  --tg-theme-secondary-bg-color: #131e2c !important;
+  --nl-open-bg: rgba(156, 196, 238, 0.14);
+  --nl-open-text: #9cc4ee;
 }
 
 /* 한 줄 광고: 오른쪽 끝에서 들어와 왼쪽 끝으로 나간다 */
@@ -214,10 +214,10 @@ html.nl-member *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* 카테고리 고르기 테두리: 요일 무지개 색이 천천히 돈다 */
 /* MY · 공지 · 검색 버튼 · 아래 메뉴 켜진 아이콘: 보라색 (요일 따라 바뀌지 않음) */
 :root {
-  --nl-day: #8774e0;
-  --nl-day-light: #a99cec;
-  --nl-day-text: #ffffff;
-  --nl-day-glow: rgba(135, 116, 224, 0.35);
+  --nl-day: #9cc4ee;
+  --nl-day-light: #cfe0f4;
+  --nl-day-text: #0f1d30;
+  --nl-day-glow: rgba(156, 196, 238, 0.32);
 }
 .day-ring {
   position: relative;

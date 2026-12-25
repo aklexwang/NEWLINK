@@ -119,16 +119,12 @@ export function SearchBar({
     const xmas = isChristmasSeason();
     return (
       <div id="search-section" ref={rootRef} className={`relative w-full ${className}`}>
-        {/* 눈에 띄는 검색창: 텔레그램 파랑 그라데이션 테두리 + 은은한 빛 */}
+        {/* 일식비행 검색창: 구름빛 위에 놓이는 검은 알약 */}
         <div
-          className={`rounded-2xl p-[2px] ${
-            xmas
-              ? 'xmas-ring'
-              : 'bg-gradient-to-r from-[#2aabee] via-[#38c6f4] to-[#229af0] shadow-[0_6px_22px_rgba(42,171,238,0.35)]'
-          } ${open ? 'rounded-b-none' : ''}`}
+          className={`rounded-[28px] ${xmas ? 'xmas-ring p-[2px]' : ''} ${open ? 'rounded-b-none' : ''}`}
         >
         <div
-          className={`relative flex h-[52px] items-stretch overflow-hidden rounded-[14px] bg-nl-elev ${
+          className={`relative flex h-[53px] items-stretch overflow-hidden rounded-[28px] bg-black ${
             open ? 'rounded-b-none' : ''
           }`}
         >
@@ -138,9 +134,9 @@ export function SearchBar({
             type="button"
             aria-label="검색"
             onClick={onSearch}
-            className="relative flex shrink-0 items-center pl-3.5 pr-0.5"
+            className="relative flex shrink-0 items-center pl-5 pr-0.5"
           >
-            <SearchIcon className="h-[25px] w-[25px] fill-[var(--nl-day)]" />
+            <SearchIcon className="h-[22px] w-[22px] fill-[#f1f5fa]" />
           </button>
           <input
             id="search-input"
@@ -155,7 +151,7 @@ export function SearchBar({
             spellCheck={false}
             enterKeyHint="search"
             placeholder={placeholder}
-            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-semibold placeholder:text-nl-muted"
+            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-medium placeholder:text-[#b4bcc8]"
           />
           {isLoading && <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>}
         </div>

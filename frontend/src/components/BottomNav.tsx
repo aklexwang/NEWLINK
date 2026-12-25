@@ -9,7 +9,7 @@ import { openSideDrawer, useSideDrawer } from '../utils/sideDrawer';
 
 /** 아래 메뉴 한 칸: 아이콘 + 아래 글자. 고른 칸은 보라색 + 채운 아이콘 */
 const itemClass = (active: boolean) =>
-  `flex flex-1 flex-col items-center justify-center gap-0.5 ${active ? 'text-[var(--nl-day)]' : 'text-nl-muted'}`;
+  `flex flex-1 flex-col items-center justify-center gap-0.5 ${active ? 'text-white' : 'text-nl-muted'}`;
 
 function NavLabel({ children, active }: { children: string; active: boolean }) {
   return <span className={`text-[10.5px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>{children}</span>;
@@ -17,10 +17,20 @@ function NavLabel({ children, active }: { children: string; active: boolean }) {
 
 type NavIconName = 'home' | 'categories' | 'favorites' | 'submit';
 
-function NavIcon({ name, active }: { name: NavIconName; active: boolean }) {
+function NavIcon(props: { name: NavIconName; active: boolean }) {
+  return props.active ? (
+    <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full border-[1.5px] border-white">
+      <NavGlyph {...props} />
+    </span>
+  ) : (
+    <NavGlyph {...props} />
+  );
+}
+
+function NavGlyph({ name, active }: { name: NavIconName; active: boolean }) {
   const common = {
     viewBox: '0 0 24 24',
-    className: 'h-[24px] w-[24px]',
+    className: active ? 'h-[15px] w-[15px]' : 'h-[24px] w-[24px]',
     stroke: 'currentColor',
     strokeWidth: 1.8,
     strokeLinecap: 'round' as const,
