@@ -119,7 +119,20 @@ export function SearchBar({
     const xmas = isChristmasSeason();
     return (
       <div id="search-section" ref={rootRef} className={`relative w-full ${className}`}>
-        {/* 일식비행 검색창: 구름빛 위에 놓이는 검은 알약 */}
+        {/* 일식비행 검색창: 뒤에 구름빛(코로나)이 번지는 검은 알약 */}
+        {!xmas && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2"
+            style={{
+              width: '128%',
+              height: 132,
+              background:
+                'radial-gradient(ellipse at center, rgba(228,239,255,0.50), rgba(210,228,250,0.22) 42%, rgba(180,206,240,0.07) 62%, transparent 76%)',
+              filter: 'blur(6px)',
+            }}
+          />
+        )}
         <div
           className={`rounded-[28px] ${xmas ? 'xmas-ring p-[2px]' : ''} ${open ? 'rounded-b-none' : ''}`}
         >

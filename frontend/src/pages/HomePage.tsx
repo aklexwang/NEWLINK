@@ -44,7 +44,7 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { UmbraSky } from "../components/UmbraSky";
+import { UmbraPlane, UmbraSky } from "../components/UmbraSky";
 import {
   getBanners,
   getFeedAds,
@@ -756,11 +756,33 @@ export function HomePage() {
     </header>
   );
 
+  /* 일식비행 머리: 하늘 사진 위에 큰 로고와 종이비행기 (스크롤하면 같이 올라간다) */
+  const hero = (
+    <div className="relative h-[132px]">
+      <UmbraSky />
+      <UmbraPlane />
+      <div className="nl-hide-fs relative z-[2] flex h-[52px] items-center justify-end gap-1.5 px-3">
+        <NoticeButton />
+        <FeedGearButton />
+      </div>
+      <div className="relative z-[2] flex justify-center">
+        <button
+          type="button"
+          onClick={resetToHome}
+          aria-label="홈"
+          className="flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
+        >
+          <NewLinkLogo />
+        </button>
+      </div>
+    </div>
+  );
+
   if (view === "search") {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg">
         <div className="relative">
-        <UmbraSky src="/umbra/sky.webp" />
+        <UmbraSky />
         <div className="relative z-[1]">
         {header}
         {searchBannerAds && searchBannerAds.banners.length > 0 && (
@@ -894,13 +916,12 @@ export function HomePage() {
   return (
     <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-4">
       {/* 로고·배너·검색창만 위에 고정. 탭 줄과 이번 주 순위 줄은 피드와 같이 올라간다 */}
+      {hero}
       <div
         data-feed-top
-        className="relative sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
+        className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
       >
-        <UmbraSky />
         <div className="relative z-[1]">
-        {header}
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}
         {/* 검색창 오른쪽 끝: 보기 방식 버튼 (크게 ⇄ 간단히) */}

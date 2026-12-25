@@ -150,7 +150,8 @@ function TelegramBarContent() {
         onClick={() => (pathname === '/' ? window.dispatchEvent(new Event(HOME_RESET_EVENT)) : navigate('/'))}
         className="flex min-w-0 shrink items-center overflow-hidden"
       >
-        <NewLinkLogo compact />
+        {/* 홈에서는 바로 아래 머리에 큰 로고가 있어서 여기선 숨긴다 (일식비행) */}
+        {pathname === '/' ? null : <NewLinkLogo compact />}
       </button>
       {/* 폰마다 텔레그램 버튼 폭이 달라서: 버튼은 줄바꿈·찌그러짐 없이 작게, 모자라면 로고가 먼저 줄어든다 */}
       <div className="ml-2 flex shrink-0 items-center gap-1.5">
