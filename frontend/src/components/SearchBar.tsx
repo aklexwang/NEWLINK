@@ -117,16 +117,7 @@ export function SearchBar({
   if (variant === 'dashboard') {
     return (
       <div id="search-section" ref={rootRef} className={`relative w-full ${className}`}>
-        {/* 일식비행 검색창: 시안 사진에서 오려낸 구름빛을 뒤에 깔고 검은 알약을 올린다 */}
-        <img
-          src="/umbra/glow.webp"
-          alt=""
-          aria-hidden
-          draggable={false}
-          decoding="async"
-          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 max-w-none -translate-x-1/2 -translate-y-1/2 select-none"
-          style={{ width: '116.61%' }}
-        />
+        {/* 일식비행 검색창: 뒤 배경 사진의 구름빛 위에 놓이는 검은 알약 */}
         <div
           className={`rounded-[28px] ${open ? 'rounded-b-none' : ''}`}
         >

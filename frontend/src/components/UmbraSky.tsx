@@ -1,13 +1,11 @@
 /**
- * 일식비행 머리 배경 (2026-12-25): 시안에 들어 있던 하늘 사진을 깔고, 아래쪽은 바탕색으로 녹인다.
+ * 일식비행 배경 (2026-12-25).
+ * 시안 원본 사진 한 장을 머리 전체에 깐다. 사진 속 검은 알약(가로 7.12%~92.88%, 세로 44.87%~52.23%)이
+ * 검색창과 정확히 겹치도록 가로폭과 아래 위치를 계산한다. 검색창 아래 여백은 12px(pb-3).
  */
-export function UmbraSky({
-  src = '/umbra/sky.webp',
-  position = '50% 32%',
-}: {
-  src?: string;
-  position?: string;
-}) {
+const BOX = 'min(100vw, 32rem)';
+
+export function UmbraSky({ src = '/umbra/sun.webp' }: { src?: string }) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       <img
@@ -15,29 +13,29 @@ export function UmbraSky({
         alt=""
         draggable={false}
         decoding="async"
-        className="h-full w-full select-none object-cover"
-        style={{ objectPosition: position }}
+        className="absolute left-1/2 max-w-none -translate-x-1/2 select-none"
+        style={{
+          width: `calc((${BOX} - 32px) * 1.1661)`,
+          bottom: `calc(12px - (${BOX} - 32px) * 0.9616)`,
+        }}
       />
       <span
-        className="absolute inset-x-0 bottom-0 h-1/2"
-        style={{
-          background:
-            'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.45) 45%, var(--nl-bg) 98%)',
-        }}
+        className="absolute inset-x-0 bottom-0 h-[26px]"
+        style={{ background: 'linear-gradient(rgba(12,20,31,0), var(--nl-bg))' }}
       />
     </span>
   );
 }
 
-/** 시안 원본 종이비행기 + 비행운 */
+/** 시안 원본 종이비행기 + 비행운 (로고 줄 오른쪽에 작게) */
 export function UmbraPlane() {
   return (
-    <span aria-hidden className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+    <span aria-hidden className="pointer-events-none absolute inset-0 z-[1]">
       <svg
         viewBox="0 0 200 120"
         preserveAspectRatio="none"
         className="absolute"
-        style={{ right: 96, top: 100, width: 100, height: 46 }}
+        style={{ right: 62, top: 24, width: 64, height: 26 }}
       >
         <defs>
           <linearGradient id="nl-cu" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="200" y2="0">
@@ -58,7 +56,7 @@ export function UmbraPlane() {
           <path d="M0 121C60 112 130 74 198 1" fill="none" stroke="#fff" strokeWidth="1.1" />
         </g>
       </svg>
-      <svg viewBox="5 77 173 113" className="absolute" style={{ right: 16, top: 46, width: 106 }}>
+      <svg viewBox="5 77 173 113" className="absolute" style={{ right: 10, top: 2, width: 74 }}>
         <defs>
           <linearGradient id="nl-pu0" gradientUnits="userSpaceOnUse" x1="62" y1="178" x2="150" y2="98">
             <stop stopColor="#f4f8fd" />
