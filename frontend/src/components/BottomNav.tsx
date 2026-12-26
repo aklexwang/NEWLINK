@@ -4,7 +4,6 @@ import { getRewardPolicy } from '../api/rewards';
 import { useAuth } from '../providers/AuthProvider';
 import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import { openLoginPrompt } from '../utils/loginPrompt';
-import { MyAvatar } from './MyAvatarButton';
 import { openSideDrawer, useSideDrawer } from '../utils/sideDrawer';
 
 /** 아래 메뉴 한 칸: 아이콘 + 아래 글자. 고른 칸은 보라색 + 채운 아이콘 */
@@ -15,7 +14,7 @@ function NavLabel({ children, active }: { children: string; active: boolean }) {
   return <span className={`text-[10.5px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>{children}</span>;
 }
 
-type NavIconName = 'home' | 'categories' | 'favorites' | 'submit';
+type NavIconName = 'home' | 'categories' | 'favorites' | 'submit' | 'my';
 
 function NavIcon(props: { name: NavIconName; active: boolean }) {
   return props.active ? (
@@ -51,6 +50,14 @@ function NavGlyph({ name, active }: { name: NavIconName; active: boolean }) {
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="3" y="14" width="7" height="7" rx="1.5" />
         <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    );
+  }
+  if (name === 'my') {
+    return (
+      <svg {...common} fill="none">
+        <circle cx="12" cy="12" r="9.2" />
+        <circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none" />
       </svg>
     );
   }
@@ -181,9 +188,7 @@ export function BottomNav() {
             openSideDrawer('my');
           }}
         >
-          <span className="flex h-[24px] items-center">
-            <MyAvatar px={isMyActive ? 23 : 22} active={isMyActive} />
-          </span>
+          <NavIcon name="my" active={isMyActive} />
           <NavLabel active={isMyActive}>내정보</NavLabel>
         </a>
       </div>
