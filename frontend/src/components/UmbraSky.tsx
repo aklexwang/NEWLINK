@@ -19,9 +19,38 @@ export function UmbraSky({ src = '/umbra/sun.webp' }: { src?: string }) {
           bottom: `calc(12px - (${BOX} - 32px) * 0.9616)`,
         }}
       />
+    </span>
+  );
+}
+
+/**
+ * 검색창 아래로 이어지는 같은 사진의 아랫부분.
+ * 머리 블록이 끝나는 자리에서 그림이 그대로 이어지고, 글 목록 뒤로 서서히 사라진다.
+ */
+export function UmbraSkyTail({ src = '/umbra/sun.webp', height = 210 }: { src?: string; height?: number }) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden"
+      style={{ height }}
+    >
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        decoding="async"
+        className="absolute left-1/2 max-w-none -translate-x-1/2 select-none"
+        style={{
+          width: `calc((${BOX} - 32px) * 1.1661)`,
+          top: `calc((${BOX} - 32px) * -1.0512 - 12px)`,
+        }}
+      />
       <span
-        className="absolute inset-x-0 bottom-0 h-[26px]"
-        style={{ background: 'linear-gradient(rgba(12,20,31,0), var(--nl-bg))' }}
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.45) 38%, rgba(12,20,31,0.86) 68%, var(--nl-bg) 96%)',
+        }}
       />
     </span>
   );

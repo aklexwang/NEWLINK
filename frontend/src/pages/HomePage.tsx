@@ -44,7 +44,7 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { UmbraPlane, UmbraSky } from "../components/UmbraSky";
+import { UmbraPlane, UmbraSky, UmbraSkyTail } from "../components/UmbraSky";
 import {
   getBanners,
   getFeedAds,
@@ -929,6 +929,10 @@ export function HomePage() {
         </div>
       </div>
 
+      {/* 머리 사진이 글 목록 뒤로 자연스럽게 이어지게 (12/26) */}
+      <div className="relative">
+        <UmbraSkyTail />
+        <div className="relative z-[1]">
       {SHOW_HOME_TOP_ROWS && (
         <>
           {/* 홈 위 탭 줄 대신 한 줄 광고 (하나, 흐르는 글) */}
@@ -998,6 +1002,8 @@ export function HomePage() {
           </p>
         )}
       </section>
+        </div>
+      </div>
     </div>
   );
 }
