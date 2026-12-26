@@ -30,23 +30,23 @@ function NavIcon(props: { name: NavIconName; active: boolean }) {
 function NavGlyph({ name, active }: { name: NavIconName; active: boolean }) {
   const common = {
     viewBox: '0 0 24 24',
-    className: active ? 'h-[15px] w-[15px]' : 'h-[24px] w-[24px]',
+    className: active ? 'h-[14px] w-[14px]' : 'h-[21px] w-[21px]',
     stroke: 'currentColor',
-    strokeWidth: 1.8,
+    strokeWidth: 1.5,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true,
   };
   if (name === 'home') {
     return (
-      <svg {...common} fill={active ? 'currentColor' : 'none'}>
+      <svg {...common} fill="none">
         <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
       </svg>
     );
   }
   if (name === 'categories') {
     return (
-      <svg {...common} fill={active ? 'currentColor' : 'none'}>
+      <svg {...common} fill="none">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -56,15 +56,14 @@ function NavGlyph({ name, active }: { name: NavIconName; active: boolean }) {
   }
   if (name === 'favorites') {
     return (
-      <svg {...common} fill={active ? 'currentColor' : 'none'}>
+      <svg {...common} fill="none">
         <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
       </svg>
     );
   }
   return (
-    <svg {...common} fill="none" strokeWidth={active ? 2.4 : 1.8}>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <path d="M12 8v8M8 12h8" />
+    <svg {...common} fill="none">
+      <path d="M12 5v14M5 12h14" />
     </svg>
   );
 }
@@ -183,7 +182,7 @@ export function BottomNav() {
           }}
         >
           <span className="flex h-[24px] items-center">
-            <MyAvatar px={isMyActive ? 24 : 23} active={isMyActive} />
+            <MyAvatar px={isMyActive ? 23 : 22} active={isMyActive} />
           </span>
           <NavLabel active={isMyActive}>내정보</NavLabel>
         </a>
