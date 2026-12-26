@@ -1170,6 +1170,11 @@ function ThreadItem({
 
         {!compact && (
           <div className="mt-3 flex items-center gap-4 text-[13px] text-nl-muted">
+            {/* 시안대로 회원 수가 먼저, 그 다음 개설일 (7일 인원 변화는 빼기로 12/14) */}
+            <span className="min-w-0 flex-1 truncate">
+              {formatMembers(item.memberCount)}
+              {` · 개설일 ${formatYearMonth(item.createdOn)}`}
+            </span>
             <button
               type="button"
               onClick={onToggleFavorite}
@@ -1193,12 +1198,7 @@ function ThreadItem({
                 <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
               </svg>
             </button>
-            {/* 조회수 대신 방 개설일, 7일 인원 변화는 빼기로 (12/14) */}
-            <span className="min-w-0 truncate">
-              {`개설일 ${formatYearMonth(item.createdOn)} · `}
-              {formatMembers(item.memberCount)}
-            </span>
-            <span className="flex-1" />
+
             {/* 텔레그램 게시글 상자에는 오른쪽 위 로고가 이미 있어서, 아래 버튼은 상자가 없을 때만 */}
             {!postUrl && (
               <button
