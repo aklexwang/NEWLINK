@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { UmbraPageSky } from '../components/UmbraSky';
 import { openSideDrawer } from "../utils/sideDrawer";
 import { getBanners, type PublicBanner } from "../api/ads";
 import { BannerCarousel } from "../components/BannerCarousel";
@@ -201,7 +202,8 @@ export function FavoritesPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col">
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
+      <UmbraPageSky />
       {bannerAds && bannerAds.banners.length > 0 ? (
         <div className="px-4 pt-3 pb-0">
           <BannerCarousel
@@ -248,7 +250,7 @@ export function FavoritesPage() {
       {/* 전체 · 채널 · 그룹 (카테고리 화면과 같은 모양) */}
       {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
       <div className="flex items-center gap-2 px-4 pt-2 pb-2">
-        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-[#0a121d]/75 dark:backdrop-blur-sm">
           {(
             [
               { id: "", label: "전체" },

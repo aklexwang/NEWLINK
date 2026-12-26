@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { UmbraPageSky } from '../components/UmbraSky';
 import { CloseLabel } from '../components/CloseLabel';
 import { useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
@@ -214,7 +215,8 @@ export function MyPage() {
     : null;
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6">
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6">
+      <UmbraPageSky />
       {rewardNotice && <RewardApprovedModal item={rewardNotice} onClose={dismissRewardNotice} />}
 
       <header className="flex h-[52px] items-center justify-between px-4">

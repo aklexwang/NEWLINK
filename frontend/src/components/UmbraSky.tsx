@@ -24,6 +24,44 @@ export function UmbraSky({ src = '/umbra/sun.webp' }: { src?: string }) {
 }
 
 /**
+ * 다른 화면(카테고리·즐겨찾기·제보하기·내정보) 머리에 까는 구름 띠.
+ * 바탕 위, 글 아래에 깔리도록 -z-10 을 쓴다 (부모에 relative isolate 필요).
+ */
+export function UmbraPageSky({
+  src = '/umbra/sun.webp',
+  height = 260,
+  position = '50% 88%',
+}: {
+  src?: string;
+  height?: number;
+  position?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden"
+      style={{ height }}
+    >
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        decoding="async"
+        className="h-full w-full select-none object-cover"
+        style={{ objectPosition: position }}
+      />
+      <span
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.30) 42%, rgba(12,20,31,0.80) 74%, var(--nl-bg) 98%)',
+        }}
+      />
+    </span>
+  );
+}
+
+/**
  * 검색창 아래로 이어지는 같은 사진의 아랫부분.
  * 머리 블록이 끝나는 자리에서 그림이 그대로 이어지고, 글 목록 뒤로 서서히 사라진다.
  */

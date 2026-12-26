@@ -1,4 +1,5 @@
 import { useMemo, useCallback, useEffect, useState } from 'react';
+import { UmbraPageSky } from '../components/UmbraSky';
 import { useSearchParams } from 'react-router-dom';
 import { getRankingCategories } from '../api/ranking';
 import { getBanners, type PublicBanner } from '../api/ads';
@@ -138,7 +139,8 @@ export function CategoriesPage() {
   );
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col">
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
+      <UmbraPageSky />
       {/* 배너 광고: 맨 위, 홈 배너와 같은 크기 */}
       {bannerAds && bannerAds.banners.length > 0 ? (
         <div className="px-4 pt-3 pb-0">
@@ -149,7 +151,7 @@ export function CategoriesPage() {
       )}
 
       <div className="flex items-center gap-2 px-4 pt-3">
-        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-[#0a121d]/75 dark:backdrop-blur-sm">
           {(
             [
               { id: '', label: '전체' },
@@ -239,7 +241,7 @@ export function CategoriesPage() {
       </div>
       )}
 
-      <div className="min-h-0 flex-1 bg-tg-bg">
+      <div className="min-h-0 flex-1">
         {isLoading ? (
           <div className="flex flex-col items-center gap-3 px-4 py-8">
             <div className="flex w-full flex-col gap-1">

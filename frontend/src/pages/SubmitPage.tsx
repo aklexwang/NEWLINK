@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { UmbraPageSky } from '../components/UmbraSky';
 import { CloseLabel } from '../components/CloseLabel';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer, useSideDrawerState } from '../utils/sideDrawer';
@@ -168,7 +169,8 @@ export function SubmitPage() {
     'w-full rounded-2xl bg-nl-card px-4 py-3.5 focus:bg-nl-elev [@media(max-height:780px)]:py-2.5 text-[15px] text-nl-text outline-none placeholder:text-nl-muted';
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6 [@media(max-height:780px)]:pb-3">
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6 [@media(max-height:780px)]:pb-3">
+      <UmbraPageSky />
       <header className="px-4 pt-4 pb-1 text-center [@media(max-height:780px)]:pt-2">
         <h1 className="text-[22px] font-black text-nl-text [@media(max-height:780px)]:text-[19px]">제보하기</h1>
         {/* 12/16: 두 줄로 (1줄 알려 주세요 · 2줄 확인 후 노출/보상) */}
