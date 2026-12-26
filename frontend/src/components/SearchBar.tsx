@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useRef } from 'react';
 import type { Channel } from '../types/channel';
 import { linkTypeLabel } from '../utils/linkType';
@@ -19,6 +20,8 @@ interface SearchBarProps {
   placeholder?: string;
   linkType?: 'all' | 'channel' | 'group';
   onLinkTypeChange?: (value: 'all' | 'channel' | 'group') => void;
+  /** 검색창 안 오른쪽에 넣을 버튼 (시안: 알약 안에 보기방식 버튼) */
+  trailing?: React.ReactNode;
 }
 
 function SearchIcon({ className = '' }: { className?: string }) {
@@ -36,6 +39,7 @@ export function SearchBar({
   isLoading,
   variant = 'default',
   className = '',
+  trailing,
   suggestions = [],
   suggestionsLoading = false,
   blockedMessage = null,
@@ -151,6 +155,7 @@ export function SearchBar({
             className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-medium placeholder:text-[#b4bcc8]"
           />
           {isLoading && <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>}
+          {trailing && <span className="relative flex shrink-0 items-center pl-1 pr-3.5">{trailing}</span>}
         </div>
         </div>
         {open ? (

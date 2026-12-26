@@ -921,9 +921,8 @@ export function HomePage() {
         {/* 검색창 오른쪽 끝: 보기 방식 버튼 (크게 ⇄ 간단히) */}
         <div className="flex items-center gap-2 px-4 pt-2 pb-3">
           <div className="min-w-0 flex-1">
-            <SearchBar {...searchBarProps} />
+            <SearchBar {...searchBarProps} trailing={<FeedViewButton />} />
           </div>
-          <FeedViewButton />
         </div>
         </div>
       </div>
