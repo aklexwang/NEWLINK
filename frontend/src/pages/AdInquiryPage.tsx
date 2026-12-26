@@ -7,7 +7,7 @@ import { closeSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
 import { getApiErrorMessage } from '../utils/apiError';
 import { openLoginPrompt } from '../utils/loginPrompt';
 
-const BLUE = '#8774E0';
+const BLUE = '#9cc4ee';
 
 const PRODUCT_DESC: Record<string, string> = {
   '홈 배너': '홈 맨 위 큰 배너',
@@ -79,7 +79,7 @@ export function AdInquiryPage() {
             <button
               type="button"
               onClick={() => openLoginPrompt({ reason: '제휴문의는 로그인 후 할 수 있어요. 로그인해 주세요.' })}
-              className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-white"
+              className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-[#0f1d30]"
               style={{ background: BLUE }}
             >
               로그인하기
@@ -92,11 +92,11 @@ export function AdInquiryPage() {
           <p className="mt-2 text-[14px] text-nl-text">관리자 확인 후 해당 아이디로 연락드립니다</p>
           <p className="mt-1 text-[13px] text-nl-muted">{contact}</p>
           {inDrawer ? (
-            <button type="button" onClick={closeSideDrawer} className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
+            <button type="button" onClick={closeSideDrawer} className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-[#0f1d30]" style={{ background: BLUE }}>
               <CloseLabel />
             </button>
           ) : (
-            <Link to="/" className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-white" style={{ background: BLUE }}>
+            <Link to="/" className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[14px] font-bold text-[#0f1d30]" style={{ background: BLUE }}>
               홈으로
             </Link>
           )}
@@ -118,7 +118,7 @@ export function AdInquiryPage() {
                     className={`flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left ${on ? 'nl-glow' : 'bg-nl-card ring-1 ring-nl-line'}`}
                   >
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-black ${on ? 'text-white' : 'ring-[1.5px] ring-[#8774E0]'}`}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[13px] font-black ${on ? 'text-[#0f1d30]' : 'ring-[1.5px] ring-[#9cc4ee]'}`}
                       style={on ? { background: BLUE } : undefined}
                     >
                       {on ? '✓' : ''}
@@ -166,7 +166,7 @@ export function AdInquiryPage() {
               type="button"
               disabled={sending}
               onClick={() => void send()}
-              className="nl-glow-btn h-14 flex-[2] rounded-2xl text-[16px] font-bold text-white disabled:opacity-60"
+              className="nl-glow-btn h-14 flex-[2] rounded-2xl text-[16px] font-bold text-[#0f1d30] disabled:opacity-60"
             >
               {sending ? '보내는 중…' : '제휴문의 보내기'}
             </button>

@@ -30,7 +30,7 @@ export function FeedAdSlot({ ad }: { ad: PublicFeedAd }) {
                 key={`${chip.link}-${i}`}
                 type="button"
                 onClick={() => open(chip.link)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#8774E0]/15 px-3.5 py-1.5 text-[13px] font-semibold text-[#a99bf0] active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#9cc4ee]/15 px-3.5 py-1.5 text-[13px] font-semibold text-[#9cc4ee] active:scale-95"
               >
                 {chip.emoji && <span aria-hidden>{chip.emoji}</span>}
                 {chip.label}
@@ -74,7 +74,7 @@ export function FeedAdSlot({ ad }: { ad: PublicFeedAd }) {
     <article className="px-4 pt-3.5" aria-label="광고">
       <div className="border-b border-nl-line pb-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8774E0]/20 text-[15px] font-bold text-[#a99bf0]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#9cc4ee]/20 text-[15px] font-bold text-[#9cc4ee]">
             {[...ad.title][0] ?? "광"}
           </span>
           <p className="min-w-0 flex-1 truncate text-[15px] font-bold text-nl-text">

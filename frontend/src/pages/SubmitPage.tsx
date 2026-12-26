@@ -12,7 +12,7 @@ import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import type { LinkType } from '../types/channel';
 
 /** 우리 파란색 (텔레그램 버튼 색) */
-const BLUE = '#8774E0';
+const BLUE = '#9cc4ee';
 
 /** @아이디, t.me/아이디 처럼 적어도 https://t.me/… 로 맞춘다 */
 function normalizeSubmitLink(raw: string): string {
@@ -189,7 +189,7 @@ export function SubmitPage() {
           >
             <span
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-black ${
-                i === 0 ? 'text-white' : 'bg-nl-elev text-nl-muted'
+                i === 0 ? 'text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
               }`}
               style={i === 0 ? { background: BLUE } : undefined}
             >
@@ -212,7 +212,7 @@ export function SubmitPage() {
               e.preventDefault();
               openSideDrawer('my');
             }}
-            className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-white"
+            className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-[#0f1d30]"
             style={{ background: BLUE }}
           >
             로그인하러 가기
@@ -276,7 +276,7 @@ export function SubmitPage() {
                     type="button"
                     onClick={() => setForm({ ...form, linkType: option.value })}
                     className={`rounded-xl py-3 text-[14px] font-bold ring-1 ${
-                      active ? 'text-white ring-transparent' : 'bg-nl-card text-nl-muted ring-transparent'
+                      active ? 'text-[#0f1d30] ring-transparent' : 'bg-nl-card text-nl-muted ring-transparent'
                     }`}
                     style={active ? { background: BLUE } : undefined}
                   >
@@ -325,7 +325,7 @@ export function SubmitPage() {
           <button
             type="submit"
             disabled={isSubmitting || !canSubmit}
-            className="nl-glow-btn flex-[2] rounded-2xl py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-white transition-opacity disabled:opacity-40"
+            className="nl-glow-btn flex-[2] rounded-2xl py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-[#0f1d30] transition-opacity disabled:opacity-40"
           >
             {isSubmitting ? '접수 중…' : '제보하기'}
           </button>

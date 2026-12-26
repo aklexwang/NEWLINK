@@ -247,7 +247,7 @@ export function MyPage() {
           <button
             type="button"
             onClick={() => void handleMiniAppLogin()}
-            className="mt-4 w-full rounded-xl bg-[#8774E0] py-3 text-[14px] font-bold text-white"
+            className="mt-4 w-full rounded-xl bg-[#9cc4ee] py-3 text-[14px] font-bold text-[#0f1d30]"
           >
             텔레그램으로 로그인하기
           </button>
@@ -281,12 +281,12 @@ export function MyPage() {
         onClick={openAdInquiry}
         className="relative mx-4 mt-3 overflow-hidden rounded-[20px] bg-[#17132b] px-[18px] pt-[18px] pb-4 text-left"
       >
-        <span className="inline-block rounded-md bg-[#8774E0] px-2 py-0.5 text-[11px] font-black text-white">제휴</span>
+        <span className="inline-block rounded-md bg-[#9cc4ee] px-2 py-0.5 text-[11px] font-black text-[#0f1d30]">제휴</span>
         <span className="mt-2.5 block text-[19px] font-black tracking-[-0.3px] text-white">
           내 채널을 홈 맨 위에 노출하세요
         </span>
         <span className="mt-1 block text-[13px] text-[#c9bff5]">홈 배너 · 카테고리 상단 제휴 상담</span>
-        <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-[10px] bg-[#8774E0] px-3.5 py-2 text-[14px] font-bold text-white">
+        <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-[10px] bg-[#9cc4ee] px-3.5 py-2 text-[14px] font-bold text-[#0f1d30]">
           <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="currentColor" aria-hidden>
             <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
           </svg>
@@ -294,7 +294,7 @@ export function MyPage() {
         </span>
         <svg
           viewBox="0 0 24 24"
-          className="pointer-events-none absolute -right-3.5 -bottom-4 h-[120px] w-[120px] text-[#8774E0] opacity-35"
+          className="pointer-events-none absolute -right-3.5 -bottom-4 h-[120px] w-[120px] text-[#9cc4ee] opacity-35"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.2"
@@ -481,7 +481,7 @@ function SubmissionSteps({ status }: { status: 'pending' | 'active' | 'rejected'
             <span
               aria-current={on ? 'step' : undefined}
               className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                on ? 'bg-[#8774E0] text-white' : 'bg-nl-elev text-nl-muted'
+                on ? 'bg-[#9cc4ee] text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
               }`}
             >
               <span>{i + 1}</span>
