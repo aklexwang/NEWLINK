@@ -764,7 +764,7 @@ export function HomePage() {
         <div className="relative z-[1]">
         {header}
         {searchBannerAds && searchBannerAds.banners.length > 0 && (
-          <div className="px-4 pt-1 pb-2">
+          <div className="px-4 pt-1 pb-3">
             <BannerCarousel
               key={searchKeyword}
               banners={searchBannerAds.banners}
@@ -772,7 +772,7 @@ export function HomePage() {
             />
           </div>
         )}
-        <div className="px-4 pt-1 pb-3">
+        <div className="px-4 pt-2 pb-3">
           <SearchBar {...searchBarProps} />
         </div>
         </div>
@@ -883,7 +883,7 @@ export function HomePage() {
   const hasBanner = Boolean(bannerAds && bannerAds.banners.length > 0);
   // 배너 광고는 맨 위(검색창 바로 위)
   const banner = hasBanner && bannerAds && (
-    <div className="px-4 pt-1 pb-2">
+    <div className="px-4 pt-1 pb-3">
       <BannerCarousel
         banners={bannerAds.banners}
         rotateSeconds={bannerAds.rotateSeconds}
@@ -919,7 +919,7 @@ export function HomePage() {
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}
         {/* 검색창 오른쪽 끝: 보기 방식 버튼 (크게 ⇄ 간단히) */}
-        <div className="flex items-center gap-2 px-4 pt-1 pb-3">
+        <div className="flex items-center gap-2 px-4 pt-2 pb-3">
           <div className="min-w-0 flex-1">
             <SearchBar {...searchBarProps} />
           </div>
