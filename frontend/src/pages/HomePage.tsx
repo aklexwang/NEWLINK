@@ -777,6 +777,10 @@ export function HomePage() {
         </div>
         </div>
         </div>
+        {/* 머리 사진이 결과 목록 뒤로 이어지게 (12/26) */}
+        <div className="relative">
+        <UmbraSkyTail />
+        <div className="relative z-[1]">
         {!blockedMessage && searchKeyword && (
           <div className="relative z-[2] mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
@@ -867,7 +871,7 @@ export function HomePage() {
                     onClick={() =>
                       openSideDrawer("submit", { prefillLink: query.trim() })
                     }
-                    className="mt-4 h-11 w-full rounded-xl bg-[var(--nl-day)] text-[14px] font-bold text-white"
+                    className="mt-4 h-11 w-full rounded-xl bg-[var(--nl-day)] text-[14px] font-bold text-[var(--nl-day-text)]"
                   >
                     이 방 제보하기
                   </button>
@@ -876,6 +880,8 @@ export function HomePage() {
             }
           />
         )}
+        </div>
+        </div>
       </div>
     );
   }
