@@ -2,7 +2,7 @@ import { toggleFeedView, useFeedView } from '../utils/feedView';
 
 /**
  * 홈 검색창 오른쪽 보기 방식 버튼: 크게 보기 ⇄ 간단히 보기
- * 모양은 동그라미 안 대각선 화살표 (일식비행, 12/26)
+ * 모양은 카드 ↔ 목록 (일식비행, 12/26)
  */
 export function FeedViewButton() {
   const compact = useFeedView() === 'compact';
@@ -14,16 +14,18 @@ export function FeedViewButton() {
       title={compact ? '크게 보기' : '간단히 보기'}
       className="flex h-12 w-11 shrink-0 items-center justify-center text-[var(--nl-day)] active:scale-95"
     >
-      <svg viewBox="0 0 24 24" className="h-[30px] w-[30px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <circle cx="12" cy="12" r="9.6" />
-        {compact ? (
-          // 바깥으로 (펼치기 ⤢)
-          <path d="M13.5 6.5h4v4M17.5 6.5l-4.5 4.5M10.5 17.5h-4v-4M6.5 17.5l4.5-4.5" />
-        ) : (
-          // 안으로 (접기 ⤡)
-          <path d="M17 7l-4 4M13 7.5V11h3.5M7 17l4-4M11 16.5V13H7.5" />
-        )}
-      </svg>
+      {compact ? (
+        // 지금 간단히 보기 -> 누르면 크게 보기 (사진 들어간 큰 카드)
+        <svg viewBox="0 0 24 24" className="h-[26px] w-[26px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <rect x="4" y="5" width="16" height="14" rx="3" />
+          <path d="M4 15l4.5-4 3.5 3 3-2.5L20 16" />
+        </svg>
+      ) : (
+        // 지금 크게 보기 -> 누르면 간단히 보기 (줄 목록)
+        <svg viewBox="0 0 24 24" className="h-[26px] w-[26px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+          <path d="M4 7h3M4 12h3M4 17h3M10 7h10M10 12h10M10 17h10" />
+        </svg>
+      )}
     </button>
   );
 }
