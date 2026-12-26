@@ -901,13 +901,10 @@ export function HomePage() {
         <UmbraSky />
         <div className="relative z-[1]">
           {/* 일식비행 머리: 구름 사진 위에 로고와 종이비행기 */}
-          {/* 전체화면(폰)에서는 종·톱니가 텔레그램 막대로 올라가지만, 자리는 그대로 비워 둔다.
-              그래야 PC와 폰에서 배경 사진이 같은 구간으로 보인다 (12/26) */}
-          <div className="flex h-[46px] items-center justify-end gap-1.5 px-3">
-            <span className="nl-hide-fs flex items-center gap-1.5">
-              <NoticeButton />
-              <FeedGearButton />
-            </span>
+          {/* 전체화면(폰)에서는 종·톱니가 텔레그램 막대로 올라가므로 이 줄은 통째로 접는다 (12/26) */}
+          <div className="nl-hide-fs flex h-[46px] items-center justify-end gap-1.5 px-3">
+            <NoticeButton />
+            <FeedGearButton />
           </div>
           <div className="relative flex h-[50px] items-center justify-center">
             {/* 전체화면(폰)에서는 텔레그램 막대에 이미 로고가 있어서 여기선 숨긴다.
