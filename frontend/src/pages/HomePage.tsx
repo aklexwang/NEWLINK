@@ -906,14 +906,13 @@ export function HomePage() {
             <NoticeButton />
             <FeedGearButton />
           </div>
-          <div className="relative flex h-[50px] items-center justify-center">
-            {/* 전체화면(폰)에서는 텔레그램 막대에 이미 로고가 있어서 여기선 숨긴다.
-                자리는 그대로 둬야 PC와 배경이 같게 보인다 (12/26) */}
+          {/* 전체화면(폰)에서는 텔레그램 막대에 이미 로고가 있어서, 로고·비행기 줄을 통째로 접는다 (12/26) */}
+          <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
             <button
               type="button"
               onClick={resetToHome}
               aria-label="홈"
-              className="nl-hide-fs flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
+              className="flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
             >
               <NewLinkLogo />
             </button>
