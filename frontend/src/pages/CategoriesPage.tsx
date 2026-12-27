@@ -146,7 +146,7 @@ export function CategoriesPage() {
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
       {/* 홈처럼 로고·광고·전체/채널/그룹 줄을 위에 고정하고, 그 뒤에 구름을 깐다 (12/27) */}
       <div ref={headRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
-      <UmbraSky gap={250} width="220%" />
+      <UmbraSky />
       <div className="relative z-[1]">
       {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
       <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
@@ -169,7 +169,7 @@ export function CategoriesPage() {
         <div className="pt-1" />
       )}
 
-      <div className="flex items-center gap-2 px-4 pt-3">
+      <div className="flex items-center gap-2 px-4 pt-3 pb-3">
         <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-[#0a121d]/75 dark:backdrop-blur-sm">
           {(
             [
@@ -211,7 +211,7 @@ export function CategoriesPage() {
       </div>
       {/* 머리 아래로 이어지는 구름: 목록이 그 위를 지나간다 */}
       <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
-        <UmbraSkyTail gap={250} height={340} width="220%" />
+        <UmbraSkyTail height={340} />
       </div>
       <div className="relative z-[1]">
       <CategoryFilterDrawer
