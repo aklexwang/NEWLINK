@@ -126,7 +126,7 @@ export function SearchBar({
           className={`rounded-[28px] ${open ? 'rounded-b-none' : ''}`}
         >
         <div
-          className={`relative flex h-[46px] items-stretch overflow-hidden rounded-[23px] bg-black ${
+          className={`relative flex h-[42px] items-stretch overflow-hidden rounded-[21px] bg-black ${
             open ? 'rounded-b-none' : ''
           }`}
         >
@@ -152,7 +152,7 @@ export function SearchBar({
             spellCheck={false}
             enterKeyHint="search"
             placeholder={placeholder}
-            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[15px] font-semibold text-nl-text outline-none placeholder:font-medium placeholder:text-[#b4bcc8]"
+            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[15px] font-semibold leading-none text-nl-text outline-none placeholder:font-medium placeholder:text-[#b4bcc8]"
           />
           {isLoading && <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>}
           {trailing && <span className="relative flex shrink-0 items-center pl-1 pr-[14px]">{trailing}</span>}

@@ -15,7 +15,7 @@ import { useEffect, type RefObject } from 'react';
 const IMG_WIDTH = 'calc(116.61% - 37.31px)';
 // 사진 속 알약은 본래 가로:세로 = 6.75:1 (358x53). 줄 높이를 46px 로 줄이려고
 // 세로만 46/53 만큼 눌러서 쓴다. 구름은 눌러도 티가 나지 않는다. (12/27)
-const SQUASH = 46 / 53;
+const SQUASH = 42 / 53;
 const IMG_RATIO = `1180 / ${2037 * SQUASH}`;
 
 export function UmbraSky({
