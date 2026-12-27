@@ -793,6 +793,10 @@ export function HomePage() {
         </div>
         </div>
         </div>
+        {/* 검색 결과도 구름 위로 (12/27) */}
+        <div className="relative">
+        <UmbraSkyTail />
+        <div className="relative z-[1]">
         {!blockedMessage && searchKeyword && (
           <div className="relative z-[2] mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
@@ -892,6 +896,8 @@ export function HomePage() {
             }
           />
         )}
+        </div>
+        </div>
       </div>
     );
   }
