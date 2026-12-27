@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NewLinkLogo } from '../components/NewLinkLogo';
-import { UmbraPageSky, UmbraPlane } from '../components/UmbraSky';
+import { UmbraSky, UmbraSkyTail, UmbraPlane, useUmbraHeadHeight } from '../components/UmbraSky';
 import { openSideDrawer } from "../utils/sideDrawer";
 import { getBanners, type PublicBanner } from "../api/ads";
 import { BannerCarousel } from "../components/BannerCarousel";
@@ -24,6 +24,8 @@ import type { Channel } from "../types/channel";
 
 export function FavoritesPage() {
   const navigate = useNavigate();
+  const headRef = useRef<HTMLDivElement>(null);
+  useUmbraHeadHeight(headRef);
   const { webApp, isLocalBrowser } = useTelegram();
   const { user, status: authStatus } = useAuth();
   const { searchCategories } = useCategories();
@@ -205,7 +207,10 @@ export function FavoritesPage() {
 
   return (
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
-      <UmbraPageSky />
+      {/* 홈처럼 로고·광고·전체/채널/그룹 줄을 위에 고정하고, 그 뒤에 구름을 깐다 (12/27) */}
+      <div ref={headRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+      <UmbraSky gap={250} width="220%" />
+      <div className="relative z-[1]">
       {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
       <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
         <button
@@ -228,38 +233,6 @@ export function FavoritesPage() {
       ) : (
         <div className="pt-1" />
       )}
-
-      <CategoryFilterDrawer
-        instant
-        open={drawerOpen}
-        // 즐겨찾기한 방이 있는 카테고리만 (없는 분야 카드는 아예 안 보임)
-        categories={pickerCategories.filter(
-          (c) => c.id !== "all" && c.count > 0,
-        )}
-        value={picked}
-        onClose={() => setDrawerOpen(false)}
-        onApply={(next) => {
-          if (next.includes("성인") && !hasConfirmedAdult()) {
-            setPendingAdult(next);
-            setAdultOpen(true);
-            return;
-          }
-          setPicked(next);
-        }}
-      />
-      <AdultConfirmDialog
-        open={adultOpen}
-        onCancel={() => {
-          setAdultOpen(false);
-          if (pendingAdult) setPicked(pendingAdult.filter((c) => c !== "성인"));
-          setPendingAdult(null);
-        }}
-        onConfirm={() => {
-          setAdultOpen(false);
-          setPicked(pendingAdult ?? ["성인"]);
-          setPendingAdult(null);
-        }}
-      />
 
       {/* 전체 · 채널 · 그룹 (카테고리 화면과 같은 모양) */}
       {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
@@ -307,6 +280,44 @@ export function FavoritesPage() {
           )}
         </button>
       </div>
+      </div>
+      </div>
+      <CategoryFilterDrawer
+        instant
+        open={drawerOpen}
+        // 즐겨찾기한 방이 있는 카테고리만 (없는 분야 카드는 아예 안 보임)
+        categories={pickerCategories.filter(
+          (c) => c.id !== "all" && c.count > 0,
+        )}
+        value={picked}
+        onClose={() => setDrawerOpen(false)}
+        onApply={(next) => {
+          if (next.includes("성인") && !hasConfirmedAdult()) {
+            setPendingAdult(next);
+            setAdultOpen(true);
+            return;
+          }
+          setPicked(next);
+        }}
+      />
+      <AdultConfirmDialog
+        open={adultOpen}
+        onCancel={() => {
+          setAdultOpen(false);
+          if (pendingAdult) setPicked(pendingAdult.filter((c) => c !== "성인"));
+          setPendingAdult(null);
+        }}
+        onConfirm={() => {
+          setAdultOpen(false);
+          setPicked(pendingAdult ?? ["성인"]);
+          setPendingAdult(null);
+        }}
+      />
+      {/* 머리 아래로 이어지는 구름: 목록이 그 위를 지나간다 */}
+      <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+        <UmbraSkyTail gap={250} height={340} width="220%" />
+      </div>
+      <div className="relative z-[1]">
 
       {!loading && allChannels.length === 0 ? (
         // 12/18 사장님 A안: 즐겨찾기가 하나도 없을 때 — 큰 별 + 안내 + [방 찾으러 가기]
@@ -348,6 +359,7 @@ export function FavoritesPage() {
           }
         />
       )}
+      </div>
     </div>
   );
 }

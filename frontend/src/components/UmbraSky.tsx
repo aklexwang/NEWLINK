@@ -10,6 +10,8 @@
  *   - 세로는 사진 자체 높이 기준(%)으로 옮긴다: 알약 아래쪽 47.77%, 위쪽 52.23%
  *   - 검색창 아래 여백 12px(pb-3)만 픽셀로 더한다
  */
+import { useEffect, type RefObject } from 'react';
+
 const IMG_WIDTH = 'calc(116.61% - 37.31px)';
 const IMG_RATIO = '1180 / 2037';
 
@@ -17,8 +19,11 @@ export function UmbraSky({
   src = '/umbra/sun.webp',
   gap = 12,
   fade = 0,
+  width = IMG_WIDTH,
 }: {
   src?: string;
+  /** 사진 가로폭. 기본값은 검색창(알약)에 맞춘 크기. 검색창이 없는 화면은 키워서 쓴다. */
+  width?: string;
   /** 칸 아래 끝에서 검색창 아래 끝까지의 거리(px). 검색창 뒤에 알약이 오도록 맞춘다. */
   gap?: number;
   /** 칸 아래쪽을 바탕색으로 녹이는 높이(px). 글 목록이 이 아래로 지나간다. */
@@ -29,7 +34,7 @@ export function UmbraSky({
       <span
         className="absolute bottom-0 left-1/2 block"
         style={{
-          width: IMG_WIDTH,
+          width,
           aspectRatio: IMG_RATIO,
           transform: `translate(-50%, 47.77%) translateY(-${gap}px)`,
         }}
@@ -97,9 +102,15 @@ export function UmbraPageSky({
 export function UmbraSkyTail({
   src = '/umbra/sun.webp',
   height = 300,
+  gap = 12,
+  width = IMG_WIDTH,
 }: {
   src?: string;
   height?: number;
+  /** 위 칸에서 쓴 width 와 같아야 그림이 이어진다. */
+  width?: string;
+  /** 위 칸에서 쓴 gap 과 같은 값을 줘야 그림이 이어진다. */
+  gap?: number;
 }) {
   return (
     <span
@@ -110,9 +121,9 @@ export function UmbraSkyTail({
       <span
         className="absolute left-1/2 top-0 block"
         style={{
-          width: IMG_WIDTH,
+          width,
           aspectRatio: IMG_RATIO,
-          transform: 'translate(-50%, -52.23%) translateY(-12px)',
+          transform: `translate(-50%, -52.23%) translateY(-${gap}px)`,
         }}
       >
         <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
@@ -183,4 +194,22 @@ export function UmbraPlane() {
       </svg>
     </span>
   );
+}
+
+/** 고정 머리의 높이를 --nl-headh 에 담아 둔다. 그 아래에 구름을 이어 붙이기 위해서다. */
+export function useUmbraHeadHeight(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const apply = () => {
+      document.documentElement.style.setProperty(
+        '--nl-headh',
+        `${Math.round(el.getBoundingClientRect().height)}px`,
+      );
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
 }

@@ -1,6 +1,6 @@
-import { useMemo, useCallback, useEffect, useState } from 'react';
+import { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { NewLinkLogo } from '../components/NewLinkLogo';
-import { UmbraPageSky, UmbraPlane } from '../components/UmbraSky';
+import { UmbraSky, UmbraSkyTail, UmbraPlane, useUmbraHeadHeight } from '../components/UmbraSky';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getRankingCategories } from '../api/ranking';
 import { getBanners, type PublicBanner } from '../api/ads';
@@ -51,6 +51,8 @@ function parseType(raw: string | null): 'channel' | 'group' | undefined {
 
 export function CategoriesPage() {
   const navigate = useNavigate();
+  const headRef = useRef<HTMLDivElement>(null);
+  useUmbraHeadHeight(headRef);
   const [searchParams, setSearchParams] = useSearchParams();
   const sort = parseSort(searchParams.get('sort'));
   const type = parseType(searchParams.get('type'));
@@ -142,7 +144,10 @@ export function CategoriesPage() {
 
   return (
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
-      <UmbraPageSky />
+      {/* 홈처럼 로고·광고·전체/채널/그룹 줄을 위에 고정하고, 그 뒤에 구름을 깐다 (12/27) */}
+      <div ref={headRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+      <UmbraSky gap={250} width="220%" />
+      <div className="relative z-[1]">
       {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
       <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
         <button
@@ -202,6 +207,13 @@ export function CategoriesPage() {
           {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
         </button>
       </div>
+      </div>
+      </div>
+      {/* 머리 아래로 이어지는 구름: 목록이 그 위를 지나간다 */}
+      <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+        <UmbraSkyTail gap={250} height={340} width="220%" />
+      </div>
+      <div className="relative z-[1]">
       <CategoryFilterDrawer
         open={drawerOpen}
         categories={categories}
@@ -291,6 +303,7 @@ export function CategoriesPage() {
             <div ref={sentinelRef} className="h-4" />
           </div>
         )}
+      </div>
       </div>
     </div>
   );
