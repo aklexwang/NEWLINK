@@ -736,6 +736,28 @@ export function HomePage() {
     onCloseSuggestions: closeSuggestions,
   };
 
+  const searchHeadRef = useRef<HTMLDivElement>(null);
+  const searchBarRowRef = useRef<HTMLDivElement>(null);
+  const [searchGap, setSearchGap] = useState(12);
+
+  /** 검색 화면: 고정 머리 아래 끝에서 검색창 아래 끝까지의 거리를 재서 사진을 맞춘다 (12/27) */
+  useEffect(() => {
+    const head = searchHeadRef.current;
+    const row = searchBarRowRef.current;
+    if (!head || !row) return;
+    const apply = () => {
+      const h = head.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      setSearchGap(Math.max(0, Math.round(h.bottom - r.bottom)));
+      document.documentElement.style.setProperty("--nl-headh", `${Math.round(h.height)}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(head);
+    ro.observe(row);
+    return () => ro.disconnect();
+  });
+
   /**
    * 고정 머리(로고·배너·검색창)의 높이를 --nl-headh 에 담아 둔다.
    * 그 아래에 구름을 붙여 두기 위해서다 (12/27).
@@ -775,8 +797,9 @@ export function HomePage() {
   if (view === "search") {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg">
-        <div className="relative">
-        <UmbraSky />
+        {/* 광고·검색창·탭 줄을 위에 고정한다 (12/27) */}
+        <div ref={searchHeadRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+        <UmbraSky gap={searchGap} />
         <div className="relative z-[1]">
         {header}
         {searchBannerAds && searchBannerAds.banners.length > 0 && (
@@ -789,16 +812,12 @@ export function HomePage() {
           </div>
         )}
         <div className="px-4 pt-2 pb-3">
-          <SearchBar {...searchBarProps} />
+          <div ref={searchBarRowRef}>
+            <SearchBar {...searchBarProps} />
+          </div>
         </div>
-        </div>
-        </div>
-        {/* 검색 결과도 구름 위로 (12/27) */}
-        <div className="relative">
-        <UmbraSkyTail />
-        <div className="relative z-[1]">
         {!blockedMessage && searchKeyword && (
-          <div className="relative z-[2] mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
+          <div className="relative z-[2] mx-4 mb-3 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
               [
                 [
@@ -838,6 +857,13 @@ export function HomePage() {
             ))}
           </div>
         )}
+        </div>
+        </div>
+        {/* 머리 아래로 이어지는 구름: 결과가 그 위를 지나간다 */}
+        <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+          <UmbraSkyTail gap={searchGap} height={340} />
+        </div>
+        <div className="relative z-[1]">
         {resultTab === "posts" && isLoggedIn && searchKeyword ? (
           <PostSearchResults keyword={searchKeyword} />
         ) : (
@@ -896,7 +922,6 @@ export function HomePage() {
             }
           />
         )}
-        </div>
         </div>
       </div>
     );
