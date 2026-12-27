@@ -238,8 +238,8 @@ export function FavoritesPage() {
       {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
       {/* 사진 속 검은 알약이 이 줄의 배경이 된다 (12/27) */}
       <div className="px-4 pt-2 pb-3">
-        <div className="flex h-[46px] items-center gap-1 rounded-[23px] pl-1.5 pr-2">
-        <div className="flex flex-1 rounded-full p-0.5">
+        <div className="flex h-[46px] items-center rounded-[23px] px-[5px]">
+        <div className="flex h-[36px] flex-1 items-stretch">
           {(
             [
               { id: "", label: "전체" },
@@ -253,7 +253,7 @@ export function FavoritesPage() {
                 key={item.id || "all"}
                 type="button"
                 onClick={() => setTypeTab(item.id)}
-                className={`flex-1 rounded-full py-2 text-[13.5px] font-semibold ${
+                className={`flex-1 rounded-full text-[15px] font-bold ${
                   active
                     ? "bg-[var(--nl-day)] text-[var(--nl-day-text)] shadow-sm"
                     : "text-[#c3d0e0]"
@@ -272,11 +272,11 @@ export function FavoritesPage() {
               ? `카테고리 골라보기: ${picked.length}개 고름`
               : "카테고리 골라보기"
           }
-          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-95 ${
+          className={`relative ml-1 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full active:scale-95 ${
             picked.length ? "text-[#ff4d4f]" : "text-[var(--nl-day)]"
           }`}
         >
-          <Settings size={23} strokeWidth={2} />
+          <Settings size={21} strokeWidth={2} />
           {picked.length > 0 && (
             <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />
           )}

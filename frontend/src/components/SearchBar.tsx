@@ -135,9 +135,9 @@ export function SearchBar({
             type="button"
             aria-label="검색"
             onClick={onSearch}
-            className="relative flex shrink-0 items-center pl-5 pr-0.5"
+            className="relative flex shrink-0 items-center pl-[18px] pr-0"
           >
-            <SearchIcon className="h-[22px] w-[22px] fill-[#f1f5fa]" />
+            <SearchIcon className="h-[19px] w-[19px] fill-[#f1f5fa]" />
           </button>
           <input
             id="search-input"
@@ -152,10 +152,10 @@ export function SearchBar({
             spellCheck={false}
             enterKeyHint="search"
             placeholder={placeholder}
-            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-medium placeholder:text-[#b4bcc8]"
+            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[15px] font-semibold text-nl-text outline-none placeholder:font-medium placeholder:text-[#b4bcc8]"
           />
           {isLoading && <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>}
-          {trailing && <span className="relative flex shrink-0 items-center pl-1 pr-3.5">{trailing}</span>}
+          {trailing && <span className="relative flex shrink-0 items-center pl-1 pr-[14px]">{trailing}</span>}
         </div>
         </div>
         {open ? (
