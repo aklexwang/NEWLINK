@@ -64,27 +64,26 @@ export function UmbraPageSky({
   position?: string;
 }) {
   return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden"
-      style={{ height }}
-    >
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        decoding="async"
-        className="h-full w-full select-none object-cover"
-        style={{ objectPosition: position }}
-      />
-      <span
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.30) 42%, rgba(12,20,31,0.80) 74%, var(--nl-bg) 98%)',
-        }}
-      />
-    </span>
+    // 높이 0 짜리 고정칸: 스크롤해도 구름이 위에 남고, 글은 그 위로 지나간다 (12/27)
+    <div aria-hidden className="pointer-events-none sticky top-0 -z-10 h-0">
+      <span className="absolute inset-x-0 top-0 block overflow-hidden" style={{ height }}>
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          decoding="async"
+          className="h-full w-full select-none object-cover"
+          style={{ objectPosition: position }}
+        />
+        <span
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.30) 42%, rgba(12,20,31,0.80) 74%, var(--nl-bg) 98%)',
+          }}
+        />
+      </span>
+    </div>
   );
 }
 
