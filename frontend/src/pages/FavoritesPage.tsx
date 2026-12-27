@@ -236,8 +236,10 @@ export function FavoritesPage() {
 
       {/* 전체 · 채널 · 그룹 (카테고리 화면과 같은 모양) */}
       {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
-      <div className="flex items-center gap-2 px-4 pt-2 pb-3">
-        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-[#0a121d]/75 dark:backdrop-blur-sm">
+      {/* 사진 속 검은 알약이 이 줄의 배경이 된다 (12/27) */}
+      <div className="px-4 pt-2 pb-3">
+        <div className="flex h-[53px] items-center gap-1 rounded-[28px] pl-1.5 pr-2">
+        <div className="flex flex-1 rounded-full p-0.5">
           {(
             [
               { id: "", label: "전체" },
@@ -251,10 +253,10 @@ export function FavoritesPage() {
                 key={item.id || "all"}
                 type="button"
                 onClick={() => setTypeTab(item.id)}
-                className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
+                className={`flex-1 rounded-full py-2 text-[13.5px] font-semibold ${
                   active
                     ? "bg-[var(--nl-day)] text-[var(--nl-day-text)] shadow-sm"
-                    : "text-tg-hint"
+                    : "text-[#c3d0e0]"
                 }`}
               >
                 {item.label}
@@ -270,7 +272,7 @@ export function FavoritesPage() {
               ? `카테고리 골라보기: ${picked.length}개 고름`
               : "카테고리 골라보기"
           }
-          className={`relative flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
+          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-95 ${
             picked.length ? "text-[#ff4d4f]" : "text-[var(--nl-day)]"
           }`}
         >
@@ -279,6 +281,7 @@ export function FavoritesPage() {
             <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />
           )}
         </button>
+        </div>
       </div>
       </div>
       </div>
