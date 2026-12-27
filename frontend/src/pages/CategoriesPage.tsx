@@ -1,6 +1,7 @@
 import { useMemo, useCallback, useEffect, useState } from 'react';
-import { UmbraPageSky } from '../components/UmbraSky';
-import { useSearchParams } from 'react-router-dom';
+import { NewLinkLogo } from '../components/NewLinkLogo';
+import { UmbraPageSky, UmbraPlane } from '../components/UmbraSky';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getRankingCategories } from '../api/ranking';
 import { getBanners, type PublicBanner } from '../api/ads';
 import { BannerCarousel } from '../components/BannerCarousel';
@@ -49,6 +50,7 @@ function parseType(raw: string | null): 'channel' | 'group' | undefined {
 }
 
 export function CategoriesPage() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const sort = parseSort(searchParams.get('sort'));
   const type = parseType(searchParams.get('type'));
@@ -141,6 +143,18 @@ export function CategoriesPage() {
   return (
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
       <UmbraPageSky />
+      {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
+      <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          aria-label="홈"
+          className="flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
+        >
+          <NewLinkLogo />
+        </button>
+        <UmbraPlane />
+      </div>
       {/* 배너 광고: 맨 위, 홈 배너와 같은 크기 */}
       {bannerAds && bannerAds.banners.length > 0 ? (
         <div className="px-4 pt-3 pb-0">

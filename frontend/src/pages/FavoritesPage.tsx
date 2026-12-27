@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { UmbraPageSky } from '../components/UmbraSky';
+import { NewLinkLogo } from '../components/NewLinkLogo';
+import { UmbraPageSky, UmbraPlane } from '../components/UmbraSky';
 import { openSideDrawer } from "../utils/sideDrawer";
 import { getBanners, type PublicBanner } from "../api/ads";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getMyFavorites } from "../api/channels";
 import {
   AdultConfirmDialog,
@@ -22,6 +23,7 @@ import { hapticSuccess, notifyUser, useTelegram } from "../hooks/useTelegram";
 import type { Channel } from "../types/channel";
 
 export function FavoritesPage() {
+  const navigate = useNavigate();
   const { webApp, isLocalBrowser } = useTelegram();
   const { user, status: authStatus } = useAuth();
   const { searchCategories } = useCategories();
@@ -204,6 +206,18 @@ export function FavoritesPage() {
   return (
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
       <UmbraPageSky />
+      {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
+      <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          aria-label="홈"
+          className="flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
+        >
+          <NewLinkLogo />
+        </button>
+        <UmbraPlane />
+      </div>
       {bannerAds && bannerAds.banners.length > 0 ? (
         <div className="px-4 pt-3 pb-0">
           <BannerCarousel
