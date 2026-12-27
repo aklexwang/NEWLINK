@@ -1,24 +1,31 @@
 /**
- * 일식비행 배경 (2026-12-25).
+ * 일식비행 배경 (2026-12-27).
  * 시안 원본 사진 한 장을 머리 전체에 깐다. 사진 속 검은 알약(가로 7.12%~92.88%, 세로 44.87%~52.23%)이
- * 검색창과 정확히 겹치도록 가로폭과 아래 위치를 계산한다. 검색창 아래 여백은 12px(pb-3).
+ * 검색창과 정확히 겹치게 맞춘다.
+ *
+ * 크기·위치는 모두 "담는 칸 너비"(=앱 칸 너비) 기준이다. 100vw 로 재면 기기·브라우저마다
+ * 스크롤바·안전영역 때문에 값이 달라져서 PC와 폰이 다르게 보였다. (12/27)
+ *   - 검색창 너비 = 칸 너비 - 32px(좌우 여백)
+ *   - 사진 너비   = 검색창 너비 x 1.1661  ->  calc(116.61% - 37.31px)
+ *   - 세로는 사진 자체 높이 기준(%)으로 옮긴다: 알약 아래쪽 47.77%, 위쪽 52.23%
+ *   - 검색창 아래 여백 12px(pb-3)만 픽셀로 더한다
  */
-const BOX = 'min(100vw, 32rem)';
+const IMG_WIDTH = 'calc(116.61% - 37.31px)';
+const IMG_RATIO = '1180 / 2037';
 
 export function UmbraSky({ src = '/umbra/sun.webp' }: { src?: string }) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        decoding="async"
-        className="absolute left-1/2 max-w-none -translate-x-1/2 select-none"
+      <span
+        className="absolute bottom-0 left-1/2 block"
         style={{
-          width: `calc((${BOX} - 32px) * 1.1661)`,
-          bottom: `calc(12px - (${BOX} - 32px) * 0.9616)`,
+          width: IMG_WIDTH,
+          aspectRatio: IMG_RATIO,
+          transform: 'translate(-50%, 47.77%) translateY(-12px)',
         }}
-      />
+      >
+        <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
+      </span>
     </span>
   );
 }
@@ -65,29 +72,34 @@ export function UmbraPageSky({
  * 검색창 아래로 이어지는 같은 사진의 아랫부분.
  * 머리 블록이 끝나는 자리에서 그림이 그대로 이어지고, 글 목록 뒤로 서서히 사라진다.
  */
-export function UmbraSkyTail({ src = '/umbra/sun.webp', height = 210 }: { src?: string; height?: number }) {
+export function UmbraSkyTail({
+  src = '/umbra/sun.webp',
+  height = 300,
+}: {
+  src?: string;
+  height?: number;
+}) {
   return (
     <span
       aria-hidden
       className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden"
       style={{ height }}
     >
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        decoding="async"
-        className="absolute left-1/2 max-w-none -translate-x-1/2 select-none"
+      <span
+        className="absolute left-1/2 top-0 block"
         style={{
-          width: `calc((${BOX} - 32px) * 1.1661)`,
-          top: `calc((${BOX} - 32px) * -1.0512 - 12px)`,
+          width: IMG_WIDTH,
+          aspectRatio: IMG_RATIO,
+          transform: 'translate(-50%, -52.23%) translateY(-12px)',
         }}
-      />
+      >
+        <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
+      </span>
       <span
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.45) 38%, rgba(12,20,31,0.86) 68%, var(--nl-bg) 96%)',
+            'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.28) 42%, rgba(12,20,31,0.72) 72%, var(--nl-bg) 97%)',
         }}
       />
     </span>
