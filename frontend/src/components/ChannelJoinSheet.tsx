@@ -68,7 +68,7 @@ export function ChannelJoinSheet() {
         <button
           type="button"
           onClick={() => openTelegramChannel(webApp, isLocalBrowser, NOTICE_CHANNEL_LINK)}
-          className="nl-glow-btn mt-5 h-12 w-full rounded-2xl text-[15px] font-bold text-white active:scale-[0.99]"
+          className="nl-glow-btn mt-5 h-12 w-full rounded-2xl text-[15px] font-bold text-[#0f1d30] active:scale-[0.99]"
         >
           채널 들어가기
         </button>
