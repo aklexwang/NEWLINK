@@ -44,7 +44,7 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { UmbraPlane, UmbraSky, UmbraSkyTail } from "../components/UmbraSky";
+import { UmbraPlane, UmbraSky } from "../components/UmbraSky";
 import {
   getBanners,
   getFeedAds,
@@ -760,7 +760,7 @@ export function HomePage() {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg">
         <div className="relative">
-        <UmbraSky />
+        <UmbraSky gap={102} fade={90} />
         <div className="relative z-[1]">
         {header}
         {searchBannerAds && searchBannerAds.banners.length > 0 && (
@@ -775,12 +775,9 @@ export function HomePage() {
         <div className="px-4 pt-2 pb-3">
           <SearchBar {...searchBarProps} />
         </div>
+        <div className="h-[90px]" />
         </div>
         </div>
-        {/* 머리 사진이 결과 목록 뒤로 이어지게 (12/26) */}
-        <div className="relative">
-        <UmbraSkyTail />
-        <div className="relative z-[1]">
         {!blockedMessage && searchKeyword && (
           <div className="relative z-[2] mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
@@ -880,8 +877,6 @@ export function HomePage() {
             }
           />
         )}
-        </div>
-        </div>
       </div>
     );
   }
@@ -904,7 +899,8 @@ export function HomePage() {
         data-feed-top
         className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
       >
-        <UmbraSky />
+        {/* 구름 띠(90px)까지 고정 블록 안에 넣는다. 그래야 스크롤해도 검색창 아래 구름이 남는다 (12/27) */}
+        <UmbraSky gap={102} fade={90} />
         <div className="relative z-[1]">
           {/* 일식비행 머리: 구름 사진 위에 로고와 종이비행기 */}
           {/* 전체화면(폰)에서는 종·톱니가 텔레그램 막대로 올라가므로 이 줄은 통째로 접는다 (12/26) */}
@@ -932,13 +928,11 @@ export function HomePage() {
             <SearchBar {...searchBarProps} trailing={<FeedViewButton />} />
           </div>
         </div>
+        {/* 검색창 아래 구름 띠: 고정 블록에 포함되어 스크롤해도 남는다 */}
+        <div className="h-[90px]" />
         </div>
       </div>
 
-      {/* 머리 사진이 글 목록 뒤로 자연스럽게 이어지게 (12/26) */}
-      <div className="relative">
-        <UmbraSkyTail />
-        <div className="relative z-[1]">
       {SHOW_HOME_TOP_ROWS && (
         <>
           {/* 홈 위 탭 줄 대신 한 줄 광고 (하나, 흐르는 글) */}
@@ -1008,8 +1002,6 @@ export function HomePage() {
           </p>
         )}
       </section>
-        </div>
-      </div>
     </div>
   );
 }

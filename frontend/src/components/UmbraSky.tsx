@@ -13,7 +13,17 @@
 const IMG_WIDTH = 'calc(116.61% - 37.31px)';
 const IMG_RATIO = '1180 / 2037';
 
-export function UmbraSky({ src = '/umbra/sun.webp' }: { src?: string }) {
+export function UmbraSky({
+  src = '/umbra/sun.webp',
+  gap = 12,
+  fade = 0,
+}: {
+  src?: string;
+  /** 칸 아래 끝에서 검색창 아래 끝까지의 거리(px). 검색창 뒤에 알약이 오도록 맞춘다. */
+  gap?: number;
+  /** 칸 아래쪽을 바탕색으로 녹이는 높이(px). 글 목록이 이 아래로 지나간다. */
+  fade?: number;
+}) {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       <span
@@ -21,11 +31,21 @@ export function UmbraSky({ src = '/umbra/sun.webp' }: { src?: string }) {
         style={{
           width: IMG_WIDTH,
           aspectRatio: IMG_RATIO,
-          transform: 'translate(-50%, 47.77%) translateY(-12px)',
+          transform: `translate(-50%, 47.77%) translateY(-${gap}px)`,
         }}
       >
         <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
       </span>
+      {fade > 0 && (
+        <span
+          className="absolute inset-x-0 bottom-0"
+          style={{
+            height: fade,
+            background:
+              'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.45) 38%, rgba(12,20,31,0.85) 70%, var(--nl-bg) 97%)',
+          }}
+        />
+      )}
     </span>
   );
 }
