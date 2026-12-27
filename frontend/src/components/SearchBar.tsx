@@ -126,7 +126,7 @@ export function SearchBar({
           className={`rounded-[28px] ${open ? 'rounded-b-none' : ''}`}
         >
         <div
-          className={`relative flex h-[53px] items-stretch overflow-hidden rounded-[28px] bg-black ${
+          className={`relative flex h-[46px] items-stretch overflow-hidden rounded-[23px] bg-black ${
             open ? 'rounded-b-none' : ''
           }`}
         >

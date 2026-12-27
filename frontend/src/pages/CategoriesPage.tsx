@@ -171,7 +171,7 @@ export function CategoriesPage() {
 
       {/* 사진 속 검은 알약이 이 줄의 배경이 된다. 그래서 줄을 알약 크기(53px)로 맞추고 자체 배경은 없앴다 (12/27) */}
       <div className="px-4 pt-3 pb-3">
-        <div className="flex h-[53px] items-center gap-1 rounded-[28px] pl-1.5 pr-2">
+        <div className="flex h-[46px] items-center gap-1 rounded-[23px] pl-1.5 pr-2">
         <div className="flex flex-1 rounded-full p-0.5">
           {(
             [

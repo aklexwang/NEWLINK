@@ -238,7 +238,7 @@ export function FavoritesPage() {
       {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
       {/* 사진 속 검은 알약이 이 줄의 배경이 된다 (12/27) */}
       <div className="px-4 pt-2 pb-3">
-        <div className="flex h-[53px] items-center gap-1 rounded-[28px] pl-1.5 pr-2">
+        <div className="flex h-[46px] items-center gap-1 rounded-[23px] pl-1.5 pr-2">
         <div className="flex flex-1 rounded-full p-0.5">
           {(
             [
