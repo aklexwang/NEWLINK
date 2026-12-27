@@ -56,30 +56,33 @@ export function UmbraSky({
  */
 export function UmbraPageSky({
   src = '/umbra/sun.webp',
-  height = 260,
-  position = '50% 88%',
+  height = 440,
+  zoom = '160%',
 }: {
   src?: string;
   height?: number;
-  position?: string;
+  /** 사진을 얼마나 키워서 보여줄지. 검색창이 없는 화면이라 알약 아래 구름만 보이게 키운다. */
+  zoom?: string;
 }) {
   return (
     // 높이 0 짜리 고정칸: 스크롤해도 구름이 위에 남고, 글은 그 위로 지나간다 (12/27)
     <div aria-hidden className="pointer-events-none sticky top-0 -z-10 h-0">
       <span className="absolute inset-x-0 top-0 block overflow-hidden" style={{ height }}>
-        <img
-          src={src}
-          alt=""
-          draggable={false}
-          decoding="async"
-          className="h-full w-full select-none object-cover"
-          style={{ objectPosition: position }}
-        />
+        <span
+          className="absolute left-1/2 top-0 block"
+          style={{
+            width: zoom,
+            aspectRatio: IMG_RATIO,
+            transform: 'translate(-50%, -52.23%)',
+          }}
+        >
+          <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
+        </span>
         <span
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.30) 42%, rgba(12,20,31,0.80) 74%, var(--nl-bg) 98%)',
+              'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.12) 28%, rgba(12,20,31,0.42) 56%, rgba(12,20,31,0.82) 82%, var(--nl-bg) 99%)',
           }}
         />
       </span>
