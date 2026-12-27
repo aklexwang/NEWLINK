@@ -44,7 +44,7 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { UmbraPlane, UmbraSky } from "../components/UmbraSky";
+import { UmbraPlane, UmbraSky, UmbraSkyTail } from "../components/UmbraSky";
 import {
   getBanners,
   getFeedAds,
@@ -736,6 +736,22 @@ export function HomePage() {
     onCloseSuggestions: closeSuggestions,
   };
 
+  /**
+   * 고정 머리(로고·배너·검색창)의 높이를 --nl-headh 에 담아 둔다.
+   * 그 아래에 구름을 붙여 두기 위해서다 (12/27).
+   */
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>("[data-feed-top]");
+    if (!el) return;
+    const apply = () => {
+      document.documentElement.style.setProperty("--nl-headh", `${Math.round(el.getBoundingClientRect().height)}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+
   const header = (
     <header className="sticky top-[var(--nl-safe-top)] z-30">
       <div className="nl-hide-fs relative flex h-[52px] items-center justify-center px-2">
@@ -760,7 +776,7 @@ export function HomePage() {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg">
         <div className="relative">
-        <UmbraSky gap={102} fade={90} />
+        <UmbraSky />
         <div className="relative z-[1]">
         {header}
         {searchBannerAds && searchBannerAds.banners.length > 0 && (
@@ -775,7 +791,6 @@ export function HomePage() {
         <div className="px-4 pt-2 pb-3">
           <SearchBar {...searchBarProps} />
         </div>
-        <div className="h-[90px]" />
         </div>
         </div>
         {!blockedMessage && searchKeyword && (
@@ -899,8 +914,7 @@ export function HomePage() {
         data-feed-top
         className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
       >
-        {/* 구름 띠(90px)까지 고정 블록 안에 넣는다. 그래야 스크롤해도 검색창 아래 구름이 남는다 (12/27) */}
-        <UmbraSky gap={102} fade={90} />
+        <UmbraSky />
         <div className="relative z-[1]">
           {/* 일식비행 머리: 구름 사진 위에 로고와 종이비행기 */}
           {/* 전체화면(폰)에서는 종·톱니가 텔레그램 막대로 올라가므로 이 줄은 통째로 접는다 (12/26) */}
@@ -928,11 +942,15 @@ export function HomePage() {
             <SearchBar {...searchBarProps} trailing={<FeedViewButton />} />
           </div>
         </div>
-        {/* 검색창 아래 구름 띠: 고정 블록에 포함되어 스크롤해도 남는다 */}
-        <div className="h-[90px]" />
         </div>
       </div>
 
+      {/* 검색창 아래 구름: 고정 블록 바로 아래에 붙어 다니고, 글 목록은 그 위로 지나간다 (12/27) */}
+      <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+        <UmbraSkyTail />
+      </div>
+
+      <div className="relative z-[1]">
       {SHOW_HOME_TOP_ROWS && (
         <>
           {/* 홈 위 탭 줄 대신 한 줄 광고 (하나, 흐르는 글) */}
@@ -1002,6 +1020,7 @@ export function HomePage() {
           </p>
         )}
       </section>
+      </div>
     </div>
   );
 }
