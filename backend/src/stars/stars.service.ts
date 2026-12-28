@@ -20,6 +20,44 @@ import {
 } from './stars.logic';
 
 const KEY = 'stars:settings';
+const MAX_OPTIONS = 6;
+
+/** 보기 목록 (예전 글은 option_a/b 로 만든다) */
+function readOptions(p: StarPrediction): string[] {
+  if (p.options) {
+    try {
+      const arr = JSON.parse(p.options) as unknown;
+      if (Array.isArray(arr) && arr.length >= 2) return arr.map((v) => String(v));
+    } catch {
+      /* 아래로 */
+    }
+  }
+  return [p.optionA, p.optionB];
+}
+
+/** 보기별로 걸린 별 */
+function readTotals(p: StarPrediction, count: number): number[] {
+  if (p.totals) {
+    try {
+      const arr = JSON.parse(p.totals) as unknown;
+      if (Array.isArray(arr))
+        return Array.from({ length: count }, (_, i) => Number(arr[i]) || 0);
+    } catch {
+      /* 아래로 */
+    }
+  }
+  return Array.from({ length: count }, (_, i) =>
+    i === 0 ? p.totalA : i === 1 ? p.totalB : 0,
+  );
+}
+
+/** 예전 글의 a|b 를 번호로 */
+function sideIndex(side: string): number {
+  if (side === 'a') return 0;
+  if (side === 'b') return 1;
+  const n = Number(side);
+  return Number.isFinite(n) ? n : -1;
+}
 
 @Injectable()
 export class StarsService {
@@ -205,18 +243,20 @@ export class StarsService {
     const now = Date.now();
     return rows.map((p) => {
       const bet = byPrediction.get(p.id);
+      const options = readOptions(p);
+      const totals = readTotals(p, options.length);
       return {
         id: p.id,
         question: p.question,
-        optionA: p.optionA,
-        optionB: p.optionB,
+        options,
+        totals,
         closesAt: p.closesAt,
         status: p.status,
         closed: p.status !== 'open' || new Date(p.closesAt).getTime() <= now,
-        answer: p.answer,
-        totalA: p.totalA,
-        totalB: p.totalB,
-        myBet: bet ? { side: bet.side, amount: bet.amount, payout: bet.payout } : null,
+        answer: p.answer == null ? null : sideIndex(p.answer),
+        myBet: bet
+          ? { side: sideIndex(bet.side), amount: bet.amount, payout: bet.payout }
+          : null,
       };
     });
   }
@@ -224,8 +264,8 @@ export class StarsService {
   async bet(telegramId: number, predictionId: string, side: string, amount: number) {
     const s = await this.getSettings();
     if (!s.enabled) throw new BadRequestException('지금은 별마당을 쉬고 있어요.');
-    if (side !== 'a' && side !== 'b')
-      throw new BadRequestException('어느 쪽인지 골라 주세요.');
+    const index = sideIndex(side);
+    if (index < 0) throw new BadRequestException('어느 쪽인지 골라 주세요.');
     const value = Math.round(Number(amount));
     if (!Number.isFinite(value) || value < s.betMin || value > s.betMax)
       throw new BadRequestException(`별은 ${s.betMin}~${s.betMax}개까지 걸 수 있어요.`);
@@ -234,40 +274,57 @@ export class StarsService {
     if (!p) throw new NotFoundException('없는 예감이에요.');
     if (p.status !== 'open' || new Date(p.closesAt).getTime() <= Date.now())
       throw new BadRequestException('이미 마감된 예감이에요.');
+    const options = readOptions(p);
+    if (index >= options.length)
+      throw new BadRequestException('없는 보기예요.');
     const already = await this.bets.findOne({ where: { predictionId, telegramId } });
     if (already) throw new BadRequestException('이미 별을 걸었어요.');
 
     await this.move(telegramId, -value, 'bet', p.question.slice(0, 100));
     await this.bets.save(
-      this.bets.create({ predictionId, telegramId, side, amount: value, payout: null }),
+      this.bets.create({
+        predictionId,
+        telegramId,
+        side: String(index),
+        amount: value,
+        payout: null,
+      }),
     );
-    if (side === 'a') p.totalA += value;
-    else p.totalB += value;
+    const totals = readTotals(p, options.length);
+    totals[index] += value;
+    p.totals = JSON.stringify(totals);
+    p.totalA = totals[0];
+    p.totalB = totals[1] ?? 0;
     await this.predictions.save(p);
     return this.me(telegramId);
   }
 
-  /** 정답을 넣고 별을 나눠 준다 */
-  async settle(predictionId: string, answer: 'a' | 'b') {
+  /** 정답을 넣고 별을 나눠 준다 (answer 는 보기 번호) */
+  async settle(predictionId: string, answerIndex: number) {
     const p = await this.predictions.findOne({ where: { id: predictionId } });
     if (!p) throw new NotFoundException('없는 예감이에요.');
     if (p.status === 'settled') throw new BadRequestException('이미 정산했어요.');
+    const options = readOptions(p);
+    if (!(answerIndex >= 0 && answerIndex < options.length))
+      throw new BadRequestException('없는 보기예요.');
+    const answer = String(answerIndex);
 
-    const bets = await this.bets.find({ where: { predictionId } });
+    const rawBets = await this.bets.find({ where: { predictionId } });
+    const bets = rawBets.map((b) => ({ ...b, side: String(sideIndex(b.side)) }));
     const payouts = settlePayouts(bets, answer);
-    for (const b of bets) {
+    for (const b of rawBets) {
       const got = payouts.get(b.telegramId) ?? 0;
-      const mine = b.side === answer ? got : 0;
+      const mine = String(sideIndex(b.side)) === answer ? got : 0;
       b.payout = mine;
       if (mine > 0)
         await this.move(b.telegramId, mine, 'win', p.question.slice(0, 100));
     }
-    if (bets.length) await this.bets.save(bets);
+    if (rawBets.length) await this.bets.save(rawBets);
     p.answer = answer;
     p.status = 'settled';
     p.settledAt = new Date();
     await this.predictions.save(p);
-    return { ok: true, winners: payouts.size, bets: bets.length };
+    return { ok: true, winners: payouts.size, bets: rawBets.length };
   }
 
   /** 문제를 취소하고 건 별을 그대로 돌려준다 */
@@ -290,18 +347,30 @@ export class StarsService {
 
   async createPrediction(input: {
     question: string;
-    optionA: string;
-    optionB: string;
+    options?: string[];
+    optionA?: string;
+    optionB?: string;
     closesAt: string | Date;
   }) {
     const closesAt = new Date(input.closesAt);
     if (Number.isNaN(closesAt.getTime()))
       throw new BadRequestException('마감 시각을 확인해 주세요.');
+    const options = (input.options?.length
+      ? input.options
+      : [input.optionA ?? '', input.optionB ?? '']
+    )
+      .map((o) => String(o ?? '').trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, MAX_OPTIONS);
+    if (options.length < 2)
+      throw new BadRequestException('보기를 2개 넘게 넣어 주세요.');
     return this.predictions.save(
       this.predictions.create({
         question: input.question.trim().slice(0, 200),
-        optionA: input.optionA.trim().slice(0, 60),
-        optionB: input.optionB.trim().slice(0, 60),
+        optionA: options[0],
+        optionB: options[1],
+        options: JSON.stringify(options),
+        totals: JSON.stringify(options.map(() => 0)),
         closesAt,
         status: 'open',
       }),
@@ -329,6 +398,47 @@ export class StarsService {
     if (bets) throw new BadRequestException('이미 별을 건 사람이 있어요. 취소(별 돌려주기)를 쓰세요.');
     await this.predictions.delete({ id });
     return { ok: true };
+  }
+
+  /** 어드민: 이 예감에 별을 건 회원들 (12/28) */
+  async listBets(predictionId: string) {
+    const p = await this.predictions.findOne({ where: { id: predictionId } });
+    if (!p) throw new NotFoundException('없는 예감이에요.');
+    const options = readOptions(p);
+    const rows = await this.bets.find({
+      where: { predictionId },
+      order: { amount: 'DESC' },
+    });
+    const ids = rows.map((r) => r.telegramId);
+    const users = ids.length
+      ? await this.users.find({ where: { telegramId: In(ids) } })
+      : [];
+    const byId = new Map(users.map((u) => [u.telegramId, u]));
+    const accounts = ids.length
+      ? await this.accounts.find({ where: { telegramId: In(ids) } })
+      : [];
+    const balances = new Map(accounts.map((a) => [a.telegramId, a.balance]));
+    return {
+      question: p.question,
+      options,
+      answer: p.answer == null ? null : sideIndex(p.answer),
+      status: p.status,
+      items: rows.map((b) => {
+        const u = byId.get(b.telegramId);
+        return {
+          telegramId: b.telegramId,
+          name: u?.firstName ?? null,
+          username: u?.username ?? null,
+          joinedAt: u?.createdAt ?? null,
+          isRegistered: Boolean(u?.isRegistered),
+          side: sideIndex(b.side),
+          amount: b.amount,
+          payout: b.payout,
+          balanceNow: balances.get(b.telegramId) ?? 0,
+          at: b.createdAt,
+        };
+      }),
+    };
   }
 
   // ---------- 선물 신청 ----------

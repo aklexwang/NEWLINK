@@ -97,7 +97,13 @@ export class AdminStarsController {
   @Post('predictions')
   create(
     @Body()
-    body: { question: string; optionA: string; optionB: string; closesAt: string },
+    body: {
+      question: string;
+      options?: string[];
+      optionA?: string;
+      optionB?: string;
+      closesAt: string;
+    },
   ) {
     return this.stars.createPrediction(body);
   }
@@ -110,12 +116,20 @@ export class AdminStarsController {
     return this.stars.updatePrediction(id, body);
   }
 
+  /** 이 예감에 별을 건 회원들 */
+  @Get('predictions/:id/bets')
+  bets(@Param('id', ParseUUIDPipe) id: string) {
+    return this.stars.listBets(id);
+  }
+
   @Post('predictions/:id/settle')
   settle(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { answer?: string },
+    @Body() body: { answer?: number | string },
   ) {
-    return this.stars.settle(id, body?.answer === 'b' ? 'b' : 'a');
+    const raw = body?.answer;
+    const index = raw === 'a' ? 0 : raw === 'b' ? 1 : Number(raw);
+    return this.stars.settle(id, index);
   }
 
   @Post('predictions/:id/void')

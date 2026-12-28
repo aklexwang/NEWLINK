@@ -86,6 +86,7 @@ import { AddBannerKeywords1765500000000 } from './1765500000000-AddBannerKeyword
 import { AddGroupMessagesPostedAtIndex1765600000000 } from './1765600000000-AddGroupMessagesPostedAtIndex';
 import { AddAvatarCache1765700000000 } from './1765700000000-AddAvatarCache';
 import { AddStars1765800000000 } from './1765800000000-AddStars';
+import { AddStarPredictionOptions1765900000000 } from './1765900000000-AddStarPredictionOptions';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -168,4 +169,5 @@ export const ALL_MIGRATIONS = [
   AddGroupMessagesPostedAtIndex1765600000000,
   AddAvatarCache1765700000000,
   AddStars1765800000000,
+  AddStarPredictionOptions1765900000000,
 ];
