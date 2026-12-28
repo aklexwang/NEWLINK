@@ -85,6 +85,7 @@ import { FastCollectPinnedCategory1765400000000 } from './1765400000000-FastColl
 import { AddBannerKeywords1765500000000 } from './1765500000000-AddBannerKeywords';
 import { AddGroupMessagesPostedAtIndex1765600000000 } from './1765600000000-AddGroupMessagesPostedAtIndex';
 import { AddAvatarCache1765700000000 } from './1765700000000-AddAvatarCache';
+import { AddStars1765800000000 } from './1765800000000-AddStars';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -166,4 +167,5 @@ export const ALL_MIGRATIONS = [
   AddBannerKeywords1765500000000,
   AddGroupMessagesPostedAtIndex1765600000000,
   AddAvatarCache1765700000000,
+  AddStars1765800000000,
 ];
