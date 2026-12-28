@@ -133,15 +133,16 @@ function BannerEditor({
       void (async () => {
         const ratio = img.width / img.height;
         const fitted = await shrink(file, img);
-        const limitMb = isAnimated(file) ? BANNER_SIZE.uploadMaxMb : BANNER_SIZE.maxMb;
+        // 12/28: 무거운 GIF 도 서버가 알아서 줄이거나 mp4 로 바꾼다 → 80MB 까지 받는다
+        const limitMb = BANNER_SIZE.videoMaxMb;
         if (fitted.size > limitMb * 1024 * 1024) {
-          setSizeNote(`이미지가 너무 커요 (${(fitted.size / 1024 / 1024).toFixed(1)}MB). ${limitMb}MB 이하로 올려 주세요.`);
+          setSizeNote(`파일이 너무 커요 (${(fitted.size / 1024 / 1024).toFixed(1)}MB). ${limitMb}MB 이하로 올려 주세요.`);
           return;
         }
         setImage(fitted);
         if (isAnimated(file)) {
           setSizeNote(
-            `${img.width}×${img.height} 움직이는 그림 (${Math.round(file.size / 1024)}KB) — [저장]을 누르면 서버가 가로 ${size.w}로 줄이고 움직임은 그대로 둬요`,
+            `${img.width}×${img.height} 움직이는 그림 (${(file.size / 1024 / 1024).toFixed(1)}MB) — [저장]을 누르면 서버가 가로 ${size.w}로 줄여요. 그래도 무거우면 영상(mp4)으로 바꿔서 올라가요`,
           );
           return;
         }
@@ -156,7 +157,15 @@ function BannerEditor({
         );
       })();
     };
-    img.onerror = () => setSizeNote('파일을 읽지 못했어요. JPG·PNG·WebP·GIF 그림이나 mp4 영상인지 확인해 주세요.');
+    img.onerror = () => {
+      // 브라우저가 미리보기를 못 그려도 서버가 처리할 수 있으니 그대로 올린다
+      if (file.size <= BANNER_SIZE.videoMaxMb * 1024 * 1024) {
+        setImage(file);
+        setSizeNote(`${(file.size / 1024 / 1024).toFixed(1)}MB — 미리보기는 못 그렸지만 [저장]을 누르면 서버가 맞춰서 올려요`);
+        return;
+      }
+      setSizeNote('파일을 읽지 못했어요. JPG·PNG·WebP·GIF 그림이나 mp4 영상인지 확인해 주세요.');
+    };
     img.src = url;
   };
 
