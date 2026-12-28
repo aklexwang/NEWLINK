@@ -70,6 +70,13 @@ export function AdminStarsPage() {
     }
   };
 
+  const missing = [
+    form.question.trim() ? '' : '질문',
+    form.optionA.trim() ? '' : '보기 1',
+    form.optionB.trim() ? '' : '보기 2',
+    form.closesAt.length >= 16 ? '' : '마감 시각',
+  ].filter(Boolean);
+
   const addPrediction = async () => {
     if (!form.question.trim() || !form.optionA.trim() || !form.optionB.trim() || !form.closesAt) {
       showToast('내용·보기 2개·마감시각을 모두 넣어 주세요');
@@ -250,52 +257,43 @@ export function AdminStarsPage() {
                   onChange={(e) => setForm({ ...form, optionB: e.target.value })}
                 />
               </div>
-              <div className="sm:col-span-2">
-                <span className={label}>마감까지</span>
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      ['1시간', 60],
-                      ['3시간', 180],
-                      ['6시간', 360],
-                      ['12시간', 720],
-                      ['내일', 1440],
-                      ['3일', 4320],
-                      ['7일', 10080],
-                    ] as const
-                  ).map(([text, minutes]) => {
-                    const at = new Date(Date.now() + minutes * 60000);
-                    const picked = form.closesAt === toLocalInput(at);
-                    return (
-                      <button
-                        key={text}
-                        type="button"
-                        onClick={() => setForm({ ...form, closesAt: toLocalInput(at) })}
-                        className={`rounded-lg px-3 py-2 text-[13px] font-bold ${
-                          picked ? 'bg-[#9cc4ee] text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
-                        }`}
-                      >
-                        {text} 뒤
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] text-nl-text">
-                    {form.closesAt
-                      ? `마감: ${new Date(form.closesAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })}`
-                      : '마감까지 얼마나 둘지 골라 주세요'}
-                  </span>
-                  <input
-                    type="datetime-local"
-                    className="rounded-lg border border-nl-line bg-nl-elev px-2 py-1.5 text-[12.5px] text-nl-muted"
-                    value={form.closesAt}
-                    onChange={(e) => setForm({ ...form, closesAt: e.target.value })}
-                  />
-                </div>
+              <div>
+                <span className={label}>마감 날짜</span>
+                <input
+                  type="date"
+                  className={input}
+                  value={form.closesAt.slice(0, 10)}
+                  onChange={(e) =>
+                    setForm({ ...form, closesAt: `${e.target.value}T${form.closesAt.slice(11) || '00:00'}` })
+                  }
+                />
               </div>
+              <div>
+                <span className={label}>마감 시각</span>
+                <input
+                  type="time"
+                  className={input}
+                  value={form.closesAt.slice(11) || '00:00'}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      closesAt: `${form.closesAt.slice(0, 10) || toLocalInput(new Date()).slice(0, 10)}T${e.target.value}`,
+                    })
+                  }
+                />
+              </div>
+              <p className="sm:col-span-2 text-[13px] text-nl-text">
+                {form.closesAt.length >= 16
+                  ? `마감: ${new Date(form.closesAt).toLocaleString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })}`
+                  : '마감 날짜와 시각을 골라 주세요'}
+              </p>
             </div>
-            <button type="button" className={`${btn} mt-3`} onClick={() => void addPrediction()}>
+            {missing.length > 0 && (
+              <p className="mt-2 text-[12.5px] font-bold text-rose-400">
+                아직 안 넣은 것: {missing.join(' · ')}
+              </p>
+            )}
+            <button type="button" className={`${btn} mt-3 disabled:opacity-40`} disabled={missing.length > 0} onClick={() => void addPrediction()}>
               올리기
             </button>
           </div>
