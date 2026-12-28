@@ -1,0 +1,158 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
+import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
+import { TelegramUserParam } from '../auth/telegram-user.decorator';
+import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
+import { UsersService } from '../users/users.service';
+import { StarsService } from './stars.service';
+import { UmbraOnlyGuard } from './umbra-only.guard';
+
+/** 회원용 별 (umbra 주소에서만) */
+@Controller('stars')
+@UseGuards(UmbraOnlyGuard, TelegramAuthGuard)
+export class StarsController {
+  constructor(
+    private readonly stars: StarsService,
+    private readonly users: UsersService,
+  ) {}
+
+  /** 앱에 들어올 때 호출 — 오늘치 별을 아직 안 받았으면 준다 */
+  @Post('check-in')
+  async checkIn(@TelegramUserParam() user: TelegramUser) {
+    const me = await this.users.getMe(user);
+    return this.stars.checkIn(user.id, Boolean(me?.isRegistered));
+  }
+
+  @Get('me')
+  me(@TelegramUserParam() user: TelegramUser) {
+    return this.stars.me(user.id);
+  }
+
+  @Get('history')
+  history(@TelegramUserParam() user: TelegramUser) {
+    return this.stars.history(user.id);
+  }
+
+  @Get('predictions')
+  predictions(@TelegramUserParam() user: TelegramUser) {
+    return this.stars.listPredictions(user.id).then((items) => ({ items }));
+  }
+
+  @Post('predictions/:id/bet')
+  bet(
+    @TelegramUserParam() user: TelegramUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { side?: string; amount?: number },
+  ) {
+    return this.stars.bet(user.id, id, body?.side ?? '', body?.amount ?? 0);
+  }
+
+  @Post('gift-request')
+  giftRequest(@TelegramUserParam() user: TelegramUser) {
+    return this.stars.requestGift(user.id);
+  }
+}
+
+/** 어드민용 별 설정·관리 */
+@Controller('admin/stars')
+@UseGuards(TelegramAuthGuard, TelegramAdminGuard)
+export class AdminStarsController {
+  constructor(private readonly stars: StarsService) {}
+
+  @Get('settings')
+  settings() {
+    return this.stars.getSettings();
+  }
+
+  @Patch('settings')
+  saveSettings(@Body() body: Record<string, unknown>) {
+    return this.stars.saveSettings(body);
+  }
+
+  @Get('members')
+  members(@Query('q') q?: string) {
+    return this.stars.listMembers(q).then((items) => ({ items }));
+  }
+
+  @Post('grant')
+  grant(@Body() body: { telegramId?: number; amount?: number; memo?: string }) {
+    return this.stars.grant(
+      Number(body?.telegramId),
+      Number(body?.amount),
+      body?.memo,
+    );
+  }
+
+  @Get('predictions')
+  predictions() {
+    return this.stars.listPredictions(null).then((items) => ({ items }));
+  }
+
+  @Post('predictions')
+  create(
+    @Body()
+    body: { question: string; optionA: string; optionB: string; closesAt: string },
+  ) {
+    return this.stars.createPrediction(body);
+  }
+
+  @Patch('predictions/:id')
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Record<string, string>,
+  ) {
+    return this.stars.updatePrediction(id, body);
+  }
+
+  @Post('predictions/:id/settle')
+  settle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { answer?: string },
+  ) {
+    return this.stars.settle(id, body?.answer === 'b' ? 'b' : 'a');
+  }
+
+  @Post('predictions/:id/void')
+  voidOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.stars.voidPrediction(id);
+  }
+
+  @Delete('predictions/:id')
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.stars.removePrediction(id);
+  }
+
+  @Get('gift-requests')
+  gifts(@Query('status') status?: string) {
+    return this.stars
+      .listGiftRequests(status || 'pending')
+      .then((items) => ({ items }));
+  }
+
+  @Post('gift-requests/:id/done')
+  giftDone(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { memo?: string },
+  ) {
+    return this.stars.handleGift(id, 'done', body?.memo);
+  }
+
+  @Post('gift-requests/:id/reject')
+  giftReject(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { memo?: string },
+  ) {
+    return this.stars.handleGift(id, 'rejected', body?.memo);
+  }
+}

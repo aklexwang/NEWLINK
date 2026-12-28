@@ -1,0 +1,427 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, In, Repository } from 'typeorm';
+import { AppSetting } from '../ads/app-setting.entity';
+import { User } from '../users/user.entity';
+import {
+  StarAccount,
+  StarBet,
+  StarGiftRequest,
+  StarLedger,
+  StarPrediction,
+} from './star.entity';
+import {
+  DEFAULT_STAR_SETTINGS,
+  nextStarResetAt,
+  normalizeStarSettings,
+  settlePayouts,
+  starDayKey,
+  type StarSettings,
+} from './stars.logic';
+
+const KEY = 'stars:settings';
+
+@Injectable()
+export class StarsService {
+  private cache: { at: number; data: StarSettings } | null = null;
+
+  constructor(
+    @InjectRepository(StarAccount)
+    private readonly accounts: Repository<StarAccount>,
+    @InjectRepository(StarLedger)
+    private readonly ledger: Repository<StarLedger>,
+    @InjectRepository(StarPrediction)
+    private readonly predictions: Repository<StarPrediction>,
+    @InjectRepository(StarBet)
+    private readonly bets: Repository<StarBet>,
+    @InjectRepository(StarGiftRequest)
+    private readonly gifts: Repository<StarGiftRequest>,
+    @InjectRepository(AppSetting)
+    private readonly settings: Repository<AppSetting>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  // ---------- 설정 ----------
+
+  async getSettings(): Promise<StarSettings> {
+    if (this.cache && Date.now() - this.cache.at < 30_000) return this.cache.data;
+    const row = await this.settings.findOne({ where: { key: KEY } });
+    let data = DEFAULT_STAR_SETTINGS;
+    if (row?.value) {
+      try {
+        data = normalizeStarSettings(JSON.parse(row.value) as Partial<StarSettings>);
+      } catch {
+        data = DEFAULT_STAR_SETTINGS;
+      }
+    }
+    this.cache = { at: Date.now(), data };
+    return data;
+  }
+
+  async saveSettings(raw: Partial<StarSettings>): Promise<StarSettings> {
+    const next = normalizeStarSettings({ ...(await this.getSettings()), ...raw });
+    await this.settings.save({ key: KEY, value: JSON.stringify(next) });
+    this.cache = { at: Date.now(), data: next };
+    return next;
+  }
+
+  // ---------- 잔액 ----------
+
+  private async account(telegramId: number): Promise<StarAccount> {
+    const found = await this.accounts.findOne({ where: { telegramId } });
+    if (found) return found;
+    return this.accounts.save(
+      this.accounts.create({ telegramId, balance: 0, signupGiven: false }),
+    );
+  }
+
+  private async move(
+    telegramId: number,
+    delta: number,
+    reason: string,
+    memo?: string,
+  ): Promise<number> {
+    const acc = await this.account(telegramId);
+    const next = acc.balance + delta;
+    if (next < 0) throw new BadRequestException('별이 모자라요.');
+    acc.balance = next;
+    await this.accounts.save(acc);
+    await this.ledger.save(
+      this.ledger.create({ telegramId, delta, reason, memo: memo ?? null }),
+    );
+    return next;
+  }
+
+  /**
+   * 회원이 들어왔을 때: 오늘치 별을 아직 안 받았으면 준다. 가입 축하 별도 여기서 한 번.
+   * 같은 날 여러 번 들어와도 한 번만 준다.
+   */
+  async checkIn(telegramId: number, isRegistered: boolean) {
+    const s = await this.getSettings();
+    const acc = await this.account(telegramId);
+    const today = starDayKey(new Date(), s.resetHour);
+    let gainedDaily = 0;
+    let gainedSignup = 0;
+
+    if (s.enabled && isRegistered) {
+      if (!acc.signupGiven && s.signupStars > 0) {
+        gainedSignup = s.signupStars;
+        acc.signupGiven = true;
+        acc.balance += gainedSignup;
+        await this.ledger.save(
+          this.ledger.create({
+            telegramId,
+            delta: gainedSignup,
+            reason: 'signup',
+            memo: '가입 축하',
+          }),
+        );
+      } else if (!acc.signupGiven) {
+        acc.signupGiven = true;
+      }
+      if (acc.lastDailyDay !== today && s.dailyStars > 0) {
+        gainedDaily = s.dailyStars;
+        acc.balance += gainedDaily;
+        await this.ledger.save(
+          this.ledger.create({
+            telegramId,
+            delta: gainedDaily,
+            reason: 'daily',
+            memo: today,
+          }),
+        );
+      }
+      if (acc.lastDailyDay !== today) acc.lastDailyDay = today;
+      await this.accounts.save(acc);
+    }
+
+    return this.me(telegramId, { gainedDaily, gainedSignup, account: acc, settings: s });
+  }
+
+  async me(
+    telegramId: number,
+    extra?: {
+      gainedDaily?: number;
+      gainedSignup?: number;
+      account?: StarAccount;
+      settings?: StarSettings;
+    },
+  ) {
+    const s = extra?.settings ?? (await this.getSettings());
+    const acc = extra?.account ?? (await this.account(telegramId));
+    const today = starDayKey(new Date(), s.resetHour);
+    const pendingGift = await this.gifts.findOne({
+      where: { telegramId, status: 'pending' },
+    });
+    return {
+      enabled: s.enabled,
+      balance: acc.balance,
+      gainedDaily: extra?.gainedDaily ?? 0,
+      gainedSignup: extra?.gainedSignup ?? 0,
+      gotToday: acc.lastDailyDay === today,
+      nextResetAt: nextStarResetAt(new Date(), s.resetHour).toISOString(),
+      dailyStars: s.dailyStars,
+      betMin: s.betMin,
+      betMax: s.betMax,
+      giftThreshold: s.giftThreshold,
+      canRequestGift: acc.balance >= s.giftThreshold && !pendingGift,
+      giftRequested: Boolean(pendingGift),
+    };
+  }
+
+  async history(telegramId: number, limit = 30) {
+    const rows = await this.ledger.find({
+      where: { telegramId },
+      order: { createdAt: 'DESC' },
+      take: Math.min(100, Math.max(1, limit)),
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      delta: r.delta,
+      reason: r.reason,
+      memo: r.memo,
+      at: r.createdAt,
+    }));
+  }
+
+  // ---------- 별마당 ----------
+
+  async listPredictions(telegramId: number | null) {
+    const rows = await this.predictions.find({
+      order: { closesAt: 'DESC' },
+      take: 40,
+    });
+    const mine = telegramId
+      ? await this.bets.find({
+          where: {
+            telegramId,
+            predictionId: In(rows.map((r) => r.id).concat(['00000000-0000-0000-0000-000000000000'])),
+          },
+        })
+      : [];
+    const byPrediction = new Map(mine.map((b) => [b.predictionId, b]));
+    const now = Date.now();
+    return rows.map((p) => {
+      const bet = byPrediction.get(p.id);
+      return {
+        id: p.id,
+        question: p.question,
+        optionA: p.optionA,
+        optionB: p.optionB,
+        closesAt: p.closesAt,
+        status: p.status,
+        closed: p.status !== 'open' || new Date(p.closesAt).getTime() <= now,
+        answer: p.answer,
+        totalA: p.totalA,
+        totalB: p.totalB,
+        myBet: bet ? { side: bet.side, amount: bet.amount, payout: bet.payout } : null,
+      };
+    });
+  }
+
+  async bet(telegramId: number, predictionId: string, side: string, amount: number) {
+    const s = await this.getSettings();
+    if (!s.enabled) throw new BadRequestException('지금은 별마당을 쉬고 있어요.');
+    if (side !== 'a' && side !== 'b')
+      throw new BadRequestException('어느 쪽인지 골라 주세요.');
+    const value = Math.round(Number(amount));
+    if (!Number.isFinite(value) || value < s.betMin || value > s.betMax)
+      throw new BadRequestException(`별은 ${s.betMin}~${s.betMax}개까지 걸 수 있어요.`);
+
+    const p = await this.predictions.findOne({ where: { id: predictionId } });
+    if (!p) throw new NotFoundException('없는 예감이에요.');
+    if (p.status !== 'open' || new Date(p.closesAt).getTime() <= Date.now())
+      throw new BadRequestException('이미 마감된 예감이에요.');
+    const already = await this.bets.findOne({ where: { predictionId, telegramId } });
+    if (already) throw new BadRequestException('이미 별을 걸었어요.');
+
+    await this.move(telegramId, -value, 'bet', p.question.slice(0, 100));
+    await this.bets.save(
+      this.bets.create({ predictionId, telegramId, side, amount: value, payout: null }),
+    );
+    if (side === 'a') p.totalA += value;
+    else p.totalB += value;
+    await this.predictions.save(p);
+    return this.me(telegramId);
+  }
+
+  /** 정답을 넣고 별을 나눠 준다 */
+  async settle(predictionId: string, answer: 'a' | 'b') {
+    const p = await this.predictions.findOne({ where: { id: predictionId } });
+    if (!p) throw new NotFoundException('없는 예감이에요.');
+    if (p.status === 'settled') throw new BadRequestException('이미 정산했어요.');
+
+    const bets = await this.bets.find({ where: { predictionId } });
+    const payouts = settlePayouts(bets, answer);
+    for (const b of bets) {
+      const got = payouts.get(b.telegramId) ?? 0;
+      const mine = b.side === answer ? got : 0;
+      b.payout = mine;
+      if (mine > 0)
+        await this.move(b.telegramId, mine, 'win', p.question.slice(0, 100));
+    }
+    if (bets.length) await this.bets.save(bets);
+    p.answer = answer;
+    p.status = 'settled';
+    p.settledAt = new Date();
+    await this.predictions.save(p);
+    return { ok: true, winners: payouts.size, bets: bets.length };
+  }
+
+  /** 문제를 취소하고 건 별을 그대로 돌려준다 */
+  async voidPrediction(predictionId: string) {
+    const p = await this.predictions.findOne({ where: { id: predictionId } });
+    if (!p) throw new NotFoundException('없는 예감이에요.');
+    if (p.status === 'settled') throw new BadRequestException('이미 정산했어요.');
+    const bets = await this.bets.find({ where: { predictionId } });
+    for (const b of bets) {
+      if (b.payout != null) continue;
+      b.payout = b.amount;
+      await this.move(b.telegramId, b.amount, 'refund', p.question.slice(0, 100));
+    }
+    if (bets.length) await this.bets.save(bets);
+    p.status = 'void';
+    p.settledAt = new Date();
+    await this.predictions.save(p);
+    return { ok: true, refunded: bets.length };
+  }
+
+  async createPrediction(input: {
+    question: string;
+    optionA: string;
+    optionB: string;
+    closesAt: string | Date;
+  }) {
+    const closesAt = new Date(input.closesAt);
+    if (Number.isNaN(closesAt.getTime()))
+      throw new BadRequestException('마감 시각을 확인해 주세요.');
+    return this.predictions.save(
+      this.predictions.create({
+        question: input.question.trim().slice(0, 200),
+        optionA: input.optionA.trim().slice(0, 60),
+        optionB: input.optionB.trim().slice(0, 60),
+        closesAt,
+        status: 'open',
+      }),
+    );
+  }
+
+  async updatePrediction(
+    id: string,
+    patch: Partial<{ question: string; optionA: string; optionB: string; closesAt: string }>,
+  ) {
+    const p = await this.predictions.findOne({ where: { id } });
+    if (!p) throw new NotFoundException('없는 예감이에요.');
+    if (patch.question) p.question = patch.question.trim().slice(0, 200);
+    if (patch.optionA) p.optionA = patch.optionA.trim().slice(0, 60);
+    if (patch.optionB) p.optionB = patch.optionB.trim().slice(0, 60);
+    if (patch.closesAt) {
+      const d = new Date(patch.closesAt);
+      if (!Number.isNaN(d.getTime())) p.closesAt = d;
+    }
+    return this.predictions.save(p);
+  }
+
+  async removePrediction(id: string) {
+    const bets = await this.bets.count({ where: { predictionId: id } });
+    if (bets) throw new BadRequestException('이미 별을 건 사람이 있어요. 취소(별 돌려주기)를 쓰세요.');
+    await this.predictions.delete({ id });
+    return { ok: true };
+  }
+
+  // ---------- 선물 신청 ----------
+
+  async requestGift(telegramId: number) {
+    const s = await this.getSettings();
+    const acc = await this.account(telegramId);
+    if (acc.balance < s.giftThreshold)
+      throw new BadRequestException(`별 ${s.giftThreshold}개부터 신청할 수 있어요.`);
+    const already = await this.gifts.findOne({ where: { telegramId, status: 'pending' } });
+    if (already) throw new BadRequestException('이미 신청이 들어가 있어요.');
+    await this.gifts.save(
+      this.gifts.create({ telegramId, starsAtRequest: acc.balance, status: 'pending' }),
+    );
+    return this.me(telegramId);
+  }
+
+  async listGiftRequests(status = 'pending') {
+    const rows = await this.gifts.find({
+      where: status === 'all' ? {} : { status },
+      order: { createdAt: 'DESC' },
+      take: 200,
+    });
+    const ids = rows.map((r) => r.telegramId);
+    const users = ids.length
+      ? await this.users.find({ where: { telegramId: In(ids) } })
+      : [];
+    const byId = new Map(users.map((u) => [u.telegramId, u]));
+    const accounts = ids.length
+      ? await this.accounts.find({ where: { telegramId: In(ids) } })
+      : [];
+    const balances = new Map(accounts.map((a) => [a.telegramId, a.balance]));
+    return rows.map((r) => ({
+      id: r.id,
+      telegramId: r.telegramId,
+      name: byId.get(r.telegramId)?.firstName ?? null,
+      username: byId.get(r.telegramId)?.username ?? null,
+      starsAtRequest: r.starsAtRequest,
+      balanceNow: balances.get(r.telegramId) ?? 0,
+      status: r.status,
+      memo: r.memo,
+      at: r.createdAt,
+      handledAt: r.handledAt,
+    }));
+  }
+
+  async handleGift(id: string, status: 'done' | 'rejected', memo?: string) {
+    const row = await this.gifts.findOne({ where: { id } });
+    if (!row) throw new NotFoundException('없는 신청이에요.');
+    row.status = status;
+    row.memo = memo?.slice(0, 200) ?? row.memo;
+    row.handledAt = new Date();
+    await this.gifts.save(row);
+    return { ok: true };
+  }
+
+  // ---------- 어드민: 회원별 별 ----------
+
+  async listMembers(q: string | undefined, limit = 50) {
+    const qb = this.accounts
+      .createQueryBuilder('a')
+      .orderBy('a.balance', 'DESC')
+      .take(Math.min(200, Math.max(1, limit)));
+    const rows = await qb.getMany();
+    const ids = rows.map((r) => r.telegramId);
+    const users = ids.length
+      ? await this.users.find({ where: { telegramId: In(ids) } })
+      : [];
+    const byId = new Map(users.map((u) => [u.telegramId, u]));
+    const needle = (q ?? '').trim().toLowerCase();
+    return rows
+      .map((r) => ({
+        telegramId: r.telegramId,
+        name: byId.get(r.telegramId)?.firstName ?? null,
+        username: byId.get(r.telegramId)?.username ?? null,
+        balance: r.balance,
+        lastDailyDay: r.lastDailyDay,
+      }))
+      .filter(
+        (r) =>
+          !needle ||
+          String(r.telegramId).includes(needle) ||
+          (r.name ?? '').toLowerCase().includes(needle) ||
+          (r.username ?? '').toLowerCase().includes(needle),
+      );
+  }
+
+  /** 어드민이 직접 주거나 거둬들이기 */
+  async grant(telegramId: number, amount: number, memo?: string) {
+    const value = Math.round(Number(amount));
+    if (!Number.isFinite(value) || value === 0)
+      throw new BadRequestException('줄 별 개수를 넣어 주세요.');
+    const balance = await this.move(telegramId, value, 'admin', memo ?? '관리자 지급');
+    return { ok: true, balance };
+  }
+}

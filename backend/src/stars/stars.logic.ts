@@ -1,0 +1,112 @@
+/** 별 설정·계산 (DB 없이 혼자 돌아가는 부분 — 시험으로 확인한다) */
+
+export interface StarSettings {
+  /** 켜짐/꺼짐. 꺼면 회원 화면에서 별이 사라진다 */
+  enabled: boolean;
+  /** 하루가 바뀌는 시각 (한국시간 0~23시) */
+  resetHour: number;
+  /** 하루에 주는 별 */
+  dailyStars: number;
+  /** 가입 축하 별 (0이면 안 줌) */
+  signupStars: number;
+  /** 한 번에 걸 수 있는 별 */
+  betMin: number;
+  betMax: number;
+  /** 선물 신청 버튼이 켜지는 별 */
+  giftThreshold: number;
+}
+
+export const DEFAULT_STAR_SETTINGS: StarSettings = {
+  enabled: true,
+  resetHour: 0,
+  dailyStars: 1,
+  signupStars: 0,
+  betMin: 1,
+  betMax: 10,
+  giftThreshold: 100,
+};
+
+const clampInt = (v: unknown, min: number, max: number, fallback: number) => {
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+};
+
+export function normalizeStarSettings(raw: Partial<StarSettings>): StarSettings {
+  const betMin = clampInt(raw.betMin, 1, 1000, DEFAULT_STAR_SETTINGS.betMin);
+  const betMax = clampInt(raw.betMax, 1, 100000, DEFAULT_STAR_SETTINGS.betMax);
+  return {
+    enabled: raw.enabled !== false,
+    resetHour: clampInt(raw.resetHour, 0, 23, DEFAULT_STAR_SETTINGS.resetHour),
+    dailyStars: clampInt(raw.dailyStars, 0, 100, DEFAULT_STAR_SETTINGS.dailyStars),
+    signupStars: clampInt(raw.signupStars, 0, 10000, DEFAULT_STAR_SETTINGS.signupStars),
+    betMin,
+    betMax: Math.max(betMin, betMax),
+    giftThreshold: clampInt(raw.giftThreshold, 1, 1000000, DEFAULT_STAR_SETTINGS.giftThreshold),
+  };
+}
+
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/**
+ * 어드민이 정한 기준시각 기준으로 "오늘"이 며칠인지 (YYYY-MM-DD).
+ * 기준시각이 6시면, 새벽 5시는 아직 어제로 친다.
+ */
+export function starDayKey(now: Date, resetHour: number): string {
+  const kst = new Date(now.getTime() + KST_OFFSET_MS);
+  const shifted = new Date(kst.getTime() - resetHour * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 10);
+}
+
+/** 다음 별을 받을 수 있는 시각 */
+export function nextStarResetAt(now: Date, resetHour: number): Date {
+  const kst = new Date(now.getTime() + KST_OFFSET_MS);
+  const next = new Date(kst);
+  next.setUTCHours(resetHour, 0, 0, 0);
+  if (next.getTime() <= kst.getTime())
+    next.setUTCDate(next.getUTCDate() + 1);
+  return new Date(next.getTime() - KST_OFFSET_MS);
+}
+
+export interface SettleBet {
+  telegramId: number;
+  side: string;
+  amount: number;
+}
+
+/**
+ * 정산: 진 쪽이 건 별을 맞힌 사람들이 "자기가 건 비율대로" 나눠 가진다.
+ * 돌려주는 값은 그 사람이 받게 될 별 (자기가 건 별 + 딴 별).
+ * 나누고 남는 별은 버리지 않고 많이 건 사람부터 하나씩 더 준다.
+ */
+export function settlePayouts(
+  bets: readonly SettleBet[],
+  answer: 'a' | 'b',
+): Map<number, number> {
+  const winners = bets.filter((b) => b.side === answer);
+  const out = new Map<number, number>();
+  if (!winners.length) return out;
+
+  const winnerPool = winners.reduce((s, b) => s + b.amount, 0);
+  const loserPool = bets
+    .filter((b) => b.side !== answer)
+    .reduce((s, b) => s + b.amount, 0);
+
+  let given = 0;
+  const shares = winners.map((b) => {
+    const extra = winnerPool > 0 ? Math.floor((loserPool * b.amount) / winnerPool) : 0;
+    given += extra;
+    return { bet: b, extra };
+  });
+  // 남은 별은 많이 건 사람부터 하나씩
+  let left = loserPool - given;
+  shares.sort((x, y) => y.bet.amount - x.bet.amount);
+  for (const s of shares) {
+    if (left <= 0) break;
+    s.extra += 1;
+    left -= 1;
+  }
+  for (const s of shares)
+    out.set(s.bet.telegramId, (out.get(s.bet.telegramId) ?? 0) + s.bet.amount + s.extra);
+  return out;
+}
