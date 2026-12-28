@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useStars, refreshStars, setStars } from '../utils/starStore';
+import { requestStarGift } from '../api/stars';
+import { toastMessage } from '../providers/ToastProvider';
 import { UmbraPageSky } from '../components/UmbraSky';
 import { CloseLabel } from '../components/CloseLabel';
 import { useNavigate } from 'react-router-dom';
@@ -49,6 +52,28 @@ export function MyPage() {
   const { confirm } = useToast();
   const navigate = useNavigate();
   const inDrawer = useInSideDrawer();
+  // 별 (12/28, umbra 시험)
+  const stars = useStars();
+  const [giftBusy, setGiftBusy] = useState(false);
+  useEffect(() => {
+    if (authStatus === 'authenticated') void refreshStars();
+  }, [authStatus]);
+  const askGift = async () => {
+    if (giftBusy) return;
+    setGiftBusy(true);
+    try {
+      setStars(await requestStarGift());
+      toastMessage('선물 신청이 들어갔어요. 확인 후 연락드릴게요');
+    } catch (err) {
+      toastMessage(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+          '신청하지 못했어요',
+      );
+    } finally {
+      setGiftBusy(false);
+    }
+  };
+
   /** 메뉴 목록에서 펼친 칸 */
   const [openSection, setOpenSection] = useState<'rewards' | 'submissions' | null>(null);
   /** 어드민 보상 설정이 꺼져 있으면(지갑 불필요) 지갑 표시·지갑 연결 메뉴를 숨긴다 */
@@ -262,7 +287,14 @@ export function MyPage() {
           <MyAvatar px={58} active={false} />
           <div className="min-w-0 flex-1">
             {/* 12/19: 회원 ID·아이디 줄은 빼고 닉네임만 크게 */}
-            <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
+              {stars?.enabled && (
+                <span className="shrink-0 rounded-full bg-[#2a2415] px-2.5 py-1 text-[13px] font-extrabold text-[#ffd98a]">
+                  ⭐ {stars.balance}
+                </span>
+              )}
+            </div>
             {!profile && <p className="truncate text-[13px] text-nl-muted">{username}</p>}
           </div>
           {!walletEnabled ? null : walletShort ? (
@@ -274,6 +306,40 @@ export function MyPage() {
               지갑 미연결
             </span>
           )}
+        </section>
+      )}
+
+      {/* 별 (12/28, umbra 시험) — 선물 신청 */}
+      {isLoggedIn && stars?.enabled && (
+        <section className="mx-4 mt-3 rounded-[20px] bg-nl-card p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[15px] font-bold text-nl-text">내 별</p>
+              <p className="mt-0.5 text-[12.5px] text-nl-muted">
+                매일 들어오면 {stars.dailyStars}개씩 쌓여요
+              </p>
+            </div>
+            <span className="text-[24px] font-extrabold text-[#ffd98a]">⭐ {stars.balance}</span>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-nl-elev">
+            <div
+              className="h-full rounded-full bg-[#ffd98a]"
+              style={{
+                width: `${Math.min(100, Math.round((stars.balance / Math.max(1, stars.giftThreshold)) * 100))}%`,
+              }}
+            />
+          </div>
+          <p className="mt-1.5 text-[12px] text-nl-muted">
+            선물 신청까지 {Math.max(0, stars.giftThreshold - stars.balance)}개 남았어요
+          </p>
+          <button
+            type="button"
+            disabled={!stars.canRequestGift || giftBusy}
+            onClick={() => void askGift()}
+            className="mt-3 w-full rounded-xl bg-[#ffd98a] py-3 text-[14px] font-bold text-[#2a2415] disabled:bg-nl-elev disabled:text-nl-muted"
+          >
+            {stars.giftRequested ? '신청 완료 — 확인 중이에요' : '선물 주세요'}
+          </button>
         </section>
       )}
 

@@ -21,6 +21,7 @@ import { AdminNoticesPage } from '../pages/admin/AdminNoticesPage';
 import { AdminAccountsPage } from '../pages/admin/AdminAccountsPage';
 import { AdminSecurityPage } from '../pages/admin/AdminSecurityPage';
 import { AdminPromoPage } from '../pages/admin/AdminPromoPage';
+import { AdminStarsPage } from '../pages/admin/AdminStarsPage';
 import { TonConnectProvider } from '../providers/TonConnectProvider';
 
 export default function AdminRoutes() {
@@ -58,6 +59,8 @@ export default function AdminRoutes() {
         <Route path="security" element={<AdminSecurityPage />} />
         <Route path="accounts" element={<AdminAccountsPage />} />
         <Route path="promo" element={<AdminPromoPage />} />
+        {/* 별·별마당 (12/28, umbra 시험) */}
+        <Route path="stars" element={<AdminStarsPage />} />
       </Route>
     </Routes>
   );

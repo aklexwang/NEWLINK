@@ -24,6 +24,8 @@ const MyPage = lazy(importWithReload(() => import('./pages/MyPage').then((m) => 
 const SubmitRoute = lazy(importWithReload(() => import('./pages/SubmitRoute')));
 const AdInquiryPage = lazy(importWithReload(() => import('./pages/AdInquiryPage').then((m) => ({ default: m.AdInquiryPage }))));
 const PrivacyPage = lazy(importWithReload(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))));
+// 별마당 (12/28, umbra 시험)
+const StarYardPage = lazy(importWithReload(() => import('./pages/StarYardPage').then((m) => ({ default: m.StarYardPage }))));
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="min-h-[60vh]" />}>{children}</Suspense>;
@@ -69,6 +71,7 @@ export default function App() {
                   <Route path="/favorites" element={<Lazy><FavoritesPage /></Lazy>} />
                   <Route path="/submit" element={<Lazy><SubmitRoute /></Lazy>} />
                   <Route path="/my" element={<Lazy><MyPage /></Lazy>} />
+                  <Route path="/stars" element={<Lazy><StarYardPage /></Lazy>} />
                   <Route path="/privacy" element={<Lazy><PrivacyPage /></Lazy>} />
                   <Route path="/ad-inquiry" element={<Lazy><AdInquiryPage /></Lazy>} />
                 </Route>

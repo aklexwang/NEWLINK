@@ -1,0 +1,249 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  betStars,
+  listStarPredictions,
+  type StarPrediction,
+} from '../api/stars';
+import { useAuth } from '../providers/AuthProvider';
+import { useStars, refreshStars, setStars } from '../utils/starStore';
+import { openLoginPrompt } from '../utils/loginPrompt';
+import { useToast } from '../providers/ToastProvider';
+
+/** 남은 시간 (마감까지) */
+function leftText(closesAt: string) {
+  const ms = new Date(closesAt).getTime() - Date.now();
+  if (ms <= 0) return '마감';
+  const m = Math.floor(ms / 60000);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  if (d > 0) return `${d}일 ${h}시간 후 종료`;
+  if (h > 0) return `${h}시간 ${m % 60}분 후 종료`;
+  return `${m}분 후 종료`;
+}
+
+function Ratio({ a, b }: { a: number; b: number }) {
+  const total = a + b;
+  const pa = total ? Math.round((a / total) * 1000) / 10 : 50;
+  return { pa, pb: total ? Math.round((1000 - pa * 10) / 10) : 50 };
+}
+
+function PredictionCard({
+  item,
+  onBet,
+}: {
+  item: StarPrediction;
+  onBet: (id: string, side: 'a' | 'b') => void;
+}) {
+  const { pa, pb } = Ratio({ a: item.totalA, b: item.totalB });
+  const done = item.status === 'settled';
+  const mine = item.myBet;
+  return (
+    <div className="rounded-[18px] bg-nl-card p-4">
+      <p className="text-[15.5px] font-bold leading-[1.35] text-nl-text">{item.question}</p>
+      <div className="mt-1 flex items-center gap-2 text-[12px]">
+        <span className="font-bold text-[#ffd98a]">⭐ {item.totalA + item.totalB}</span>
+        <span className="text-nl-muted">·</span>
+        <span className="text-nl-muted">{item.closed ? '마감' : leftText(item.closesAt)}</span>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {(['a', 'b'] as const).map((side) => {
+          const label = side === 'a' ? item.optionA : item.optionB;
+          const pct = side === 'a' ? pa : pb;
+          const picked = mine?.side === side;
+          const won = done && item.answer === side;
+          return (
+            <button
+              key={side}
+              type="button"
+              disabled={item.closed || Boolean(mine)}
+              onClick={() => onBet(item.id, side)}
+              className={`relative overflow-hidden rounded-xl px-3 py-2.5 text-left transition ${
+                won
+                  ? 'bg-[#1f3a2c]'
+                  : picked
+                    ? 'bg-[#1c2d44]'
+                    : 'bg-nl-elev'
+              } ${item.closed || mine ? '' : 'active:scale-[0.98]'}`}
+            >
+              <span
+                className={`absolute inset-y-0 left-0 ${side === 'a' ? 'bg-[#2a4a6b]' : 'bg-[#4a3a2a]'} opacity-50`}
+                style={{ width: `${pct}%` }}
+              />
+              <span className="relative flex items-center justify-between gap-1">
+                <span className="truncate text-[13.5px] font-bold text-nl-text">{label}</span>
+                <span className="shrink-0 text-[12px] font-bold text-nl-muted">{pct}%</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {mine && (
+        <p className="mt-2 text-[12px] text-nl-muted">
+          내가 건 별 <b className="text-[#ffd98a]">⭐ {mine.amount}</b>
+          {done && (
+            <>
+              {' · '}
+              {mine.payout ? (
+                <b className="text-emerald-400">⭐ {mine.payout} 받음</b>
+              ) : (
+                <span className="text-rose-400">못 맞힘</span>
+              )}
+            </>
+          )}
+        </p>
+      )}
+      {done && (
+        <p className="mt-1 text-[12px] text-nl-muted">
+          정답 <b className="text-nl-text">{item.answer === 'a' ? item.optionA : item.optionB}</b>
+        </p>
+      )}
+      {item.status === 'void' && (
+        <p className="mt-1 text-[12px] text-amber-400">취소된 예감 — 건 별은 돌려드렸어요</p>
+      )}
+    </div>
+  );
+}
+
+export function StarYardPage() {
+  const { user, status } = useAuth();
+  const stars = useStars();
+  const { showToast } = useToast();
+  const [items, setItems] = useState<StarPrediction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [betting, setBetting] = useState<{ id: string; side: 'a' | 'b' } | null>(null);
+  const [amount, setAmount] = useState(1);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    listStarPredictions()
+      .then(setItems)
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    load();
+    void refreshStars();
+  }, [load]);
+
+  useEffect(() => {
+    if (stars) setAmount(stars.betMin);
+  }, [stars?.betMin]);
+
+  const open = items.filter((i) => !i.closed);
+  const past = items.filter((i) => i.closed);
+
+  const startBet = (id: string, side: 'a' | 'b') => {
+    if (status !== 'authenticated' || !user) {
+      openLoginPrompt({ reason: '로그인하면 별을 걸 수 있어요' });
+      return;
+    }
+    setBetting({ id, side });
+  };
+
+  const confirmBet = async () => {
+    if (!betting) return;
+    try {
+      const me = await betStars(betting.id, betting.side, amount);
+      setStars(me);
+      setBetting(null);
+      load();
+      showToast(`⭐ ${amount}개를 걸었어요`);
+    } catch (err) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        '별을 걸지 못했어요';
+      showToast(message);
+    }
+  };
+
+  const target = betting ? items.find((i) => i.id === betting.id) : null;
+  const max = Math.min(stars?.betMax ?? 10, stars?.balance ?? 0);
+  const min = stars?.betMin ?? 1;
+
+  return (
+    <div className="min-h-[calc(100dvh-68px)] pb-6">
+      <header className="sticky top-[var(--nl-safe-top)] z-20 bg-nl-bg px-4 pt-3 pb-2">
+        <div className="flex items-center justify-between">
+          <h1 className="text-[20px] font-extrabold text-nl-text">별마당</h1>
+          <span className="rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a]">
+            ⭐ {stars?.balance ?? 0}
+          </span>
+        </div>
+        <p className="mt-1 text-[12.5px] text-nl-muted">
+          가진 별을 걸고 맞히면, 틀린 쪽 별을 건 만큼 나눠 가져요
+        </p>
+      </header>
+
+      <div className="space-y-2.5 px-4 pt-2">
+        {loading && <p className="py-10 text-center text-[13px] text-nl-muted">불러오는 중…</p>}
+        {!loading && !items.length && (
+          <p className="py-14 text-center text-[13px] text-nl-muted">아직 올라온 예감이 없어요</p>
+        )}
+        {open.map((item) => (
+          <PredictionCard key={item.id} item={item} onBet={startBet} />
+        ))}
+        {past.length > 0 && (
+          <>
+            <h2 className="pt-4 pb-1 text-[13px] font-bold text-nl-muted">지난 예감</h2>
+            {past.map((item) => (
+              <PredictionCard key={item.id} item={item} onBet={startBet} />
+            ))}
+          </>
+        )}
+      </div>
+
+      {betting && target && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
+          <div className="w-full max-w-md rounded-t-[22px] bg-nl-card p-5 pb-[calc(20px+var(--nl-sab))] sm:rounded-[22px]">
+            <p className="text-[14px] font-bold text-nl-text">{target.question}</p>
+            <p className="mt-1 text-[13px] text-nl-muted">
+              고른 쪽: <b className="text-[#9cc4ee]">{betting.side === 'a' ? target.optionA : target.optionB}</b>
+            </p>
+            <div className="mt-4 flex items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={() => setAmount((v) => Math.max(min, v - 1))}
+                className="h-11 w-11 rounded-full bg-nl-elev text-[20px] font-bold text-nl-text"
+              >
+                −
+              </button>
+              <span className="min-w-[90px] text-center text-[26px] font-extrabold text-[#ffd98a]">⭐ {amount}</span>
+              <button
+                type="button"
+                onClick={() => setAmount((v) => Math.min(max, v + 1))}
+                className="h-11 w-11 rounded-full bg-nl-elev text-[20px] font-bold text-nl-text"
+              >
+                +
+              </button>
+            </div>
+            <p className="mt-2 text-center text-[12px] text-nl-muted">
+              {min}~{stars?.betMax ?? 10}개까지 · 가진 별 {stars?.balance ?? 0}개
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setBetting(null)}
+                className="flex-1 rounded-xl bg-nl-elev py-3 text-[14px] font-bold text-nl-text"
+              >
+                그만두기
+              </button>
+              <button
+                type="button"
+                disabled={amount < min || amount > max}
+                onClick={() => void confirmBet()}
+                className="flex-1 rounded-xl bg-[#dbe7f5] py-3 text-[14px] font-bold text-[#0f1d30] disabled:opacity-40"
+              >
+                이걸로 걸기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default StarYardPage;

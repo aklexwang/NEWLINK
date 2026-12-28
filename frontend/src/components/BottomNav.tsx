@@ -5,6 +5,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { openSideDrawer, useSideDrawer } from '../utils/sideDrawer';
+import { useStars } from '../utils/starStore';
 
 /** 아래 메뉴 한 칸: 아이콘 + 아래 글자. 고른 칸은 보라색 + 채운 아이콘 */
 const itemClass = (active: boolean) =>
@@ -14,7 +15,7 @@ function NavLabel({ children, active }: { children: string; active: boolean }) {
   return <span className={`text-[10.5px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>{children}</span>;
 }
 
-type NavIconName = 'home' | 'categories' | 'favorites' | 'submit' | 'my';
+type NavIconName = 'home' | 'categories' | 'favorites' | 'submit' | 'my' | 'star';
 
 function NavIcon(props: { name: NavIconName; active: boolean }) {
   return props.active ? (
@@ -61,6 +62,13 @@ function NavGlyph({ name, active }: { name: NavIconName; active: boolean }) {
       </svg>
     );
   }
+  if (name === 'star') {
+    return (
+      <svg {...common} fill="none">
+        <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z" />
+      </svg>
+    );
+  }
   if (name === 'favorites') {
     return (
       <svg {...common} fill="none">
@@ -97,6 +105,10 @@ export function BottomNav() {
   const isFavoritesActive = location.pathname === '/favorites';
   const isCategoriesActive = location.pathname.startsWith('/categories');
   const isMyActive = drawer?.kind === 'my' || (location.pathname.startsWith('/my') && !drawer);
+  const isStarActive = location.pathname.startsWith('/stars') && !drawer;
+  // 별 기능은 시험 중 — 서버가 켜 준 주소(umbra)에서만 칸이 생긴다 (12/28)
+  const stars = useStars();
+  const showStars = Boolean(stars?.enabled);
 
   const handleSubmitClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -179,6 +191,12 @@ export function BottomNav() {
           <NavIcon name="submit" active={isSubmitActive} />
           <NavLabel active={isSubmitActive}>제보하기</NavLabel>
         </a>
+        {showStars && (
+          <NavLink to="/stars" aria-label="별마당" className={() => itemClass(isStarActive)}>
+            <NavIcon name="star" active={isStarActive} />
+            <NavLabel active={isStarActive}>별마당</NavLabel>
+          </NavLink>
+        )}
         <a
           href="/my"
           aria-label="내정보"

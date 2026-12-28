@@ -12,6 +12,8 @@ import { NewLinkLogo } from './NewLinkLogo';
 import { HOME_RESET_EVENT } from '../utils/homeReset';
 import { BottomNav } from './BottomNav';
 import { ScrollTopButton } from './ScrollTopButton';
+import { useAuth } from '../providers/AuthProvider';
+import { checkInOnce, resetStars } from '../utils/starStore';
 
 /** 화면(경로)별 스크롤 위치. 뒤로 가기 때 복원하는 데 쓴다 */
 const savedScroll = new Map<string, number>();
@@ -163,6 +165,12 @@ function TelegramBarContent() {
 }
 
 export function AppLayout() {
+  // 별 (12/28): 앱에 들어오면 오늘치 별을 받는다. umbra 가 아니면 서버가 404 라 아무 일도 안 생긴다
+  const { status: starAuthStatus } = useAuth();
+  useEffect(() => {
+    if (starAuthStatus === 'authenticated') void checkInOnce();
+    if (starAuthStatus === 'guest') resetStars();
+  }, [starAuthStatus]);
   useTelegramFullscreen();
   useScrollReset();
   useStartParam();

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { isAdminOwner } from '../../utils/adminAccess';
 import { getPendingChannelCount } from '../../api/admin';
+import { Sparkles } from 'lucide-react';
 import { getAdminAdInquiries, getAdminBanners } from '../../api/ads';
 import { getAdminRankAds } from '../../api/rankAds';
 import {
@@ -63,6 +64,8 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/ads', label: '광고 관리', icon: <Star />, badge: 'ads' },
       { to: '/admin/partnerships', label: '제휴문의', icon: <Handshake />, badge: 'inquiry' },
       { to: '/admin/users', label: '회원 관리', icon: <Users /> },
+      // 별·별마당 (12/28) — 회원 화면에는 umbra 주소에서만 보인다
+      { to: '/admin/stars', label: '별·별마당', icon: <Sparkles /> },
     ],
   },
   {
