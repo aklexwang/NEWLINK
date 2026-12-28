@@ -14,7 +14,6 @@ import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { TelegramUserParam } from '../auth/telegram-user.decorator';
 import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
-import { UsersService } from '../users/users.service';
 import { StarsService } from './stars.service';
 import { UmbraOnlyGuard } from './umbra-only.guard';
 
@@ -22,16 +21,12 @@ import { UmbraOnlyGuard } from './umbra-only.guard';
 @Controller('stars')
 @UseGuards(UmbraOnlyGuard, TelegramAuthGuard)
 export class StarsController {
-  constructor(
-    private readonly stars: StarsService,
-    private readonly users: UsersService,
-  ) {}
+  constructor(private readonly stars: StarsService) {}
 
-  /** 앱에 들어올 때 호출 — 오늘치 별을 아직 안 받았으면 준다 */
+  /** 앱에 들어올 때 호출 — 오늘치 별을 아직 안 받았으면 준다 (텔레그램 로그인만 하면 받는다) */
   @Post('check-in')
-  async checkIn(@TelegramUserParam() user: TelegramUser) {
-    const me = await this.users.getMe(user);
-    return this.stars.checkIn(user.id, Boolean(me?.isRegistered));
+  checkIn(@TelegramUserParam() user: TelegramUser) {
+    return this.stars.checkIn(user.id);
   }
 
   @Get('me')

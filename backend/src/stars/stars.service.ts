@@ -98,14 +98,14 @@ export class StarsService {
    * 회원이 들어왔을 때: 오늘치 별을 아직 안 받았으면 준다. 가입 축하 별도 여기서 한 번.
    * 같은 날 여러 번 들어와도 한 번만 준다.
    */
-  async checkIn(telegramId: number, isRegistered: boolean) {
+  async checkIn(telegramId: number) {
     const s = await this.getSettings();
     const acc = await this.account(telegramId);
     const today = starDayKey(new Date(), s.resetHour);
     let gainedDaily = 0;
     let gainedSignup = 0;
 
-    if (s.enabled && isRegistered) {
+    if (s.enabled) {
       if (!acc.signupGiven && s.signupStars > 0) {
         gainedSignup = s.signupStars;
         acc.signupGiven = true;
