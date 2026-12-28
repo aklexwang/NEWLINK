@@ -23,15 +23,37 @@ export interface StarMe {
 export interface StarPrediction {
   id: string;
   question: string;
-  optionA: string;
-  optionB: string;
+  /** 보기 (2~6개) */
+  options: string[];
+  /** 보기별로 걸린 별 */
+  totals: number[];
   closesAt: string;
   status: 'open' | 'settled' | 'void';
   closed: boolean;
-  answer: 'a' | 'b' | null;
-  totalA: number;
-  totalB: number;
-  myBet: { side: 'a' | 'b'; amount: number; payout: number | null } | null;
+  /** 정답 보기 번호 */
+  answer: number | null;
+  myBet: { side: number; amount: number; payout: number | null } | null;
+}
+
+export interface StarBetRow {
+  telegramId: number;
+  name: string | null;
+  username: string | null;
+  joinedAt: string | null;
+  isRegistered: boolean;
+  side: number;
+  amount: number;
+  payout: number | null;
+  balanceNow: number;
+  at: string;
+}
+
+export interface StarBetList {
+  question: string;
+  options: string[];
+  answer: number | null;
+  status: string;
+  items: StarBetRow[];
 }
 
 export interface StarLedgerRow {
@@ -74,7 +96,7 @@ export async function listStarPredictions(): Promise<StarPrediction[]> {
   return data.items;
 }
 
-export async function betStars(id: string, side: 'a' | 'b', amount: number) {
+export async function betStars(id: string, side: number, amount: number) {
   const { data } = await apiClient.post<StarMe>(`/stars/predictions/${id}/bet`, {
     side,
     amount,
@@ -147,8 +169,7 @@ export async function listAdminPredictions() {
 
 export async function createPrediction(body: {
   question: string;
-  optionA: string;
-  optionB: string;
+  options: string[];
   closesAt: string;
 }) {
   const { data } = await apiClient.post('/admin/stars/predictions', body, {
@@ -157,7 +178,7 @@ export async function createPrediction(body: {
   return data;
 }
 
-export async function settlePrediction(id: string, answer: 'a' | 'b') {
+export async function settlePrediction(id: string, answer: number) {
   const { data } = await apiClient.post(
     `/admin/stars/predictions/${id}/settle`,
     { answer },
@@ -179,6 +200,13 @@ export async function deletePrediction(id: string) {
   await apiClient.delete(`/admin/stars/predictions/${id}`, {
     headers: getAdminAuthHeaders(),
   });
+}
+
+export async function listPredictionBets(id: string) {
+  const { data } = await apiClient.get<StarBetList>(`/admin/stars/predictions/${id}/bets`, {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
 }
 
 export interface StarGiftRow {

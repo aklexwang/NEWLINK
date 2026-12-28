@@ -21,57 +21,49 @@ function leftText(closesAt: string) {
   return `${m}분 후 종료`;
 }
 
-function Ratio({ a, b }: { a: number; b: number }) {
-  const total = a + b;
-  const pa = total ? Math.round((a / total) * 1000) / 10 : 50;
-  return { pa, pb: total ? Math.round((1000 - pa * 10) / 10) : 50 };
-}
-
 function PredictionCard({
   item,
   onBet,
 }: {
   item: StarPrediction;
-  onBet: (id: string, side: 'a' | 'b') => void;
+  onBet: (id: string, side: number) => void;
 }) {
-  const { pa, pb } = Ratio({ a: item.totalA, b: item.totalB });
+  const sum = item.totals.reduce((s, v) => s + v, 0);
   const done = item.status === 'settled';
   const mine = item.myBet;
   return (
     <div className="rounded-[18px] bg-nl-card p-4">
       <p className="text-[15.5px] font-bold leading-[1.35] text-nl-text">{item.question}</p>
       <div className="mt-1 flex items-center gap-2 text-[12px]">
-        <span className="font-bold text-[#ffd98a]">⭐ {item.totalA + item.totalB}</span>
+        <span className="font-bold text-[#ffd98a]">⭐ {sum}</span>
         <span className="text-nl-muted">·</span>
         <span className="text-nl-muted">{item.closed ? '마감' : leftText(item.closesAt)}</span>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {(['a', 'b'] as const).map((side) => {
-          const label = side === 'a' ? item.optionA : item.optionB;
-          const pct = side === 'a' ? pa : pb;
-          const picked = mine?.side === side;
-          const won = done && item.answer === side;
+      <div className={`mt-3 grid gap-2 ${item.options.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {item.options.map((label, i) => {
+          const pct = sum ? Math.round((item.totals[i] / sum) * 1000) / 10 : Math.round(1000 / item.options.length) / 10;
+          const picked = mine?.side === i;
+          const won = done && item.answer === i;
           return (
             <button
-              key={side}
+              key={label + i}
               type="button"
               disabled={item.closed || Boolean(mine)}
-              onClick={() => onBet(item.id, side)}
+              onClick={() => onBet(item.id, i)}
               className={`relative overflow-hidden rounded-xl px-3 py-2.5 text-left transition ${
-                won
-                  ? 'bg-[#1f3a2c]'
-                  : picked
-                    ? 'bg-[#1c2d44]'
-                    : 'bg-nl-elev'
+                won ? 'bg-[#1f3a2c]' : picked ? 'bg-[#1c2d44]' : 'bg-nl-elev'
               } ${item.closed || mine ? '' : 'active:scale-[0.98]'}`}
             >
               <span
-                className={`absolute inset-y-0 left-0 ${side === 'a' ? 'bg-[#2a4a6b]' : 'bg-[#4a3a2a]'} opacity-50`}
+                className="absolute inset-y-0 left-0 bg-[#2a4a6b] opacity-50"
                 style={{ width: `${pct}%` }}
               />
               <span className="relative flex items-center justify-between gap-1">
-                <span className="truncate text-[13.5px] font-bold text-nl-text">{label}</span>
+                <span className="truncate text-[13.5px] font-bold text-nl-text">
+                  {picked && <span className="text-[#9cc4ee]">● </span>}
+                  {label}
+                </span>
                 <span className="shrink-0 text-[12px] font-bold text-nl-muted">{pct}%</span>
               </span>
             </button>
@@ -94,9 +86,9 @@ function PredictionCard({
           )}
         </p>
       )}
-      {done && (
+      {done && item.answer != null && (
         <p className="mt-1 text-[12px] text-nl-muted">
-          정답 <b className="text-nl-text">{item.answer === 'a' ? item.optionA : item.optionB}</b>
+          정답 <b className="text-nl-text">{item.options[item.answer]}</b>
         </p>
       )}
       {item.status === 'void' && (
@@ -113,7 +105,7 @@ export function StarYardPage() {
   const [items, setItems] = useState<StarPrediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [betting, setBetting] = useState<{ id: string; side: 'a' | 'b' } | null>(null);
+  const [betting, setBetting] = useState<{ id: string; side: number } | null>(null);
   const [amount, setAmount] = useState(1);
 
   const load = useCallback(() => {
@@ -152,7 +144,7 @@ export function StarYardPage() {
   const open = items.filter((i) => !i.closed);
   const past = items.filter((i) => i.closed);
 
-  const startBet = (id: string, side: 'a' | 'b') => {
+  const startBet = (id: string, side: number) => {
     if (status !== 'authenticated' || !user) {
       openLoginPrompt({ reason: '로그인하면 별을 걸 수 있어요' });
       return;
@@ -238,7 +230,7 @@ export function StarYardPage() {
           <div className="w-full max-w-md rounded-t-[22px] bg-nl-card p-5 pb-[calc(20px+var(--nl-sab))] sm:rounded-[22px]">
             <p className="text-[14px] font-bold text-nl-text">{target.question}</p>
             <p className="mt-1 text-[13px] text-nl-muted">
-              고른 쪽: <b className="text-[#9cc4ee]">{betting.side === 'a' ? target.optionA : target.optionB}</b>
+              고른 쪽: <b className="text-[#9cc4ee]">{target.options[betting.side]}</b>
             </p>
             <div className="mt-4 flex items-center justify-center gap-4">
               <button

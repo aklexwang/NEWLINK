@@ -80,11 +80,20 @@ export class StarPrediction {
   @Column({ type: 'varchar', length: 200 })
   question: string;
 
+  /** 보기 1·2 (예전 칸 — 지금은 options 를 쓴다. 호환을 위해 같이 채운다) */
   @Column({ name: 'option_a', type: 'varchar', length: 60 })
   optionA: string;
 
   @Column({ name: 'option_b', type: 'varchar', length: 60 })
   optionB: string;
+
+  /** 보기 전부 (JSON 배열, 2~6개) — 12/28 보기 추가 기능 */
+  @Column({ type: 'text', nullable: true })
+  options: string | null;
+
+  /** 보기별로 걸린 별 (JSON 배열, options 와 같은 순서) */
+  @Column({ type: 'text', nullable: true })
+  totals: string | null;
 
   /** 투표 마감 시각 */
   @Column({ name: 'closes_at', type: dateTimeColumnType() })
@@ -94,7 +103,7 @@ export class StarPrediction {
   @Column({ type: 'varchar', length: 10, default: 'open' })
   status: string;
 
-  /** 정답: a | b (아직이면 null) */
+  /** 정답: 보기 번호 0~5 (아직이면 null). 예전 글은 a|b */
   @Column({ type: 'varchar', length: 1, nullable: true })
   answer: string | null;
 

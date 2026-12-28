@@ -7,10 +7,12 @@ import {
   handleGiftRequest,
   listAdminPredictions,
   listGiftRequests,
+  listPredictionBets,
   listStarMembers,
   saveStarSettings,
   settlePrediction,
   voidPrediction,
+  type StarBetList,
   type StarGiftRow,
   type StarMemberRow,
   type StarPrediction,
@@ -43,7 +45,13 @@ export function AdminStarsPage() {
   const [members, setMembers] = useState<StarMemberRow[]>([]);
   const [gifts, setGifts] = useState<StarGiftRow[]>([]);
   const [q, setQ] = useState('');
-  const [form, setForm] = useState({ question: '', optionA: '', optionB: '', closesAt: '' });
+  const [form, setForm] = useState<{ question: string; options: string[]; closesAt: string }>({
+    question: '',
+    options: ['', ''],
+    closesAt: '',
+  });
+  /** 별을 건 회원 보기 (오른쪽 판) */
+  const [betsFor, setBetsFor] = useState<StarBetList | null>(null);
   const [grant, setGrant] = useState({ telegramId: '', amount: '1', memo: '' });
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
@@ -72,19 +80,22 @@ export function AdminStarsPage() {
 
   const missing = [
     form.question.trim() ? '' : '질문',
-    form.optionA.trim() ? '' : '보기 1',
-    form.optionB.trim() ? '' : '보기 2',
+    ...form.options.map((o, i) => (o.trim() ? '' : `보기 ${i + 1}`)),
     form.closesAt.length >= 16 ? '' : '마감 시각',
   ].filter(Boolean);
 
   const addPrediction = async () => {
-    if (!form.question.trim() || !form.optionA.trim() || !form.optionB.trim() || !form.closesAt) {
-      showToast('내용·보기 2개·마감시각을 모두 넣어 주세요');
+    if (missing.length) {
+      showToast('안 넣은 칸이 있어요');
       return;
     }
     try {
-      await createPrediction({ ...form, closesAt: new Date(form.closesAt).toISOString() });
-      setForm({ question: '', optionA: '', optionB: '', closesAt: '' });
+      await createPrediction({
+        question: form.question,
+        options: form.options.map((o) => o.trim()).filter(Boolean),
+        closesAt: new Date(form.closesAt).toISOString(),
+      });
+      setForm({ question: '', options: ['', ''], closesAt: '' });
       setPredictions(await listAdminPredictions());
       showToast('예감을 올렸어요');
     } catch {
@@ -92,7 +103,7 @@ export function AdminStarsPage() {
     }
   };
 
-  const settle = async (id: string, answer: 'a' | 'b') => {
+  const settle = async (id: string, answer: number) => {
     try {
       const r = (await settlePrediction(id, answer)) as { winners?: number };
       setPredictions(await listAdminPredictions());
@@ -239,23 +250,47 @@ export function AdminStarsPage() {
                   onChange={(e) => setForm({ ...form, question: e.target.value })}
                 />
               </div>
-              <div>
-                <span className={label}>보기 1</span>
-                <input
-                  className={input}
-                  placeholder="온다"
-                  value={form.optionA}
-                  onChange={(e) => setForm({ ...form, optionA: e.target.value })}
-                />
-              </div>
-              <div>
-                <span className={label}>보기 2</span>
-                <input
-                  className={input}
-                  placeholder="안 온다"
-                  value={form.optionB}
-                  onChange={(e) => setForm({ ...form, optionB: e.target.value })}
-                />
+              <div className="sm:col-span-2">
+                <span className={label}>보기 (2~6개)</span>
+                <div className="mt-1 space-y-1.5">
+                  {form.options.map((value, i) => (
+                    <div key={i} className="flex items-center gap-1.5">
+                      <span className="w-12 shrink-0 text-[12.5px] font-bold text-nl-muted">
+                        보기 {i + 1}
+                      </span>
+                      <input
+                        className="min-w-0 flex-1 rounded-lg border border-nl-line bg-nl-elev px-3 py-2 text-[14px] text-nl-text outline-none"
+                        placeholder={i === 0 ? '온다' : i === 1 ? '안 온다' : '보기 내용'}
+                        value={value}
+                        onChange={(e) => {
+                          const next = [...form.options];
+                          next[i] = e.target.value;
+                          setForm({ ...form, options: next });
+                        }}
+                      />
+                      {form.options.length > 2 && (
+                        <button
+                          type="button"
+                          className="shrink-0 rounded-lg border border-nl-line px-2.5 py-2 text-[13px] font-bold text-nl-muted"
+                          onClick={() =>
+                            setForm({ ...form, options: form.options.filter((_, j) => j !== i) })
+                          }
+                        >
+                          빼기
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {form.options.length < 6 && (
+                  <button
+                    type="button"
+                    className={`${btnGhost} mt-2`}
+                    onClick={() => setForm({ ...form, options: [...form.options, ''] })}
+                  >
+                    + 보기 추가
+                  </button>
+                )}
               </div>
               <div>
                 <span className={label}>마감 날짜</span>
@@ -305,7 +340,7 @@ export function AdminStarsPage() {
                   <div className="min-w-0">
                     <p className="text-[14.5px] font-bold text-nl-text">{p.question}</p>
                     <p className="mt-1 text-[12px] text-nl-muted">
-                      {p.optionA} ⭐{p.totalA} · {p.optionB} ⭐{p.totalB} · 마감{' '}
+                      {p.options.map((o, i) => `${o} ⭐${p.totals[i] ?? 0}`).join(' · ')} · 마감{' '}
                       {new Date(p.closesAt).toLocaleString('ko-KR')}
                     </p>
                   </div>
@@ -321,14 +356,31 @@ export function AdminStarsPage() {
                     {p.status === 'open' ? '진행중' : p.status === 'settled' ? '정산됨' : '취소됨'}
                   </span>
                 </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    className={btnGhost}
+                    onClick={() =>
+                      void listPredictionBets(p.id)
+                        .then(setBetsFor)
+                        .catch(() => showToast('불러오지 못했어요'))
+                    }
+                  >
+                    별 건 회원 보기 (⭐{p.totals.reduce((s, v) => s + v, 0)})
+                  </button>
+                </div>
                 {p.status === 'open' && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <button type="button" className={btn} onClick={() => void settle(p.id, 'a')}>
-                      정답: {p.optionA}
-                    </button>
-                    <button type="button" className={btn} onClick={() => void settle(p.id, 'b')}>
-                      정답: {p.optionB}
-                    </button>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {p.options.map((o, i) => (
+                      <button
+                        key={o + i}
+                        type="button"
+                        className={btn}
+                        onClick={() => void settle(p.id, i)}
+                      >
+                        정답: {o}
+                      </button>
+                    ))}
                     <button
                       type="button"
                       className={btnGhost}
@@ -343,7 +395,7 @@ export function AdminStarsPage() {
                     >
                       취소 (별 돌려주기)
                     </button>
-                    {p.totalA + p.totalB === 0 && (
+                    {p.totals.reduce((s, v) => s + v, 0) === 0 && (
                       <button
                         type="button"
                         className={btnGhost}
@@ -366,9 +418,9 @@ export function AdminStarsPage() {
                     )}
                   </div>
                 )}
-                {p.status === 'settled' && (
+                {p.status === 'settled' && p.answer != null && (
                   <p className="mt-2 text-[12px] text-nl-muted">
-                    정답: <b className="text-nl-text">{p.answer === 'a' ? p.optionA : p.optionB}</b>
+                    정답: <b className="text-nl-text">{p.options[p.answer]}</b>
                   </p>
                 )}
               </div>
@@ -466,6 +518,75 @@ export function AdminStarsPage() {
             </div>
           </div>
         </>
+      )}
+
+      {betsFor && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={() => setBetsFor(null)}>
+          <div
+            className="h-full w-full max-w-md overflow-y-auto border-l border-nl-line bg-nl-bg p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[16px] font-extrabold text-nl-text">별을 건 회원</h2>
+                <p className="mt-0.5 text-[12.5px] text-nl-muted">{betsFor.question}</p>
+              </div>
+              <button type="button" className={btnGhost} onClick={() => setBetsFor(null)}>
+                닫기
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-1.5">
+              {betsFor.items.map((b) => (
+                <div key={`${b.telegramId}-${b.at}`} className="rounded-lg bg-nl-card px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="min-w-0 truncate text-[13.5px] font-bold text-nl-text">
+                      {b.name ?? '이름 없음'}{' '}
+                      {b.username && <span className="text-nl-muted">@{b.username}</span>}
+                    </p>
+                    <span className="shrink-0 text-[14px] font-extrabold text-[#ffd98a]">
+                      ⭐ {b.amount}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] text-nl-muted">
+                    고른 보기 <b className="text-nl-text">{betsFor.options[b.side] ?? '-'}</b>
+                    {betsFor.answer != null && (
+                      <>
+                        {' · '}
+                        {b.side === betsFor.answer ? (
+                          <span className="font-bold text-emerald-400">맞힘 ⭐{b.payout ?? 0}</span>
+                        ) : (
+                          <span className="text-rose-400">못 맞힘</span>
+                        )}
+                      </>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-nl-muted">
+                    ID {b.telegramId} · 지금 ⭐{b.balanceNow} · 지갑{' '}
+                    {b.isRegistered ? '연결' : '없음'} · 건 시각{' '}
+                    {new Date(b.at).toLocaleString('ko-KR')}
+                  </p>
+                  <div className="mt-2 flex gap-1.5">
+                    <button
+                      type="button"
+                      className={btnGhost}
+                      onClick={() => {
+                        setGrant({ ...grant, telegramId: String(b.telegramId) });
+                        setTab('members');
+                        setBetsFor(null);
+                      }}
+                    >
+                      이 회원에게 별 주기
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {!betsFor.items.length && (
+                <p className="py-10 text-center text-[13px] text-nl-muted">아직 별을 건 회원이 없어요</p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {tab === 'gifts' && (

@@ -81,7 +81,7 @@ export interface SettleBet {
  */
 export function settlePayouts(
   bets: readonly SettleBet[],
-  answer: 'a' | 'b',
+  answer: string,
 ): Map<number, number> {
   const winners = bets.filter((b) => b.side === answer);
   const out = new Map<number, number>();
