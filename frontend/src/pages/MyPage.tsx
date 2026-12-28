@@ -287,14 +287,7 @@ export function MyPage() {
           <MyAvatar px={58} active={false} />
           <div className="min-w-0 flex-1">
             {/* 12/19: 회원 ID·아이디 줄은 빼고 닉네임만 크게 */}
-            <div className="flex items-center gap-2">
-              <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
-              {stars?.enabled && (
-                <span className="shrink-0 rounded-full bg-[#2a2415] px-2.5 py-1 text-[13px] font-extrabold text-[#ffd98a]">
-                  ⭐ {stars.balance}
-                </span>
-              )}
-            </div>
+            <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
             {!profile && <p className="truncate text-[13px] text-nl-muted">{username}</p>}
           </div>
           {!walletEnabled ? null : walletShort ? (
