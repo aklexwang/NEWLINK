@@ -182,6 +182,12 @@ export function BottomNav() {
           <NavIcon name="favorites" active={isFavoritesActive} />
           <NavLabel active={isFavoritesActive}>즐겨찾기</NavLabel>
         </a>
+        {showStars && (
+          <NavLink to="/stars" aria-label="별놀이" className={() => itemClass(isStarActive)}>
+            <NavIcon name="star" active={isStarActive} />
+            <NavLabel active={isStarActive}>별놀이</NavLabel>
+          </NavLink>
+        )}
         <a
           href="/submit"
           onClick={handleSubmitClick}
@@ -191,12 +197,6 @@ export function BottomNav() {
           <NavIcon name="submit" active={isSubmitActive} />
           <NavLabel active={isSubmitActive}>제보하기</NavLabel>
         </a>
-        {showStars && (
-          <NavLink to="/stars" aria-label="별마당" className={() => itemClass(isStarActive)}>
-            <NavIcon name="star" active={isStarActive} />
-            <NavLabel active={isStarActive}>별마당</NavLabel>
-          </NavLink>
-        )}
         <a
           href="/my"
           aria-label="내정보"

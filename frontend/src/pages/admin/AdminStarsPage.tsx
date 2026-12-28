@@ -105,7 +105,7 @@ export function AdminStarsPage() {
   return (
     <div className="space-y-4 p-4">
       <div>
-        <h1 className="text-[20px] font-extrabold text-nl-text">별 · 별마당</h1>
+        <h1 className="text-[20px] font-extrabold text-nl-text">별 · 별놀이</h1>
         <p className="mt-1 text-[12.5px] text-nl-muted">
           시험 중 — 회원 화면에는 <b>umbra.newlink-bez.pages.dev</b> 에서만 보입니다. 기존 주소에는
           별이 쌓이지도, 나오지도 않습니다.

@@ -65,7 +65,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/partnerships', label: '제휴문의', icon: <Handshake />, badge: 'inquiry' },
       { to: '/admin/users', label: '회원 관리', icon: <Users /> },
       // 별·별마당 (12/28) — 회원 화면에는 umbra 주소에서만 보인다
-      { to: '/admin/stars', label: '별·별마당', icon: <Sparkles /> },
+      { to: '/admin/stars', label: '별·별놀이', icon: <Sparkles /> },
     ],
   },
   {

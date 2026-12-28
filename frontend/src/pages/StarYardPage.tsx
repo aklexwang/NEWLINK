@@ -112,20 +112,37 @@ export function StarYardPage() {
   const { showToast } = useToast();
   const [items, setItems] = useState<StarPrediction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [betting, setBetting] = useState<{ id: string; side: 'a' | 'b' } | null>(null);
   const [amount, setAmount] = useState(1);
 
   const load = useCallback(() => {
     setLoading(true);
     listStarPredictions()
-      .then(setItems)
-      .catch(() => setItems([]))
+      .then((rows) => {
+        setItems(rows);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
     load();
     void refreshStars();
+    // 화면으로 돌아오면 다시 불러온다 (어드민에서 새 예감을 올린 뒤 바로 보이게)
+    const again = () => {
+      if (document.visibilityState === 'visible') {
+        load();
+        void refreshStars();
+      }
+    };
+    document.addEventListener('visibilitychange', again);
+    window.addEventListener('focus', again);
+    return () => {
+      document.removeEventListener('visibilitychange', again);
+      window.removeEventListener('focus', again);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -167,7 +184,7 @@ export function StarYardPage() {
     <div className="min-h-[calc(100dvh-68px)] pb-6">
       <header className="sticky top-[var(--nl-safe-top)] z-20 bg-nl-bg px-4 pt-3 pb-2">
         <div className="flex items-center justify-between">
-          <h1 className="text-[20px] font-extrabold text-nl-text">별마당</h1>
+          <h1 className="text-[20px] font-extrabold text-nl-text">별놀이</h1>
           <span className="rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a]">
             ⭐ {stars?.balance ?? 0}
           </span>
@@ -179,8 +196,29 @@ export function StarYardPage() {
 
       <div className="space-y-2.5 px-4 pt-2">
         {loading && <p className="py-10 text-center text-[13px] text-nl-muted">불러오는 중…</p>}
-        {!loading && !items.length && (
-          <p className="py-14 text-center text-[13px] text-nl-muted">아직 올라온 예감이 없어요</p>
+        {!loading && failed && (
+          <div className="py-12 text-center">
+            <p className="text-[13.5px] text-nl-muted">예감을 불러오지 못했어요</p>
+            <button
+              type="button"
+              onClick={load}
+              className="mt-3 rounded-xl bg-nl-elev px-4 py-2 text-[13px] font-bold text-nl-text"
+            >
+              다시 불러오기
+            </button>
+          </div>
+        )}
+        {!loading && !failed && !items.length && (
+          <div className="py-12 text-center">
+            <p className="text-[13.5px] text-nl-muted">아직 올라온 예감이 없어요</p>
+            <button
+              type="button"
+              onClick={load}
+              className="mt-3 rounded-xl bg-nl-elev px-4 py-2 text-[13px] font-bold text-nl-text"
+            >
+              새로고침
+            </button>
+          </div>
         )}
         {open.map((item) => (
           <PredictionCard key={item.id} item={item} onBet={startBet} />
