@@ -18,6 +18,12 @@ import {
 } from '../../api/stars';
 import { useToast } from '../../providers/ToastProvider';
 
+/** 날짜를 datetime-local 입력 값(YYYY-MM-DDTHH:mm)으로 */
+function toLocalInput(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const card = 'rounded-2xl border border-nl-line bg-nl-card p-4';
 const label = 'text-[12px] font-bold text-nl-muted';
 const input =
@@ -32,6 +38,7 @@ export function AdminStarsPage() {
   const { showToast } = useToast();
   const [tab, setTab] = useState<'settings' | 'predictions' | 'members' | 'gifts'>('settings');
   const [settings, setSettings] = useState<StarSettings | null>(null);
+  const [settingsError, setSettingsError] = useState(false);
   const [predictions, setPredictions] = useState<StarPrediction[]>([]);
   const [members, setMembers] = useState<StarMemberRow[]>([]);
   const [gifts, setGifts] = useState<StarGiftRow[]>([]);
@@ -41,7 +48,12 @@ export function AdminStarsPage() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const loadAll = useCallback(() => {
-    void getStarSettings().then(setSettings).catch(() => undefined);
+    void getStarSettings()
+      .then((s) => {
+        setSettings(s);
+        setSettingsError(false);
+      })
+      .catch(() => setSettingsError(true));
     void listAdminPredictions().then(setPredictions).catch(() => undefined);
     void listStarMembers().then(setMembers).catch(() => undefined);
     void listGiftRequests('all').then(setGifts).catch(() => undefined);
@@ -113,6 +125,21 @@ export function AdminStarsPage() {
         ))}
       </div>
 
+      {tab === 'settings' && !settings && (
+        <div className={card}>
+          <p className="text-[14px] font-bold text-nl-text">
+            {settingsError ? '서버에서 설정을 불러오지 못했어요' : '불러오는 중…'}
+          </p>
+          {settingsError && (
+            <p className="mt-1 text-[12.5px] text-nl-muted">
+              서버 재배포 중이면 몇 분 뒤에 됩니다. 계속 안 되면 알려 주세요.
+            </p>
+          )}
+          <button type="button" className={`${btn} mt-3`} onClick={loadAll}>
+            다시 불러오기
+          </button>
+        </div>
+      )}
       {tab === 'settings' && settings && (
         <div className={card}>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -223,14 +250,49 @@ export function AdminStarsPage() {
                   onChange={(e) => setForm({ ...form, optionB: e.target.value })}
                 />
               </div>
-              <div>
-                <span className={label}>마감 시각</span>
-                <input
-                  type="datetime-local"
-                  className={input}
-                  value={form.closesAt}
-                  onChange={(e) => setForm({ ...form, closesAt: e.target.value })}
-                />
+              <div className="sm:col-span-2">
+                <span className={label}>마감까지</span>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ['1시간', 60],
+                      ['3시간', 180],
+                      ['6시간', 360],
+                      ['12시간', 720],
+                      ['내일', 1440],
+                      ['3일', 4320],
+                      ['7일', 10080],
+                    ] as const
+                  ).map(([text, minutes]) => {
+                    const at = new Date(Date.now() + minutes * 60000);
+                    const picked = form.closesAt === toLocalInput(at);
+                    return (
+                      <button
+                        key={text}
+                        type="button"
+                        onClick={() => setForm({ ...form, closesAt: toLocalInput(at) })}
+                        className={`rounded-lg px-3 py-2 text-[13px] font-bold ${
+                          picked ? 'bg-[#9cc4ee] text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
+                        }`}
+                      >
+                        {text} 뒤
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="text-[13px] text-nl-text">
+                    {form.closesAt
+                      ? `마감: ${new Date(form.closesAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' })}`
+                      : '마감까지 얼마나 둘지 골라 주세요'}
+                  </span>
+                  <input
+                    type="datetime-local"
+                    className="rounded-lg border border-nl-line bg-nl-elev px-2 py-1.5 text-[12.5px] text-nl-muted"
+                    value={form.closesAt}
+                    onChange={(e) => setForm({ ...form, closesAt: e.target.value })}
+                  />
+                </div>
               </div>
             </div>
             <button type="button" className={`${btn} mt-3`} onClick={() => void addPrediction()}>
