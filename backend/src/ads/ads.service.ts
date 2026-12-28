@@ -100,6 +100,8 @@ export class AdsService {
       title: banner.title,
       link: banner.link,
       imageUrl: `/api/ads/banners/${banner.id}/image?v=${banner.imageVersion}`,
+      /** 영상 배너면 true (12/28) */
+      isVideo: (banner.imageMime || '').startsWith('video/'),
       /** 한 바퀴에서 이 광고를 보여 주는 초 */
       seconds: banner.displaySeconds || 5,
     };

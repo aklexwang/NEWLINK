@@ -6,38 +6,41 @@ import {
   BANNER_WIDTH,
   sniffImageMime,
 } from './ad-banner.logic';
+import { BannerVideoService } from './banner-video.service';
 
 /** 1MB 안에 들어올 때까지 낮춰 보는 화질 */
 const WEBP_QUALITIES = [80, 65, 50, 38, 28] as const;
+/** 장수가 이보다 많으면 WebP 로 줄이는 건 오래 걸려서 바로 mp4 로 바꾼다 */
+const ANIMATED_MAX_FRAMES = 150;
 
 /**
- * 배너 그림 손질 (12/24 사장님 요청).
- * 움직이는 GIF·WebP 는 움직임을 살린 채 가로 1200 으로 줄이고,
- * 움직이는 WebP 로 바꿔 1MB 안에 맞춘다. 안 움직이는 그림은 올린 그대로 쓴다.
+ * 배너 그림 손질 (12/24 사장님 요청, 12/28 영상·무거운 GIF 추가).
+ * - 안 움직이는 그림: 1MB 가 넘으면 가로 1200 WebP 로 자동으로 줄인다.
+ * - 움직이는 GIF·WebP: 움직임을 살린 채 줄이고, 그래도 1MB 가 넘으면 mp4 로 바꾼다.
+ * - 영상(mp4): 1200x400 으로 잘라 맞추고 소리를 없애 2MB 안에 맞춘다.
  */
 @Injectable()
 export class BannerImageService {
   private readonly logger = new Logger(BannerImageService.name);
+
+  constructor(private readonly video: BannerVideoService) {}
 
   async prepare(
     buffer: Buffer | undefined,
   ): Promise<{ mime: string; data: Buffer } | null> {
     if (!buffer?.length) return null;
     if (buffer.length > BANNER_UPLOAD_MAX_BYTES)
-      throw new BadRequestException('이미지는 8MB 이하로 올려 주세요.');
+      throw new BadRequestException('파일은 80MB 이하로 올려 주세요.');
     const mime = sniffImageMime(buffer);
     if (!mime)
       throw new BadRequestException(
-        'JPG·PNG·WebP·GIF 이미지만 올릴 수 있어요.',
+        'JPG·PNG·WebP·GIF 그림이나 mp4 영상만 올릴 수 있어요.',
       );
 
+    if (mime === 'video/mp4') return this.video.prepare(buffer);
+
     const frames = await this.frameCount(buffer);
-    // 안 움직이는 그림: 지금처럼 올린 그대로 (1MB 넘으면 안내)
-    if (frames <= 1) {
-      if (buffer.length > BANNER_MAX_BYTES)
-        throw new BadRequestException('이미지는 1MB 이하로 올려 주세요.');
-      return { mime, data: buffer };
-    }
+    if (frames <= 1) return this.shrinkStill(buffer, mime);
     return this.shrinkAnimated(buffer, frames);
   }
 
@@ -50,26 +53,52 @@ export class BannerImageService {
     }
   }
 
-  private async shrinkAnimated(
+  /** 안 움직이는 그림: 1MB 가 넘으면 자동으로 줄인다(예전엔 안내만 했음) */
+  private async shrinkStill(
     buffer: Buffer,
-    frames: number,
+    mime: string,
   ): Promise<{ mime: string; data: Buffer }> {
-    let best: Buffer | null = null;
+    if (buffer.length <= BANNER_MAX_BYTES) return { mime, data: buffer };
     for (const quality of WEBP_QUALITIES) {
-      const out = await sharp(buffer, { animated: true })
+      const out = await sharp(buffer)
         .resize({ width: BANNER_WIDTH, withoutEnlargement: true })
-        .webp({ quality, effort: 4 })
+        .webp({ quality })
         .toBuffer();
-      best = out;
       if (out.length <= BANNER_MAX_BYTES) {
         this.logger.log(
-          `움직이는 배너 ${frames}장 → ${Math.round(out.length / 1024)}KB (화질 ${quality})`,
+          `배너 그림 ${Math.round(buffer.length / 1024)}KB → ${Math.round(out.length / 1024)}KB (화질 ${quality})`,
         );
         return { mime: 'image/webp', data: out };
       }
     }
     throw new BadRequestException(
-      `움직임이 너무 길어요(${frames}장). 더 짧게 만들거나 크기를 줄여서 올려 주세요.`,
+      '그림을 줄여도 1MB 가 넘어요. 더 작은 그림으로 올려 주세요.',
     );
+  }
+
+  /**
+   * 움직이는 그림: 가로·화질을 차례로 낮추며 1MB 를 맞춘다.
+   * 그래도 안 되면(길거나 장수가 많은 GIF) mp4 로 바꿔서 올린다.
+   */
+  private async shrinkAnimated(
+    buffer: Buffer,
+    frames: number,
+  ): Promise<{ mime: string; data: Buffer }> {
+    if (frames <= ANIMATED_MAX_FRAMES) {
+      for (const quality of WEBP_QUALITIES) {
+        const out = await sharp(buffer, { animated: true })
+          .resize({ width: BANNER_WIDTH, withoutEnlargement: true })
+          .webp({ quality, effort: 4 })
+          .toBuffer();
+        if (out.length <= BANNER_MAX_BYTES) {
+          this.logger.log(
+            `움직이는 배너 ${frames}장 → ${Math.round(out.length / 1024)}KB (화질 ${quality})`,
+          );
+          return { mime: 'image/webp', data: out };
+        }
+      }
+    }
+    this.logger.log(`움직이는 배너 ${frames}장 — 너무 무거워서 mp4 로 바꿈`);
+    return this.video.prepare(buffer);
   }
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { BannerImageService } from './banner-image.service';
+import { BannerVideoService } from './banner-video.service';
 
 /** 움직이는 GIF (8장, 600x200) — __fixtures__/animated.gif */
 function animatedGif(): Buffer {
@@ -9,11 +10,11 @@ function animatedGif(): Buffer {
 }
 
 describe('배너 그림 손질', () => {
-  const service = new BannerImageService();
+  const service = new BannerImageService(new BannerVideoService());
 
-  it('GIF 가 아닌 다른 파일은 막는다', async () => {
+  it('그림·영상이 아닌 다른 파일은 막는다', async () => {
     await expect(service.prepare(Buffer.from('not an image'))).rejects.toThrow(
-      /이미지만/,
+      /올릴 수 있어요/,
     );
   });
 
@@ -37,11 +38,27 @@ describe('배너 그림 손질', () => {
     expect(out?.data).toBe(png);
   });
 
-  it('8MB 가 넘으면 막는다', async () => {
-    const big = Buffer.alloc(9 * 1024 * 1024);
+  it('80MB 가 넘으면 막는다', async () => {
+    const big = Buffer.alloc(81 * 1024 * 1024);
     big.set([0xff, 0xd8, 0xff], 0);
-    await expect(service.prepare(big)).rejects.toThrow(/8MB/);
-  });
+    await expect(service.prepare(big)).rejects.toThrow(/80MB/);
+  }, 30000);
+
+  it('1MB 가 넘는 안 움직이는 그림은 자동으로 줄인다', async () => {
+    const big = await sharp({
+      create: {
+        width: 4000,
+        height: 1400,
+        channels: 3,
+        noise: { type: 'gaussian', mean: 128, sigma: 60 },
+      },
+    })
+      .png()
+      .toBuffer();
+    expect(big.length).toBeGreaterThan(1024 * 1024);
+    const out = await service.prepare(big);
+    expect(out!.data.length).toBeLessThanOrEqual(1024 * 1024);
+  }, 60000);
 
   it('움직이는 GIF 는 움직이는 WebP 로 바꾸고 1MB 안에 맞춘다', async () => {
     const gif = animatedGif();
