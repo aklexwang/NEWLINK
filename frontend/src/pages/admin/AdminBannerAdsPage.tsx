@@ -74,12 +74,14 @@ function BannerEditor({
   const [preview, setPreview] = useState<string | null>(
     banner ? resolveMediaUrl(banner.imageUrl) : null,
   );
+  const [previewIsVideo, setPreviewIsVideo] = useState(Boolean(banner?.isVideo));
   const [sizeNote, setSizeNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
   // 움직이는 GIF·WebP 는 손대면 움직임이 사라진다 → 그대로 올리고 서버가 줄인다 (12/24)
   const isAnimated = (file: File) => /gif$/i.test(file.type) || /\.gif$/i.test(file.name);
+  const isVideoFile = (file: File) => /^video\//i.test(file.type) || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
 
   // 크거나 무거운 그림은 브라우저에서 권장 크기(가로 1200)로 줄이고 1MB 아래로 맞춘다
   const shrink = async (file: File, img: HTMLImageElement): Promise<File> => {
@@ -114,6 +116,18 @@ function BannerEditor({
     if (!file) return;
     const url = URL.createObjectURL(file);
     setPreview(url);
+    setPreviewIsVideo(isVideoFile(file));
+    if (isVideoFile(file)) {
+      if (file.size > BANNER_SIZE.videoMaxMb * 1024 * 1024) {
+        setSizeNote(`영상이 너무 커요 (${(file.size / 1024 / 1024).toFixed(1)}MB). ${BANNER_SIZE.videoMaxMb}MB 이하로 올려 주세요.`);
+        return;
+      }
+      setImage(file);
+      setSizeNote(
+        `영상 ${(file.size / 1024 / 1024).toFixed(1)}MB — [저장]을 누르면 서버가 ${size.w}×${size.h} 로 맞추고 소리를 빼서 2MB 안으로 줄여요 (앞 15초)`,
+      );
+      return;
+    }
     const img = new Image();
     img.onload = () => {
       void (async () => {
@@ -142,7 +156,7 @@ function BannerEditor({
         );
       })();
     };
-    img.onerror = () => setSizeNote('그림을 읽지 못했어요. JPG·PNG·WebP·GIF 파일인지 확인해 주세요.');
+    img.onerror = () => setSizeNote('파일을 읽지 못했어요. JPG·PNG·WebP·GIF 그림이나 mp4 영상인지 확인해 주세요.');
     img.src = url;
   };
 
@@ -180,20 +194,24 @@ function BannerEditor({
       <h3 className="text-base font-bold text-foreground">{banner ? '배너 수정' : '새 배너'}</h3>
       <div>
         <p className="text-sm font-medium text-subtle">
-          배너 이미지 · {size.label}, JPG·PNG·WebP, {BANNER_SIZE.maxMb}MB 이하 · 움직이는 GIF 는 {BANNER_SIZE.uploadMaxMb}MB 까지 (서버가 줄여요)
+          배너 · {size.label} · JPG·PNG·WebP·GIF·mp4 — 무거우면 서버가 알아서 줄여요 (무거운 GIF 는 mp4 로 바꿔요)
           
         </p>
         <label className="mt-2 block max-w-[600px] cursor-pointer overflow-hidden rounded-xl bg-muted ring-1 ring-border">
           {preview ? (
-            <img src={preview} alt="" className={`block w-full object-cover ${slim ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`} />
+            previewIsVideo ? (
+              <video src={preview} autoPlay muted loop playsInline className={`block w-full object-cover ${slim ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`} />
+            ) : (
+              <img src={preview} alt="" className={`block w-full object-cover ${slim ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`} />
+            )
           ) : (
             <div className={`flex w-full items-center justify-center text-sm text-muted-foreground ${slim ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`}>
-              눌러서 이미지 선택
+              눌러서 이미지·영상 선택
             </div>
           )}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4"
             className="hidden"
             onChange={(e) => pick(e.target.files?.[0] ?? null)}
           />
@@ -542,11 +560,22 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
               />
             ) : (
               <div key={banner.id} className="flex flex-col flex-wrap overflow-hidden rounded-2xl bg-card shadow-[var(--hz-shadow)] sm:flex-row sm:items-center">
-                <img
-                  src={resolveMediaUrl(banner.imageUrl)}
-                  alt={banner.title}
-                  className={`block w-full shrink-0 object-cover sm:w-[360px] aspect-[3/1]`}
-                />
+                {banner.isVideo ? (
+                  <video
+                    src={resolveMediaUrl(banner.imageUrl)}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="block w-full shrink-0 object-cover sm:w-[360px] aspect-[3/1]"
+                  />
+                ) : (
+                                <img
+                    src={resolveMediaUrl(banner.imageUrl)}
+                    alt={banner.title}
+                    className={`block w-full shrink-0 object-cover sm:w-[360px] aspect-[3/1]`}
+                  />
+                )}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 p-4">
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-base font-bold text-foreground">

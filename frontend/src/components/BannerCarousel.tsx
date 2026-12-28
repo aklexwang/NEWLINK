@@ -140,14 +140,28 @@ export function BannerCarousel({
             className="block w-full shrink-0"
             aria-label={`${banner.title} 텔레그램으로 이동`}
           >
-            <img
-              src={resolveMediaUrl(banner.imageUrl)}
-              alt={banner.title}
-              draggable={false}
-              loading="eager"
-              decoding="async"
-              className={`block w-full bg-nl-elev object-cover ${slim ? 'h-[68px]' : 'aspect-[3/1]'}`}
-            />
+            {banner.isVideo ? (
+              <video
+                src={resolveMediaUrl(banner.imageUrl)}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                disablePictureInPicture
+                controls={false}
+                className={`block w-full bg-nl-elev object-cover ${slim ? 'h-[68px]' : 'aspect-[3/1]'}`}
+              />
+            ) : (
+              <img
+                src={resolveMediaUrl(banner.imageUrl)}
+                alt={banner.title}
+                draggable={false}
+                loading="eager"
+                decoding="async"
+                className={`block w-full bg-nl-elev object-cover ${slim ? 'h-[68px]' : 'aspect-[3/1]'}`}
+              />
+            )}
           </button>
         ))}
       </div>

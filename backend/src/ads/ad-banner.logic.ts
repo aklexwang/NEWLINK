@@ -2,13 +2,18 @@
 export const BANNER_WIDTH = 1200;
 export const BANNER_HEIGHT = 400;
 export const BANNER_MAX_BYTES = 1024 * 1024;
-/** 올릴 때 받아 주는 원본 크기 (12/24: 움직이는 GIF 는 서버가 줄여 준다) */
-export const BANNER_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+/** 영상 배너로 저장하는 최대 크기 (12/28) */
+export const BANNER_VIDEO_MAX_BYTES = 2 * 1024 * 1024;
+/** 올릴 때 받아 주는 원본 크기 (움직이는 GIF·영상은 서버가 줄여 준다) */
+export const BANNER_UPLOAD_MAX_BYTES = 80 * 1024 * 1024;
+/** 그림만 올릴 때 받아 주는 원본 크기 */
+export const BANNER_IMAGE_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
 export const BANNER_MIMES = [
   'image/jpeg',
   'image/png',
   'image/webp',
   'image/gif',
+  'video/mp4',
 ] as const;
 
 /** 넘김 간격(초) 고를 수 있는 값 */
@@ -84,6 +89,14 @@ export function sniffImageMime(
   if (data.length >= 6 && data.subarray(0, 3).toString('ascii') === 'GIF') {
     const v = data.subarray(3, 6).toString('ascii');
     if (v === '87a' || v === '89a') return 'image/gif';
+  }
+  // mp4 / mov 계열: 앞쪽 박스에 ftyp (12/28 영상 배너)
+  if (
+    data.length >= 12 &&
+    data.subarray(4, 8).toString('ascii') === 'ftyp' &&
+    !/^qt  $/.test(data.subarray(8, 12).toString('ascii'))
+  ) {
+    return 'video/mp4';
   }
   return null;
 }

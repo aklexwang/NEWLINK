@@ -8,6 +8,7 @@ import { User } from '../users/user.entity';
 import { AdDailyStat } from './ad-daily-stat.entity';
 import { AdExpiryService } from './ad-expiry.service';
 import { BannerImageService } from './banner-image.service';
+import { BannerVideoService } from './banner-video.service';
 import { AdStatsService } from './ad-stats.service';
 import { AdBanner } from './ad-banner.entity';
 import { RankAd } from './rank-ad.entity';
@@ -59,6 +60,7 @@ import { AppSetting } from './app-setting.entity';
   ],
   providers: [
     BannerImageService,
+    BannerVideoService,
     AdsService,
     RankAdsService,
     TextAdsService,
