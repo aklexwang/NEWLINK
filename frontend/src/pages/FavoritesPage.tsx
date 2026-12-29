@@ -209,7 +209,7 @@ export function FavoritesPage() {
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
       {/* 홈처럼 로고·광고·전체/채널/그룹 줄을 위에 고정하고, 그 뒤에 구름을 깐다 (12/27) */}
       <div ref={headRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
-      <UmbraSky />
+      <UmbraSky src="/umbra/sun-nopill.webp" />
       <div className="relative z-[1]">
       {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
       <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
@@ -256,7 +256,7 @@ export function FavoritesPage() {
                 className={`flex-1 rounded-full text-[15px] font-bold leading-none ${
                   active
                     ? "bg-[var(--nl-day)] text-[var(--nl-day-text)] shadow-sm"
-                    : "text-[#c3d0e0]"
+                    : "text-white"
                 }`}
               >
                 {item.label}
@@ -318,7 +318,7 @@ export function FavoritesPage() {
       />
       {/* 머리 아래로 이어지는 구름: 목록이 그 위를 지나간다 */}
       <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
-        <UmbraSkyTail height={340} />
+        <UmbraSkyTail src="/umbra/sun-nopill.webp" height={340} />
       </div>
       <div className="relative z-[1]">
 
