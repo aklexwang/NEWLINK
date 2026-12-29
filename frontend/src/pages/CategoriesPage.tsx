@@ -10,6 +10,7 @@ import { useRankAds } from '../hooks/useRankAds';
 import { mergeRankAds } from '../utils/mergeRankAds';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
 import { CategoryFilterDrawer } from '../components/CategoryFilterDrawer';
+import { NoticeButton } from '../components/NoticePanel';
 import { Settings } from 'lucide-react';
 import { ChannelCard } from '../components/ChannelCard';
 import { trackRankAdClick } from '../api/ranking';
@@ -148,6 +149,23 @@ export function CategoriesPage() {
       <div ref={headRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
       <UmbraSky src="/umbra/sun-nopill.webp" width="160%" shift={-100} />
       <div className="relative z-[1]">
+      {/* 홈과 같은 자리: 공지 + 이 화면 설정 (12/29) */}
+      <div className="nl-hide-fs flex h-[46px] items-center justify-end gap-1.5 px-3">
+        <NoticeButton />
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          disabled={categoriesLoading}
+          aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
+          title="카테고리 골라보기"
+          className={`relative flex h-8 w-8 shrink-0 items-center justify-center active:scale-95 ${
+            picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
+          }`}
+        >
+          <Settings size={23} strokeWidth={2} />
+          {picked.length > 0 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
+        </button>
+      </div>
       {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
       <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
         <button
@@ -195,19 +213,6 @@ export function CategoriesPage() {
             );
           })}
         </div>
-        {/* ⚙ 카테고리 골라보기 (고른 게 있으면 빨간 점) */}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          disabled={categoriesLoading}
-          aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
-          className={`relative ml-1 flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full active:scale-95 ${
-            picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
-          }`}
-        >
-          <Settings size={21} strokeWidth={2} />
-          {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
-        </button>
         </div>
       </div>
       </div>
