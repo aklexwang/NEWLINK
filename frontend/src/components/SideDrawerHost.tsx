@@ -46,7 +46,8 @@ export function SideDrawerHost() {
   if (!drawer) return null;
 
   return (
-    <div className="nl-drawer-fade fixed inset-0 z-[80] flex justify-end bg-black/60" onClick={closeSideDrawer}>
+    <div className="nl-drawer-fade fixed inset-0 z-[80] bg-black/60" onClick={closeSideDrawer}>
+      <div className="mx-auto flex h-full max-w-lg justify-end">
       <div
         className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[440px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg"
         onClick={(e) => e.stopPropagation()}
@@ -81,6 +82,7 @@ export function SideDrawerHost() {
           </SideDrawerStateContext.Provider>
         </InSideDrawerContext.Provider>
         </div>
+      </div>
       </div>
     </div>
   );

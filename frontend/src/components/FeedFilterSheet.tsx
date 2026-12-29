@@ -68,9 +68,10 @@ export function FeedFilterSheet({
   return (
     // 오른쪽에서 왼쪽으로 펼쳐지는 판 (12/14). 바깥(왼쪽 어두운 곳)을 누르면 닫힘
     <div
-      className="nl-drawer-fade fixed inset-0 z-[80] flex justify-end bg-black/60"
+      className="nl-drawer-fade fixed inset-0 z-[80] bg-black/60"
       onClick={onClose}
     >
+      <div className="mx-auto flex h-full max-w-lg justify-end">
       <div
         className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg px-5 pb-[calc(var(--nl-sab,0px)+20px)] pt-[calc(var(--nl-safe-top,0px)+18px)] ring-1 ring-nl-line"
         onClick={(e) => e.stopPropagation()}
@@ -191,6 +192,7 @@ export function FeedFilterSheet({
             <CloseLabel />
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
