@@ -158,7 +158,7 @@ export function UmbraPlane() {
         viewBox="0 0 200 120"
         preserveAspectRatio="none"
         className="absolute"
-        style={{ left: 'calc(50% + 76px)', top: 24, width: 36, height: 15 }}
+        style={{ left: 'calc(50% + 76px)', top: '50%', transform: 'translateY(-16%)', width: 36, height: 15 }}
       >
         <defs>
           <linearGradient id="nl-cu" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="200" y2="0">
@@ -188,7 +188,7 @@ export function UmbraPlane() {
       <svg
         viewBox="5 77 173 113"
         className="absolute"
-        style={{ left: 'calc(50% + 112px)', top: 6, width: 37 }}
+        style={{ left: 'calc(50% + 112px)', top: '50%', transform: 'translateY(-50%)', width: 37 }}
       >
         <defs>
           <linearGradient id="nl-pu0" gradientUnits="userSpaceOnUse" x1="62" y1="178" x2="150" y2="98">

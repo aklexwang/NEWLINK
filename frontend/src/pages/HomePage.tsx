@@ -949,13 +949,8 @@ export function HomePage() {
         <UmbraSky />
         <div className="relative z-[1]">
           {/* 일식비행 머리: 구름 사진 위에 로고와 종이비행기 */}
-          {/* 전체화면(폰)에서는 종·톱니가 텔레그램 막대로 올라가므로 이 줄은 통째로 접는다 (12/26) */}
-          <div className="nl-hide-fs flex h-[46px] items-center justify-end gap-1.5 px-3">
-            <NoticeButton />
-            <FeedGearButton />
-          </div>
-          {/* 전체화면(폰)에서는 텔레그램 막대에 이미 로고가 있어서, 로고·비행기 줄을 통째로 접는다 (12/26) */}
-          <div className="nl-hide-fs relative flex h-[50px] items-center justify-center">
+          {/* 12/29: 로고·비행기·종·톱니를 한 줄에. 폰(전체화면)에서는 통째로 접는다 */}
+          <div className="nl-hide-fs relative flex h-[56px] items-center justify-center">
             <button
               type="button"
               onClick={resetToHome}
@@ -965,6 +960,10 @@ export function HomePage() {
               <NewLinkLogo />
             </button>
             <UmbraPlane />
+            <div className="absolute right-3 z-[2] flex items-center gap-1.5">
+              <NoticeButton />
+              <FeedGearButton />
+            </div>
           </div>
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}
