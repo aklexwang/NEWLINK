@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from 'react-dom';
 import { CloseLabel } from "./CloseLabel";
 import type { RankingCategoryItem } from "../types/ranking";
 import { FEED_GROUP_COLORS, FEED_GROUPS } from "../utils/feedGroups";
@@ -71,7 +72,8 @@ export function CategoryFilterDrawer({
       prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name],
     );
 
-  return (
+  // 12/29: 화면 맨 위에 그리도록 body 로 빼낸다 (쌓임 맥락에 갇혀 머리에 가리던 문제)
+  return createPortal(
     <div
       className="nl-drawer-fade fixed inset-0 z-[80] bg-black/60"
       onClick={onClose}
@@ -179,6 +181,8 @@ export function CategoryFilterDrawer({
       </div>
       </div>
     </div>
+    ,
+    document.body,
   );
 }
 

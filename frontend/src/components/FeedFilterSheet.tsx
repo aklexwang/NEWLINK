@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from 'react-dom';
 import { CloseLabel } from "./CloseLabel";
 import type { FeedPrefs } from "../api/stats";
 import { FEED_GROUPS, FEED_GROUP_COLORS } from "../utils/feedGroups";
@@ -65,8 +66,8 @@ export function FeedFilterSheet({
       prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name],
     );
 
-  return (
-    // 오른쪽에서 왼쪽으로 펼쳐지는 판 (12/14). 바깥(왼쪽 어두운 곳)을 누르면 닫힘
+  // 12/29: 화면 맨 위에 그리도록 body 로 빼낸다 (쌓임 맥락에 갇혀 머리에 가리던 문제)
+  return createPortal(
     <div
       className="nl-drawer-fade fixed inset-0 z-[80] bg-black/60"
       onClick={onClose}
@@ -195,5 +196,7 @@ export function FeedFilterSheet({
       </div>
       </div>
     </div>
+    ,
+    document.body,
   );
 }
