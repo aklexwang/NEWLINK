@@ -930,7 +930,8 @@ export function HomePage() {
   const hasBanner = Boolean(bannerAds && bannerAds.banners.length > 0);
   // 배너 광고는 맨 위(검색창 바로 위)
   const banner = hasBanner && bannerAds && (
-    <div className="px-4 pt-1 pb-3">
+    // 12/29: 카테고리·즐겨찾기와 같은 높이에서 배너가 시작하도록 위 여백 4 -> 12px
+    <div className="px-4 pt-3 pb-3">
       <BannerCarousel
         banners={bannerAds.banners}
         rotateSeconds={bannerAds.rotateSeconds}
