@@ -40,7 +40,7 @@ export type AdminBanner = PublicBanner & {
   keywords?: string;
 };
 
-export type BannerSlot = "home" | "category" | "favorites" | "search";
+export type BannerSlot = "home" | "category" | "favorites" | "search" | "stars";
 export type BannerSlotInfo = {
   totalSeconds: number;
   pricePerSecond: number;
@@ -54,7 +54,7 @@ export const BANNER_ROTATE_CHOICES = [1, 2, 3, 5, 7, 10];
 /** 회원 화면 배너. 카테고리 화면은 { place: 'category', category } (그 카테고리 → 카테고리 메인 → 홈 순) */
 export async function getBanners(
   opts: {
-    place?: "home" | "category" | "favorites" | "search";
+    place?: "home" | "category" | "favorites" | "search" | "stars";
     category?: string;
     q?: string;
   } = {},
@@ -65,6 +65,8 @@ export async function getBanners(
     if (opts.category) params.category = opts.category;
   }
   if (opts.place === "favorites") params.place = "favorites";
+  // 별놀이 배너 (12/29)
+  if (opts.place === "stars") params.place = "stars";
   if (opts.place === "search") {
     params.place = "search";
     if (opts.q) params.q = opts.q.slice(0, 60);

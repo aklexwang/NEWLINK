@@ -5,6 +5,8 @@ import {
   type StarPrediction,
 } from '../api/stars';
 import { useAuth } from '../providers/AuthProvider';
+import { BannerCarousel } from '../components/BannerCarousel';
+import { getBanners, type PublicBanner } from '../api/ads';
 import { useStars, refreshStars, setStars } from '../utils/starStore';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { useToast } from '../providers/ToastProvider';
@@ -106,6 +108,16 @@ export function StarYardPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [betting, setBetting] = useState<{ id: string; side: number } | null>(null);
+  // 별놀이 배너 광고 (12/29) — 기존 배너와 같은 방식, 같은 크기
+  const [bannerAds, setBannerAds] = useState<{
+    rotateSeconds: number;
+    banners: PublicBanner[];
+  } | null>(null);
+  useEffect(() => {
+    getBanners({ place: 'stars' })
+      .then(setBannerAds)
+      .catch(() => undefined);
+  }, []);
   const [amount, setAmount] = useState(1);
 
   const load = useCallback(() => {
@@ -185,6 +197,12 @@ export function StarYardPage() {
           가진 별을 걸고 맞히면, 틀린 쪽 별을 건 만큼 나눠 가져요
         </p>
       </header>
+
+      {bannerAds && bannerAds.banners.length > 0 && (
+        <div className="px-4 pt-1 pb-1">
+          <BannerCarousel banners={bannerAds.banners} rotateSeconds={bannerAds.rotateSeconds} />
+        </div>
+      )}
 
       <div className="space-y-2.5 px-4 pt-2">
         {loading && <p className="py-10 text-center text-[13px] text-nl-muted">불러오는 중…</p>}
