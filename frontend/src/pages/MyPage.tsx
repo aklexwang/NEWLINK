@@ -45,7 +45,7 @@ function getCategoryMeta(
 }
 
 export function MyPage() {
-  const { user: telegramUser, webApp, isLocalBrowser } = useTelegram();
+  const { webApp, isLocalBrowser } = useTelegram();
   const { user: authUser, status: authStatus, loginWithWidget, loginWithInitData, logout } =
     useAuth();
   const { confirm } = useToast();
