@@ -23,8 +23,11 @@ export function UmbraSky({
   gap = 12,
   fade = 0,
   width = IMG_WIDTH,
+  shift = 0,
 }: {
   src?: string;
+  /** 사진을 세로로 더 미는 값(px). 알약을 줄 밖으로 보내고 구름만 보이게 할 때 쓴다 (12/29) */
+  shift?: number;
   /** 사진 가로폭. 기본값은 검색창(알약)에 맞춘 크기. 검색창이 없는 화면은 키워서 쓴다. */
   width?: string;
   /** 칸 아래 끝에서 검색창 아래 끝까지의 거리(px). 검색창 뒤에 알약이 오도록 맞춘다. */
@@ -39,7 +42,7 @@ export function UmbraSky({
         style={{
           width,
           aspectRatio: IMG_RATIO,
-          transform: `translate(-50%, 47.77%) translateY(-${gap}px)`,
+          transform: `translate(-50%, 47.77%) translateY(${-gap + shift}px)`,
         }}
       >
         <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
@@ -107,8 +110,11 @@ export function UmbraSkyTail({
   height = 300,
   gap = 12,
   width = IMG_WIDTH,
+  shift = 0,
 }: {
   src?: string;
+  /** UmbraSky 와 같은 값을 줘야 구름이 이어진다 (12/29) */
+  shift?: number;
   height?: number;
   /** 위 칸에서 쓴 width 와 같아야 그림이 이어진다. */
   width?: string;
@@ -126,7 +132,7 @@ export function UmbraSkyTail({
         style={{
           width,
           aspectRatio: IMG_RATIO,
-          transform: `translate(-50%, -52.23%) translateY(-${gap}px)`,
+          transform: `translate(-50%, -52.23%) translateY(${-gap + shift}px)`,
         }}
       >
         <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
