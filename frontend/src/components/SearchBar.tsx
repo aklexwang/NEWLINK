@@ -125,8 +125,14 @@ export function SearchBar({
         <div
           className={`rounded-[28px] ${open ? 'rounded-b-none' : ''}`}
         >
+        {/*
+          12/29: 높이를 px 로 고정하면 PC 에서 창을 키웠을 때 사진 속 알약만 커져서 어긋났다.
+          사진의 알약은 늘 '칸 너비 - 32px' 이고 가로:세로가 358:42 이므로,
+          검색창도 같은 비율로 늘어나게 둔다. 그러면 어느 너비에서도 딱 겹친다.
+        */}
         <div
-          className={`relative flex h-[42px] items-stretch overflow-hidden rounded-[21px] bg-black ${
+          style={{ aspectRatio: '358 / 42' }}
+          className={`relative flex items-stretch overflow-hidden rounded-full bg-black ${
             open ? 'rounded-b-none' : ''
           }`}
         >
