@@ -244,8 +244,15 @@ export function MyPage() {
       <UmbraPageSky />
       {rewardNotice && <RewardApprovedModal item={rewardNotice} onClose={dismissRewardNotice} />}
 
-      <header className="flex h-[52px] items-center justify-between px-4">
-        <h1 className="text-[20px] font-black text-nl-text">MY</h1>
+      {/* 12/29: 구름 위라 글이 묻히지 않게 어두운 막 */}
+      <header
+        className="relative flex h-[52px] items-center justify-between px-4"
+        style={{
+          background:
+            'linear-gradient(rgba(8,14,24,.82) 10%, rgba(8,14,24,.6) 70%, rgba(8,14,24,0))',
+        }}
+      >
+        <h1 className="text-[20px] font-black text-white drop-shadow-[0_2px_8px_rgba(6,12,24,0.9)]">MY</h1>
         {isLoggedIn && (
           <button
             type="button"

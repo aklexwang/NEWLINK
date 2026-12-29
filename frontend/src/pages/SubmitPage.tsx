@@ -171,10 +171,17 @@ export function SubmitPage() {
   return (
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6 [@media(max-height:780px)]:pb-3">
       <UmbraPageSky />
-      <header className="px-4 pt-4 pb-1 text-center [@media(max-height:780px)]:pt-2">
-        <h1 className="text-[22px] font-black text-nl-text [@media(max-height:780px)]:text-[19px]">제보하기</h1>
+      {/* 12/29: 구름이 밝아 글이 묻혀서, 글 뒤에 어두운 막을 깔고 글자를 또렷하게 */}
+      <header
+        className="relative px-4 pt-4 pb-3 text-center [@media(max-height:780px)]:pt-2"
+        style={{
+          background:
+            'linear-gradient(rgba(8,14,24,.82) 10%, rgba(8,14,24,.62) 70%, rgba(8,14,24,0))',
+        }}
+      >
+        <h1 className="text-[22px] font-black text-white drop-shadow-[0_2px_8px_rgba(6,12,24,0.9)] [@media(max-height:780px)]:text-[19px]">제보하기</h1>
         {/* 12/16: 두 줄로 (1줄 알려 주세요 · 2줄 확인 후 노출/보상) */}
-        <p className="mt-1 text-[13px] leading-relaxed text-nl-muted">
+        <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#cfe0f4] drop-shadow-[0_1px_6px_rgba(6,12,24,0.9)]">
           좋은 채널·그룹을 알려 주세요.
           <br />
           {policyLoaded && rewardsEnabled ? '승인되면 보상을 받아요' : '확인 후 TeleLink에 노출돼요'}
