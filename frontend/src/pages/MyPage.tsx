@@ -288,8 +288,8 @@ export function MyPage() {
       )}
 
       {isLoggedIn && (
-        {/* 12/29: 사장님 요청으로 프로필 사진은 빼고 닉네임만 */}
         <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card px-4 py-3.5">
+          {/* 12/29: 사장님 요청으로 프로필 사진은 빼고 닉네임만 */}
           <div className="min-w-0 flex-1">
             {/* 12/19: 회원 ID·아이디 줄은 빼고 닉네임만 크게 */}
             <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
