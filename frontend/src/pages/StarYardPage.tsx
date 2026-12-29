@@ -370,20 +370,7 @@ export function StarYardPage() {
                 className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg px-5 pb-[calc(var(--nl-sab,0px)+20px)] pt-[calc(var(--nl-safe-top,0px)+18px)] ring-1 ring-nl-line"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between">
-                  <h2 className="text-[18px] font-bold text-nl-text">별놀이 골라보기</h2>
-                  <button
-                    type="button"
-                    onClick={() => setFilterOpen(false)}
-                    aria-label="닫기"
-                    className="flex h-9 items-center gap-1 rounded-full bg-nl-card px-3 text-[13.5px] font-bold text-nl-text active:scale-95"
-                  >
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
-                    </svg>
-                    닫기
-                  </button>
-                </div>
+                <h2 className="text-[18px] font-bold text-nl-text">별놀이 골라보기</h2>
                 <p className="mt-1 text-[12.5px] text-nl-muted">
                   고른 것만 보여 줘요. 아무것도 안 고르면 전체가 나와요.
                 </p>
@@ -412,20 +399,33 @@ export function StarYardPage() {
                   })}
                 </div>
 
-                <div className="mt-auto flex gap-2 pt-5">
-                  <button
-                    type="button"
-                    onClick={() => setPicked([])}
-                    className="flex-1 rounded-2xl bg-nl-card py-3.5 text-[15px] font-bold text-nl-text"
-                  >
-                    전체 보기
-                  </button>
+                <div className="mt-auto pt-5">
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPicked([])}
+                      className="flex-1 rounded-2xl bg-nl-card py-3.5 text-[15px] font-bold text-nl-text"
+                    >
+                      전체 보기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterOpen(false)}
+                      className="flex-[1.6] rounded-2xl bg-[var(--nl-day)] py-3.5 text-[15px] font-bold text-[var(--nl-day-text)]"
+                    >
+                      적용하기
+                    </button>
+                  </div>
+                  {/* 12/29: 닫기는 아래로 */}
                   <button
                     type="button"
                     onClick={() => setFilterOpen(false)}
-                    className="flex-[1.6] rounded-2xl bg-[var(--nl-day)] py-3.5 text-[15px] font-bold text-[var(--nl-day-text)]"
+                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl py-3 text-[14.5px] font-bold text-nl-muted active:scale-[0.99]"
                   >
-                    적용하기
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+                    </svg>
+                    닫기
                   </button>
                 </div>
               </div>
