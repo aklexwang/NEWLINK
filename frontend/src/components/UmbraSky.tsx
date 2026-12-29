@@ -158,7 +158,7 @@ export function UmbraPlane() {
         viewBox="0 0 200 120"
         preserveAspectRatio="none"
         className="absolute"
-        style={{ left: 'calc(50% + 76px)', top: '50%', transform: 'translateY(-16%)', width: 36, height: 15 }}
+        style={{ left: 'calc(50% - 186px)', top: '50%', transform: 'translateY(-16%)', width: 36, height: 15 }}
       >
         <defs>
           <linearGradient id="nl-cu" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="200" y2="0">
@@ -182,13 +182,13 @@ export function UmbraPlane() {
 
       {/*
         시안 원본 비행기 그대로, 크기만 절반(74 -> 37).
-        자리: 로고(TeleLink) 오른쪽 끝에서 1cm(38px) 떨어진 곳 — 로고는 가운데 정렬이고
-        폭이 149px 이므로 가운데에서 74px 오른쪽이 로고 끝, 거기에 38px 을 더한다. (12/29)
+        자리: 로고(TeleLink) 왼쪽 끝에서 1cm(38px) 떨어진 곳 — 로고는 가운데 정렬이고
+        폭이 149px 이므로 가운데에서 74px 왼쪽이 로고 시작, 거기서 38px + 비행기 폭 37px 을 뺀다. (12/29)
       */}
       <svg
         viewBox="5 77 173 113"
         className="absolute"
-        style={{ left: 'calc(50% + 112px)', top: '50%', transform: 'translateY(-50%)', width: 37 }}
+        style={{ left: 'calc(50% - 150px)', top: '50%', transform: 'translateY(-50%)', width: 37 }}
       >
         <defs>
           <linearGradient id="nl-pu0" gradientUnits="userSpaceOnUse" x1="62" y1="178" x2="150" y2="98">
