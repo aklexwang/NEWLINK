@@ -136,14 +136,15 @@ export function UmbraSkyTail({
         }}
       >
         <img src={src} alt="" draggable={false} decoding="async" className="h-full w-full select-none" />
+        {/* 사진 자체의 아래쪽을 바탕색으로 녹인다 — 사진을 밀어도 끝선이 안 보인다 (12/29) */}
+        <span
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(rgba(12,20,31,0) 54%, rgba(12,20,31,0.3) 70%, rgba(12,20,31,0.78) 88%, var(--nl-bg) 99.5%)',
+          }}
+        />
       </span>
-      <span
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(rgba(12,20,31,0), rgba(12,20,31,0.28) 42%, rgba(12,20,31,0.72) 72%, var(--nl-bg) 97%)',
-        }}
-      />
     </span>
   );
 }
