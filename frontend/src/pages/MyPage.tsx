@@ -6,7 +6,6 @@ import { UmbraPageSky } from '../components/UmbraSky';
 import { CloseLabel } from '../components/CloseLabel';
 import { useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
-import { MyAvatar } from '../components/MyAvatarButton';
 import { getMySubmissions } from '../api/channels';
 import { getRewardPolicy } from '../api/rewards';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -289,9 +288,8 @@ export function MyPage() {
       )}
 
       {isLoggedIn && (
-        <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card p-4">
-          {/* 아래 메뉴와 같은 프로필 사진 (없으면 첫 글자) */}
-          <MyAvatar px={58} active={false} />
+        {/* 12/29: 사장님 요청으로 프로필 사진은 빼고 닉네임만 */}
+        <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card px-4 py-3.5">
           <div className="min-w-0 flex-1">
             {/* 12/19: 회원 ID·아이디 줄은 빼고 닉네임만 크게 */}
             <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
