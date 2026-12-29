@@ -187,15 +187,16 @@ export function StarYardPage() {
   return (
     <div className="min-h-[calc(100dvh-68px)] pb-6">
       <header className="sticky top-[var(--nl-safe-top)] z-20 bg-nl-bg px-4 pt-3 pb-2">
-        <div className="flex items-center justify-between">
+        <div className="relative flex flex-col items-center">
           <h1 className="text-[20px] font-extrabold text-nl-text">별놀이</h1>
-          <span className="rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a]">
+          <p className="mt-1 text-center text-[12.5px] text-nl-muted">
+            가진 별을 걸고 맞히면, 틀린 쪽 별을 건 만큼 나눠 가져요
+          </p>
+          <span className="absolute right-0 top-0 flex items-center gap-1 rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a]">
+            <span className="text-[11px] font-extrabold text-nl-muted">MY</span>
             ⭐ {stars?.balance ?? 0}
           </span>
         </div>
-        <p className="mt-1 text-[12.5px] text-nl-muted">
-          가진 별을 걸고 맞히면, 틀린 쪽 별을 건 만큼 나눠 가져요
-        </p>
       </header>
 
       {bannerAds && bannerAds.banners.length > 0 && (
