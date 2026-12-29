@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Settings } from 'lucide-react';
+import { NoticeButton } from '../components/NoticePanel';
+import { onOpenFeedFilter, setFeedGear } from '../utils/feedGear';
 import {
   betStars,
   listStarPredictions,
@@ -10,6 +14,34 @@ import { getBanners, type PublicBanner } from '../api/ads';
 import { useStars, refreshStars, setStars } from '../utils/starStore';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { useToast } from '../providers/ToastProvider';
+
+/** 별놀이 골라보기 (12/29) */
+const STAR_FILTERS = [
+  { id: 'open', label: '진행중 게임' },
+  { id: 'closed', label: '마감 게임' },
+  { id: 'mine', label: '참가중 게임' },
+  { id: 'won', label: '이긴 게임' },
+  { id: 'lost', label: '진 게임' },
+] as const;
+type StarFilterId = (typeof STAR_FILTERS)[number]['id'];
+
+function matchesFilter(item: StarPrediction, id: StarFilterId) {
+  const settled = item.status === 'settled';
+  switch (id) {
+    case 'open':
+      return !item.closed;
+    case 'closed':
+      return item.closed && !settled;
+    case 'mine':
+      return Boolean(item.myBet) && !settled;
+    case 'won':
+      return settled && Boolean(item.myBet) && (item.myBet?.payout ?? 0) > 0;
+    case 'lost':
+      return settled && Boolean(item.myBet) && !(item.myBet?.payout ?? 0);
+    default:
+      return true;
+  }
+}
 
 /** 남은 시간 (마감까지) */
 function leftText(closesAt: string) {
@@ -108,6 +140,20 @@ export function StarYardPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [betting, setBetting] = useState<{ id: string; side: number } | null>(null);
+  const [picked, setPicked] = useState<StarFilterId[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
+  // 폰(전체화면)에서는 톱니가 텔레그램 막대로 올라간다 (12/29)
+  useEffect(() => {
+    setFeedGear({
+      visible: true,
+      on: picked.length > 0,
+      label: picked.length
+        ? STAR_FILTERS.filter((f) => picked.includes(f.id)).map((f) => f.label).join(', ')
+        : '별놀이 골라보기',
+    });
+  }, [picked]);
+  useEffect(() => () => setFeedGear({ visible: false, on: false, label: '' }), []);
+  useEffect(() => onOpenFeedFilter(() => setFilterOpen(true)), []);
   // 별놀이 배너 광고 (12/29) — 기존 배너와 같은 방식, 같은 크기
   const [bannerAds, setBannerAds] = useState<{
     rotateSeconds: number;
@@ -153,8 +199,11 @@ export function StarYardPage() {
     if (stars) setAmount(stars.betMin);
   }, [stars?.betMin]);
 
-  const open = items.filter((i) => !i.closed);
-  const past = items.filter((i) => i.closed);
+  const shown = picked.length
+    ? items.filter((i) => picked.some((f) => matchesFilter(i, f)))
+    : items;
+  const open = shown.filter((i) => !i.closed);
+  const past = shown.filter((i) => i.closed);
 
   const startBet = (id: string, side: number) => {
     if (status !== 'authenticated' || !user) {
@@ -186,7 +235,25 @@ export function StarYardPage() {
 
   return (
     <div className="min-h-[calc(100dvh-68px)] pb-6">
-      <header className="sticky top-[var(--nl-safe-top)] z-20 bg-nl-bg px-4 pt-3 pb-2">
+      <header className="sticky top-[var(--nl-safe-top)] z-20 bg-nl-bg px-4 pt-1 pb-2">
+        {/* 홈과 같은 자리: 공지 + 이 화면 설정 (12/29) */}
+        <div className="nl-hide-fs -mx-1 flex h-[46px] items-center justify-end gap-1.5">
+          <NoticeButton />
+          <button
+            type="button"
+            onClick={() => setFilterOpen(true)}
+            aria-label="별놀이 골라보기"
+            title="별놀이 골라보기"
+            className={`relative flex h-8 w-8 shrink-0 items-center justify-center active:scale-95 ${
+              picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
+            }`}
+          >
+            <Settings size={23} strokeWidth={2} />
+            {picked.length > 0 && (
+              <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#ff4d4f]" />
+            )}
+          </button>
+        </div>
         <div className="relative flex flex-col items-center">
           <h1 className="text-[20px] font-extrabold text-nl-text">별놀이</h1>
           <p className="mt-1 text-center text-[12.5px] text-nl-muted">
@@ -291,6 +358,80 @@ export function StarYardPage() {
           </div>
         </div>
       )}
+
+      {filterOpen &&
+        createPortal(
+          <div
+            className="nl-drawer-fade fixed inset-0 z-[80] bg-black/60"
+            onClick={() => setFilterOpen(false)}
+          >
+            <div className="mx-auto flex h-full max-w-lg justify-end">
+              <div
+                className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg px-5 pb-[calc(var(--nl-sab,0px)+20px)] pt-[calc(var(--nl-safe-top,0px)+18px)] ring-1 ring-nl-line"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[18px] font-bold text-nl-text">별놀이 골라보기</h2>
+                  <button
+                    type="button"
+                    onClick={() => setFilterOpen(false)}
+                    aria-label="닫기"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-nl-muted active:scale-95"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                </div>
+                <p className="mt-1 text-[12.5px] text-nl-muted">
+                  고른 것만 보여 줘요. 아무것도 안 고르면 전체가 나와요.
+                </p>
+
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {STAR_FILTERS.map((f) => {
+                    const on = picked.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() =>
+                          setPicked((prev) =>
+                            prev.includes(f.id) ? prev.filter((x) => x !== f.id) : [...prev, f.id],
+                          )
+                        }
+                        className={`rounded-2xl px-3 py-3 text-[14px] font-bold ${
+                          on
+                            ? 'bg-[var(--nl-day)] text-[var(--nl-day-text)]'
+                            : 'bg-nl-card text-nl-text'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-auto flex gap-2 pt-5">
+                  <button
+                    type="button"
+                    onClick={() => setPicked([])}
+                    className="flex-1 rounded-2xl bg-nl-card py-3.5 text-[15px] font-bold text-nl-text"
+                  >
+                    전체 보기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilterOpen(false)}
+                    className="flex-[1.6] rounded-2xl bg-[var(--nl-day)] py-3.5 text-[15px] font-bold text-[var(--nl-day-text)]"
+                  >
+                    적용하기
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
