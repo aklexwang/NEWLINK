@@ -105,7 +105,9 @@ export class PublicAdsController {
           ? 'favorites'
           : place === 'search'
             ? 'search'
-            : 'home',
+            : place === 'stars'
+              ? 'stars'
+              : 'home',
       typeof category === 'string' ? category.slice(0, 48) : undefined,
       typeof q === 'string' ? q.slice(0, 60) : undefined,
     );

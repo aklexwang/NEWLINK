@@ -220,6 +220,8 @@ export class AdsService {
                 live.filter((b) => bannerSlotOf(b.placement) === 'search'),
                 query,
               )
+          : place === 'stars'
+            ? live.filter((b) => bannerSlotOf(b.placement) === 'stars')
             : live.filter(
                 (b) =>
                   (b.placement || BANNER_PLACEMENT_HOME) ===
