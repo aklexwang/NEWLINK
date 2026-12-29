@@ -182,17 +182,6 @@ export function MyPage() {
     setRewardNotice(next ?? null);
   };
 
-  const displayName = profile
-    ? profile.firstName ?? `회원${String(profile.telegramId).slice(-4)}`
-    : telegramUser
-      ? [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(' ')
-      : '게스트';
-
-  const username = telegramUser?.username
-    ? `@${telegramUser.username}`
-    : profile
-      ? `회원 ID ${profile.telegramId}`
-      : '로그인이 필요합니다';
 
   const handleOfficialLogin = async (user: {
     id: number;
@@ -287,25 +276,7 @@ export function MyPage() {
         </section>
       )}
 
-      {isLoggedIn && (
-        <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card px-4 py-3.5">
-          {/* 12/29: 사장님 요청으로 프로필 사진은 빼고 닉네임만 */}
-          <div className="min-w-0 flex-1">
-            {/* 12/19: 회원 ID·아이디 줄은 빼고 닉네임만 크게 */}
-            <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
-            {!profile && <p className="truncate text-[13px] text-nl-muted">{username}</p>}
-          </div>
-          {!walletEnabled ? null : walletShort ? (
-            <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-400">
-              지갑 연결됨
-            </span>
-          ) : (
-            <span className="shrink-0 rounded-lg bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-400">
-              지갑 미연결
-            </span>
-          )}
-        </section>
-      )}
+      {/* 12/29: 사장님 요청으로 닉네임 칸(프로필 줄)은 통째로 뺌 */}
 
       {/* 별 (12/28, umbra 시험) — 선물 신청 */}
       {isLoggedIn && stars?.enabled && (
