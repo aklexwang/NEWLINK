@@ -11,6 +11,7 @@ import { mergeRankAds } from '../utils/mergeRankAds';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
 import { CategoryFilterDrawer } from '../components/CategoryFilterDrawer';
 import { NoticeButton } from '../components/NoticePanel';
+import { onOpenFeedFilter, setFeedGear } from '../utils/feedGear';
 import { Settings } from 'lucide-react';
 import { ChannelCard } from '../components/ChannelCard';
 import { trackRankAdClick } from '../api/ranking';
@@ -142,6 +143,17 @@ export function CategoriesPage() {
     },
     [authStatus, toggleFavorite],
   );
+
+  // 폰(전체화면)에서는 톱니가 텔레그램 막대로 올라간다 — 그 톱니에 이 화면 설정을 연결 (12/29)
+  useEffect(() => {
+    setFeedGear({
+      visible: true,
+      on: picked.length > 0,
+      label: picked.length ? picked.join(', ') : '카테고리 골라보기',
+    });
+  }, [picked]);
+  useEffect(() => () => setFeedGear({ visible: false, on: false, label: '' }), []);
+  useEffect(() => onOpenFeedFilter(() => setDrawerOpen(true)), []);
 
   return (
     <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">

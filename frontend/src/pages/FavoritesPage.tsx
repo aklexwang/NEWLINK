@@ -12,6 +12,7 @@ import {
 } from "../components/AdultConfirmDialog";
 import { CategoryFilterDrawer } from "../components/CategoryFilterDrawer";
 import { NoticeButton } from "../components/NoticePanel";
+import { onOpenFeedFilter, setFeedGear } from "../utils/feedGear";
 import { Settings } from "lucide-react";
 import { getRankingCategories } from "../api/ranking";
 import type { RankingCategoryItem } from "../types/ranking";
@@ -174,6 +175,17 @@ export function FavoritesPage() {
       await loadFavoriteIds();
     }
   };
+
+  // 폰(전체화면)에서는 톱니가 텔레그램 막대로 올라간다 — 그 톱니에 이 화면 설정을 연결 (12/29)
+  useEffect(() => {
+    setFeedGear({
+      visible: true,
+      on: picked.length > 0,
+      label: picked.length ? picked.join(", ") : "즐겨찾은 카테고리",
+    });
+  }, [picked]);
+  useEffect(() => () => setFeedGear({ visible: false, on: false, label: "" }), []);
+  useEffect(() => onOpenFeedFilter(() => setDrawerOpen(true)), []);
 
   if (authStatus === "loading") {
     return (
