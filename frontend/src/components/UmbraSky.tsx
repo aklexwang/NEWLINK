@@ -153,11 +153,12 @@ export function UmbraSkyTail({
 export function UmbraPlane() {
   return (
     <span aria-hidden className="pointer-events-none absolute inset-0 z-[1]">
+      {/* 비행운 */}
       <svg
         viewBox="0 0 200 120"
         preserveAspectRatio="none"
         className="absolute"
-        style={{ right: 62, top: 24, width: 64, height: 26 }}
+        style={{ right: 44, top: 26, width: 46, height: 18 }}
       >
         <defs>
           <linearGradient id="nl-cu" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="200" y2="0">
@@ -178,29 +179,37 @@ export function UmbraPlane() {
           <path d="M0 121C60 112 130 74 198 1" fill="none" stroke="#fff" strokeWidth="1.1" />
         </g>
       </svg>
-      <svg viewBox="5 77 173 113" className="absolute" style={{ right: 10, top: 2, width: 74 }}>
+
+      {/*
+        12/29: 사장님 요청으로 절반 크기(74 -> 37)에 두툼한 입체 종이비행기로 다시 그림.
+        면을 세 장으로 나눠 밝기를 달리하고, 아래에 옅은 그림자를 깔아 떠 보이게 했다.
+      */}
+      <svg viewBox="0 0 100 100" className="absolute" style={{ right: 12, top: 6, width: 37 }}>
         <defs>
-          <linearGradient id="nl-pu0" gradientUnits="userSpaceOnUse" x1="62" y1="178" x2="150" y2="98">
-            <stop stopColor="#f4f8fd" />
-            <stop offset="1" stopColor="#5f7594" />
+          <linearGradient id="nl-pf1" gradientUnits="userSpaceOnUse" x1="20" y1="70" x2="86" y2="16">
+            <stop stopColor="#ffffff" />
+            <stop offset="1" stopColor="#e6eef8" />
           </linearGradient>
-          <linearGradient id="nl-pu1" gradientUnits="userSpaceOnUse" x1="70" y1="180" x2="150" y2="98">
-            <stop stopColor="#dfe8f4" />
-            <stop offset="1" stopColor="#566c8c" />
+          <linearGradient id="nl-pf2" gradientUnits="userSpaceOnUse" x1="42" y1="92" x2="88" y2="22">
+            <stop stopColor="#cfdcec" />
+            <stop offset="1" stopColor="#f2f7fd" />
           </linearGradient>
-          <linearGradient id="nl-pu2" gradientUnits="userSpaceOnUse" x1="175.6" y1="79.8" x2="35.4" y2="126.1">
-            <stop stopColor="#e9eff7" />
-            <stop offset="1" stopColor="#aebdd2" />
+          <linearGradient id="nl-pf3" gradientUnits="userSpaceOnUse" x1="30" y1="86" x2="74" y2="40">
+            <stop stopColor="#aebfd4" />
+            <stop offset="1" stopColor="#dde7f4" />
           </linearGradient>
-          <linearGradient id="nl-pu3" gradientUnits="userSpaceOnUse" x1="175.6" y1="79.8" x2="108.3" y2="172.7">
-            <stop stopColor="#fff" />
-            <stop offset="1" stopColor="#dfe8f3" />
-          </linearGradient>
+          <filter id="nl-psh" x="-30%" y="-30%" width="170%" height="170%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3.2" floodColor="#0a1523" floodOpacity=".45" />
+          </filter>
         </defs>
-        <path d="M175.6 79.8 65.8 182.9 63.4 151.6Z" fill="url(#nl-pu0)" />
-        <path d="M175.6 79.8 73.3 158.1 65.8 182.9Z" fill="url(#nl-pu1)" />
-        <path d="M175.6 79.8 63.4 151.6 7.5 100.5Z" fill="url(#nl-pu2)" />
-        <path d="M175.6 79.8 143.4 187.4 73.3 158.1Z" fill="url(#nl-pu3)" />
+        <g filter="url(#nl-psh)" strokeLinejoin="round">
+          {/* 아래 접힌 면 (가장 어둡게) */}
+          <path d="M90 10 52 60 44 88Z" fill="url(#nl-pf3)" stroke="url(#nl-pf3)" strokeWidth="3" />
+          {/* 왼쪽 큰 날개 */}
+          <path d="M90 10 10 44 52 60Z" fill="url(#nl-pf1)" stroke="url(#nl-pf1)" strokeWidth="3" />
+          {/* 오른쪽 몸통 */}
+          <path d="M90 10 52 60 86 78Z" fill="url(#nl-pf2)" stroke="url(#nl-pf2)" strokeWidth="3" />
+        </g>
       </svg>
     </span>
   );
