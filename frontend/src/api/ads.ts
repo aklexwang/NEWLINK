@@ -8,6 +8,8 @@ export type PublicBanner = {
   imageUrl: string;
   /** 영상 배너면 true (12/28) */
   isVideo?: boolean;
+  /** 영상이 안 돌 때 대신 보여 줄 첫 장면 사진 (12/30) */
+  posterUrl?: string | null;
   /** 한 바퀴에서 이 광고를 보여 주는 초 */
   seconds?: number;
 };

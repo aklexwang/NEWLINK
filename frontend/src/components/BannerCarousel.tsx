@@ -141,8 +141,10 @@ export function BannerCarousel({
             aria-label={`${banner.title} 텔레그램으로 이동`}
           >
             {banner.isVideo ? (
+              /* 12/30: 텔레그램 PC 앱처럼 영상이 안 도는 곳에서는 첫 장면 사진이 대신 보인다 */
               <video
-                src={resolveMediaUrl(banner.imageUrl)}
+                src={`${resolveMediaUrl(banner.imageUrl)}#t=0.1`}
+                poster={banner.posterUrl ? resolveMediaUrl(banner.posterUrl) : undefined}
                 autoPlay
                 muted
                 loop
@@ -150,6 +152,17 @@ export function BannerCarousel({
                 preload="auto"
                 disablePictureInPicture
                 controls={false}
+                onLoadedData={(event) => {
+                  const el = event.currentTarget;
+                  // 자동재생이 막히면 첫 장면이라도 그려 둔다
+                  void el.play().catch(() => {
+                    try {
+                      el.currentTime = 0.1;
+                    } catch {
+                      /* 그냥 둔다 — poster 가 보인다 */
+                    }
+                  });
+                }}
                 className={`block w-full bg-nl-elev object-cover ${slim ? 'h-[68px]' : 'aspect-[3/1]'}`}
               />
             ) : (

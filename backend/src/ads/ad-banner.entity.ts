@@ -34,6 +34,21 @@ export class AdBanner {
   @Column({ name: 'image_version', type: 'varchar', length: 20 })
   imageVersion: string;
 
+  /**
+   * 영상 배너의 첫 장면 사진 (12/30).
+   * 텔레그램 PC 앱처럼 영상이 돌지 않는 곳에서 광고가 비어 보이지 않게 깔아 준다.
+   */
+  @Column({ name: 'poster_mime', type: 'varchar', length: 40, nullable: true })
+  posterMime: string | null;
+
+  @Column({
+    name: 'poster_data',
+    type: binaryColumnType(),
+    select: false,
+    nullable: true,
+  })
+  posterData: Buffer | null;
+
   @Column({ name: 'starts_at', type: dateTimeColumnType(), nullable: true })
   startsAt: Date | null;
 

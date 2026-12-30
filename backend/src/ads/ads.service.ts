@@ -102,6 +102,10 @@ export class AdsService {
       imageUrl: `/api/ads/banners/${banner.id}/image?v=${banner.imageVersion}`,
       /** 영상 배너면 true (12/28) */
       isVideo: (banner.imageMime || '').startsWith('video/'),
+      /** 영상이 안 돌 때 대신 깔아 줄 첫 장면 사진 (12/30) */
+      posterUrl: (banner.imageMime || '').startsWith('video/')
+        ? `/api/ads/banners/${banner.id}/poster?v=${banner.imageVersion}`
+        : null,
       /** 한 바퀴에서 이 광고를 보여 주는 초 */
       seconds: banner.displaySeconds || 5,
     };
@@ -231,6 +235,40 @@ export class AdsService {
       rotateSeconds,
       banners: picked.map((row) => this.publicShape(row)),
     };
+  }
+
+  /** 영상이면 첫 장면 사진을 만든다. 사진 배너면 만들 것이 없다. */
+  private async makePoster(image: { mime: string; data: Buffer }) {
+    if (!image.mime.startsWith('video/')) return null;
+    return this.bannerImage.poster(image.mime, image.data);
+  }
+
+  /**
+   * 영상 배너의 첫 장면 사진 (12/30).
+   * 아직 담아 둔 게 없는 예전 광고는 이때 한 번 만들어 담아 둔다.
+   */
+  async poster(id: string): Promise<{ mime: string; data: Buffer }> {
+    const row = await this.bannerRepository
+      .createQueryBuilder('b')
+      .addSelect('b.posterData')
+      .addSelect('b.imageData')
+      .where('b.id = :id', { id })
+      .getOne();
+    if (!row) throw new NotFoundException('배너가 없습니다.');
+    if (row.posterData && row.posterMime)
+      return { mime: row.posterMime, data: Buffer.from(row.posterData) };
+    if (!(row.imageMime || '').startsWith('video/'))
+      return { mime: row.imageMime, data: Buffer.from(row.imageData) };
+    const made = await this.makePoster({
+      mime: row.imageMime,
+      data: Buffer.from(row.imageData),
+    });
+    if (!made) throw new NotFoundException('첫 장면 사진이 없습니다.');
+    await this.bannerRepository.update(id, {
+      posterMime: made.mime,
+      posterData: made.data,
+    });
+    return made;
   }
 
   async image(id: string): Promise<{ mime: string; data: Buffer }> {
@@ -364,10 +402,13 @@ export class AdsService {
     file: { buffer?: Buffer; size?: number } | undefined,
   ) {
     const image = await this.checkImage(file);
+    const poster = await this.makePoster(image);
     const row: Partial<AdBanner> = {
       id: randomUUID(),
       imageMime: image.mime,
       imageData: image.data,
+      posterMime: poster?.mime ?? null,
+      posterData: poster?.data ?? null,
       imageVersion: Date.now().toString(36),
       clicks: 0,
       sortOrder: 0,
@@ -395,8 +436,11 @@ export class AdsService {
     await this.checkSlotRoom({ ...existing, ...patch }, id);
     if (file?.buffer?.length) {
       const image = await this.checkImage(file);
+      const poster = await this.makePoster(image);
       patch.imageMime = image.mime;
       patch.imageData = image.data;
+      patch.posterMime = poster?.mime ?? null;
+      patch.posterData = poster?.data ?? null;
       patch.imageVersion = Date.now().toString(36);
     }
     if (Object.keys(patch).length > 0)
