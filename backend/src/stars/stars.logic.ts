@@ -9,6 +9,8 @@ export interface StarSettings {
   dailyStars: number;
   /** 가입 축하 별 (0이면 안 줌) */
   signupStars: number;
+  /** 공지 채널에 들어와 있는 회원에게 한 번 주는 별 (0이면 안 줌) — 12/30 */
+  channelJoinStars: number;
   /** 한 번에 걸 수 있는 별 */
   betMin: number;
   betMax: number;
@@ -21,6 +23,7 @@ export const DEFAULT_STAR_SETTINGS: StarSettings = {
   resetHour: 0,
   dailyStars: 1,
   signupStars: 0,
+  channelJoinStars: 0,
   betMin: 1,
   betMax: 10,
   giftThreshold: 100,
@@ -40,6 +43,12 @@ export function normalizeStarSettings(raw: Partial<StarSettings>): StarSettings 
     resetHour: clampInt(raw.resetHour, 0, 23, DEFAULT_STAR_SETTINGS.resetHour),
     dailyStars: clampInt(raw.dailyStars, 0, 100, DEFAULT_STAR_SETTINGS.dailyStars),
     signupStars: clampInt(raw.signupStars, 0, 10000, DEFAULT_STAR_SETTINGS.signupStars),
+    channelJoinStars: clampInt(
+      raw.channelJoinStars,
+      0,
+      10000,
+      DEFAULT_STAR_SETTINGS.channelJoinStars,
+    ),
     betMin,
     betMax: Math.max(betMin, betMax),
     giftThreshold: clampInt(raw.giftThreshold, 1, 1000000, DEFAULT_STAR_SETTINGS.giftThreshold),

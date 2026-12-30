@@ -142,6 +142,7 @@ export class StarsService {
     const today = starDayKey(new Date(), s.resetHour);
     let gainedDaily = 0;
     let gainedSignup = 0;
+    let gainedChannel = 0;
 
     if (s.enabled) {
       if (!acc.signupGiven && s.signupStars > 0) {
@@ -159,6 +160,24 @@ export class StarsService {
       } else if (!acc.signupGiven) {
         acc.signupGiven = true;
       }
+      // 공지 채널에 들어와 있는 회원에게 한 번 (12/30) — 텔레그램을 새로 읽지 않고
+      // 가입할 때 저장해 둔 입장 기록을 쓴다
+      if (!acc.channelGiven && s.channelJoinStars > 0) {
+        const user = await this.users.findOne({ where: { telegramId } });
+        if (user?.noticeChannelJoinedAt) {
+          gainedChannel = s.channelJoinStars;
+          acc.channelGiven = true;
+          acc.balance += gainedChannel;
+          await this.ledger.save(
+            this.ledger.create({
+              telegramId,
+              delta: gainedChannel,
+              reason: 'channel',
+              memo: '공지 채널 입장',
+            }),
+          );
+        }
+      }
       if (acc.lastDailyDay !== today && s.dailyStars > 0) {
         gainedDaily = s.dailyStars;
         acc.balance += gainedDaily;
@@ -175,7 +194,13 @@ export class StarsService {
       await this.accounts.save(acc);
     }
 
-    return this.me(telegramId, { gainedDaily, gainedSignup, account: acc, settings: s });
+    return this.me(telegramId, {
+      gainedDaily,
+      gainedSignup,
+      gainedChannel,
+      account: acc,
+      settings: s,
+    });
   }
 
   async me(
@@ -183,6 +208,7 @@ export class StarsService {
     extra?: {
       gainedDaily?: number;
       gainedSignup?: number;
+      gainedChannel?: number;
       account?: StarAccount;
       settings?: StarSettings;
     },
@@ -198,6 +224,7 @@ export class StarsService {
       balance: acc.balance,
       gainedDaily: extra?.gainedDaily ?? 0,
       gainedSignup: extra?.gainedSignup ?? 0,
+      gainedChannel: extra?.gainedChannel ?? 0,
       gotToday: acc.lastDailyDay === today,
       nextResetAt: nextStarResetAt(new Date(), s.resetHour).toISOString(),
       dailyStars: s.dailyStars,
