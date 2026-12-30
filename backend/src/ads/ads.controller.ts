@@ -123,6 +123,16 @@ export class PublicAdsController {
     res.end(data);
   }
 
+  /** 영상 배너의 첫 장면 사진 (12/30) — 영상이 안 도는 곳에서 대신 깔아 준다 */
+  @Get('banners/:id/poster')
+  async poster(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const { mime, data } = await this.ads.poster(id);
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(data);
+  }
+
   @Post('banners/:id/click')
   @HttpCode(204)
   async click(@Param('id', ParseUUIDPipe) id: string) {

@@ -91,6 +91,7 @@ import { AddStarChannelGiven1766000000000 } from './1766000000000-AddStarChannel
 import { AddStarDrafts1766100000000 } from './1766100000000-AddStarDrafts';
 import { AddStarDraftKorean1766200000000 } from './1766200000000-AddStarDraftKorean';
 import { AddPopups1766300000000 } from './1766300000000-AddPopups';
+import { AddBannerPoster1766400000000 } from './1766400000000-AddBannerPoster';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -178,4 +179,5 @@ export const ALL_MIGRATIONS = [
   AddStarDrafts1766100000000,
   AddStarDraftKorean1766200000000,
   AddPopups1766300000000,
+  AddBannerPoster1766400000000,
 ];

@@ -25,6 +25,15 @@ export class BannerImageService {
 
   constructor(private readonly video: BannerVideoService) {}
 
+  /**
+   * 영상 배너의 첫 장면 사진 (12/30). 사진 배너면 만들 것이 없어 null.
+   * 영상이 돌지 않는 곳(텔레그램 PC 앱)에서 이 사진을 대신 깔아 준다.
+   */
+  async poster(mime: string, data: Buffer) {
+    if (!mime.startsWith('video/')) return null;
+    return this.video.poster(data);
+  }
+
   async prepare(
     buffer: Buffer | undefined,
   ): Promise<{ mime: string; data: Buffer } | null> {

@@ -50,6 +50,48 @@ export class BannerVideoService {
     return found;
   }
 
+  /**
+   * 영상의 첫 장면을 사진 한 장으로 뽑는다 (12/30).
+   * 텔레그램 PC 앱처럼 영상이 돌지 않는 곳에서 이 사진을 대신 깔아 준다.
+   * 못 뽑으면 null — 광고 올리는 일 자체는 막지 않는다.
+   */
+  async poster(buffer: Buffer): Promise<{ mime: string; data: Buffer } | null> {
+    const ffmpeg = this.resolveFfmpeg();
+    if (!ffmpeg) return null;
+    const dir = await mkdtemp(join(tmpdir(), 'banner-poster-'));
+    const input = join(dir, 'in');
+    const output = join(dir, 'poster.jpg');
+    try {
+      await writeFile(input, buffer);
+      await run(
+        ffmpeg,
+        [
+          '-y',
+          '-ss',
+          '0.1',
+          '-i',
+          input,
+          '-frames:v',
+          '1',
+          '-vf',
+          `scale=${BANNER_WIDTH}:${BANNER_HEIGHT}:force_original_aspect_ratio=increase,crop=${BANNER_WIDTH}:${BANNER_HEIGHT}`,
+          '-q:v',
+          '4',
+          output,
+        ],
+        { timeout: 60_000, maxBuffer: 8 * 1024 * 1024 },
+      );
+      const data = await readFile(output);
+      if (!data.length) return null;
+      return { mime: 'image/jpeg', data };
+    } catch (err) {
+      this.logger.warn(`첫 장면 사진 뽑기 실패: ${String(err)}`);
+      return null;
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
   async prepare(buffer: Buffer): Promise<{ mime: string; data: Buffer }> {
     const ffmpeg = this.resolveFfmpeg();
     if (!ffmpeg)
