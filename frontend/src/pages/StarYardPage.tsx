@@ -64,71 +64,113 @@ function PredictionCard({
   onBet: (id: string, side: number) => void;
 }) {
   const sum = item.totals.reduce((s, v) => s + v, 0);
-  const done = item.status === 'settled';
+  const settled = item.status === 'settled';
+  const voided = item.status === 'void';
+  const waiting = item.closed && !settled && !voided;
+  const live = !item.closed && !settled && !voided;
   const mine = item.myBet;
+
+  // 12/30: 진행중 / 마감 / 끝남 / 취소됨을 한눈에
+  const chip = live
+    ? { text: '진행중', cls: 'bg-emerald-400/15 text-emerald-400' }
+    : waiting
+      ? { text: '마감 · 결과 기다리는 중', cls: 'bg-amber-400/15 text-amber-400' }
+      : settled
+        ? { text: '끝남', cls: 'bg-nl-elev text-nl-muted' }
+        : { text: '취소됨', cls: 'bg-rose-400/15 text-rose-300' };
+
   return (
-    <div className="rounded-[18px] bg-nl-card p-4">
-      <p className="text-[15.5px] font-bold leading-[1.35] text-nl-text">{item.question}</p>
-      <div className="mt-1 flex items-center gap-2 text-[12px]">
-        <span className="font-bold text-[#ffd98a]">⭐ {sum}</span>
-        <span className="text-nl-muted">·</span>
-        <span className="text-nl-muted">{item.closed ? '마감' : leftText(item.closesAt)}</span>
-      </div>
+    <div
+      className={`overflow-hidden rounded-[18px] ${live ? 'bg-nl-card' : 'bg-[#101a27] opacity-90'}`}
+    >
+      <div className={`h-[3px] w-full ${live ? 'bg-emerald-400' : 'bg-nl-muted/40'}`} />
+      <div className="p-4">
+        <div className="flex items-start gap-2">
+          <p
+            className={`flex-1 text-[15.5px] font-bold leading-[1.35] ${
+              live ? 'text-nl-text' : 'text-[#aab8c9]'
+            }`}
+          >
+            {item.question}
+          </p>
+          <span className={`shrink-0 rounded-lg px-2 py-[3px] text-[11px] font-extrabold ${chip.cls}`}>
+            {chip.text}
+          </span>
+        </div>
 
-      <div className={`mt-3 grid gap-2 ${item.options.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        {item.options.map((label, i) => {
-          const pct = sum ? Math.round((item.totals[i] / sum) * 1000) / 10 : Math.round(1000 / item.options.length) / 10;
-          const picked = mine?.side === i;
-          const won = done && item.answer === i;
-          return (
-            <button
-              key={label + i}
-              type="button"
-              disabled={item.closed || Boolean(mine)}
-              onClick={() => onBet(item.id, i)}
-              className={`relative overflow-hidden rounded-xl px-3 py-2.5 text-left transition ${
-                won ? 'bg-[#1f3a2c]' : picked ? 'bg-[#1c2d44]' : 'bg-nl-elev'
-              } ${item.closed || mine ? '' : 'active:scale-[0.98]'}`}
-            >
-              <span
-                className="absolute inset-y-0 left-0 bg-[#2a4a6b] opacity-50"
-                style={{ width: `${pct}%` }}
-              />
-              <span className="relative flex items-center justify-between gap-1">
-                <span className="truncate text-[13.5px] font-bold text-nl-text">
-                  {picked && <span className="text-[#9cc4ee]">● </span>}
-                  {label}
-                </span>
-                <span className="shrink-0 text-[12px] font-bold text-nl-muted">{pct}%</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+        <div className="mt-1 flex items-center gap-2 text-[12px]">
+          <span className="font-bold text-[#ffd98a]">⭐ {sum}</span>
+          <span className="text-nl-muted">·</span>
+          <span className="text-nl-muted">
+            {voided
+              ? '건 별은 돌려드렸어요'
+              : item.closed
+                ? `${new Date(item.closesAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })} 마감`
+                : leftText(item.closesAt)}
+          </span>
+        </div>
 
-      {mine && (
-        <p className="mt-2 text-[12px] text-nl-muted">
-          내가 건 별 <b className="text-[#ffd98a]">⭐ {mine.amount}</b>
-          {done && (
-            <>
-              {' · '}
-              {mine.payout ? (
-                <b className="text-emerald-400">⭐ {mine.payout} 받음</b>
-              ) : (
-                <span className="text-rose-400">못 맞힘</span>
-              )}
-            </>
-          )}
-        </p>
-      )}
-      {done && item.answer != null && (
-        <p className="mt-1 text-[12px] text-nl-muted">
-          정답 <b className="text-nl-text">{item.options[item.answer]}</b>
-        </p>
-      )}
-      {item.status === 'void' && (
-        <p className="mt-1 text-[12px] text-amber-400">취소된 예감 — 건 별은 돌려드렸어요</p>
-      )}
+        {!voided && (
+          <div className={`mt-3 grid gap-2 ${item.options.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {item.options.map((label, i) => {
+              const pct = sum
+                ? Math.round((item.totals[i] / sum) * 1000) / 10
+                : Math.round(1000 / item.options.length) / 10;
+              const picked = mine?.side === i;
+              const won = settled && item.answer === i;
+              const lost = settled && item.answer !== i;
+              return (
+                <button
+                  key={label + i}
+                  type="button"
+                  disabled={item.closed || Boolean(mine)}
+                  onClick={() => onBet(item.id, i)}
+                  className={`relative overflow-hidden rounded-xl px-3 py-2.5 text-left transition ${
+                    won
+                      ? 'bg-[#16321f] ring-[1.5px] ring-emerald-600'
+                      : picked && live
+                        ? 'bg-[#1c2d44]'
+                        : 'bg-nl-elev'
+                  } ${item.closed || mine ? '' : 'active:scale-[0.98]'}`}
+                >
+                  <span
+                    className={`absolute inset-y-0 left-0 ${won ? 'bg-emerald-700/35' : lost ? 'bg-[#2b3747]/50' : 'bg-[#2a4a6b] opacity-50'}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                  <span className="relative flex items-center justify-between gap-1">
+                    <span
+                      className={`truncate text-[13.5px] font-bold ${
+                        live || won ? 'text-nl-text' : 'text-[#9fb0c4]'
+                      }`}
+                    >
+                      {picked && <span className="text-[#9cc4ee]">● </span>}
+                      {label}
+                      {won && ' ✓'}
+                    </span>
+                    <span className="shrink-0 text-[12px] font-bold text-nl-muted">{pct}%</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {mine && (
+          <p className="mt-2 text-[12px] text-nl-muted">
+            내가 건 별 <b className="text-[#ffd98a]">⭐ {mine.amount}</b>
+            {settled && (
+              <>
+                {' · '}
+                {mine.payout ? (
+                  <b className="text-emerald-400">⭐ {mine.payout} 받음</b>
+                ) : (
+                  <span className="text-rose-400">못 맞힘</span>
+                )}
+              </>
+            )}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
