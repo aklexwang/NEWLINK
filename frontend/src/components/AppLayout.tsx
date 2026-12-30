@@ -12,6 +12,7 @@ import { NewLinkLogo } from './NewLinkLogo';
 import { HOME_RESET_EVENT } from '../utils/homeReset';
 import { BottomNav } from './BottomNav';
 import { ScrollTopButton } from './ScrollTopButton';
+import { AppPopupHost } from './AppPopup';
 import { useAuth } from '../providers/AuthProvider';
 import { checkInOnce, resetStars } from '../utils/starStore';
 
@@ -193,6 +194,8 @@ export function AppLayout() {
       <SideDrawerHost />
       <ChannelJoinSheet />
       <EmergencyNotice />
+      {/* 회원앱 팝업 (12/30) */}
+      <AppPopupHost />
     </div>
   );
 }

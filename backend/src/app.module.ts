@@ -18,6 +18,7 @@ import { PromoModule } from './promo/promo.module';
 import { RankingModule } from './ranking/ranking.module';
 import { SeoModule } from './seo/seo.module';
 import { StatsModule } from './stats/stats.module';
+import { PopupsModule } from './popups/popups.module';
 import { StarsModule } from './stars/stars.module';
 import { UsersModule } from './users/users.module';
 import { isPostgresConfig } from './common/db-types';
@@ -98,6 +99,7 @@ function truthy(value: string | undefined): boolean {
     AuthModule,
     UsersModule,
     StarsModule,
+    PopupsModule,
     CategoriesModule,
     ChannelsModule,
     AdminModule,
