@@ -173,6 +173,12 @@ export class AdminStarsController {
     return this.stars.voidPrediction(id);
   }
 
+  /** 예감 지우기 (12/30) — 취소했거나 정산한 예감을 목록에서 아주 없앤다 */
+  @Delete('predictions/:id')
+  removeOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.stars.deletePrediction(id);
+  }
+
   @Delete('predictions/:id')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.stars.removePrediction(id);

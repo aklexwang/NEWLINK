@@ -136,8 +136,8 @@ export function AdminStarsPage() {
       <div>
         <h1 className="text-[20px] font-extrabold text-nl-text">달 · 달맞이</h1>
         <p className="mt-1 text-[12.5px] text-nl-muted">
-          시험 중 — 회원 화면에는 <b>umbra.newlink-bez.pages.dev</b> 에서만 보입니다. 기존 주소에는
-          달이 쌓이지도, 나오지도 않습니다.
+          지금은 <b>umbra.newlink-bez.pages.dev</b> 에서만 회원에게 보입니다. <b>2027년 1월 1일</b>에
+          기존 회원 주소에도 똑같이 올라갑니다.
         </p>
       </div>
 
@@ -599,6 +599,29 @@ export function AdminStarsPage() {
                   >
                     달 건 회원 보기 ({p.totals.reduce((s, v) => s + v, 0)}개)
                   </button>
+                  {/* 12/30: 취소했거나 정산한 예감도 지울 수 있게 (진행중은 건 달이 없을 때만) */}
+                  {(p.status !== 'open' || p.totals.reduce((s, v) => s + v, 0) === 0) && (
+                    <button
+                      type="button"
+                      className={btnGhost}
+                      onClick={() => {
+                        if (confirmId !== p.id) {
+                          setConfirmId(p.id);
+                          showToast('한 번 더 누르면 지웁니다');
+                          return;
+                        }
+                        void deletePrediction(p.id)
+                          .then(async () => {
+                            setConfirmId(null);
+                            setPredictions(await listAdminPredictions());
+                            showToast('지웠어요');
+                          })
+                          .catch(() => showToast('지우지 못했어요'));
+                      }}
+                    >
+                      {confirmId === p.id ? '한 번 더 누르면 삭제' : '지우기'}
+                    </button>
+                  )}
                 </div>
                 {p.status === 'open' && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -626,27 +649,6 @@ export function AdminStarsPage() {
                     >
                       취소 (달 돌려주기)
                     </button>
-                    {p.totals.reduce((s, v) => s + v, 0) === 0 && (
-                      <button
-                        type="button"
-                        className={btnGhost}
-                        onClick={() => {
-                          if (confirmId !== p.id) {
-                            setConfirmId(p.id);
-                            showToast('한 번 더 누르면 지웁니다');
-                            return;
-                          }
-                          void deletePrediction(p.id)
-                            .then(async () => {
-                              setConfirmId(null);
-                              setPredictions(await listAdminPredictions());
-                            })
-                            .catch(() => showToast('지우지 못했어요'));
-                        }}
-                      >
-                        {confirmId === p.id ? '한 번 더 누르면 삭제' : '지우기'}
-                      </button>
-                    )}
                   </div>
                 )}
                 {p.status === 'settled' && p.answer != null && (

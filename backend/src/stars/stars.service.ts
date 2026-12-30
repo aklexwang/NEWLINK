@@ -366,6 +366,26 @@ export class StarsService {
   }
 
   /** 문제를 취소하고 건 별을 그대로 돌려준다 */
+  /**
+   * 예감 아주 지우기 (12/30 사장님 지시 — 시험용으로 올린 예감 정리).
+   * 진행 중인 예감은 걸어 둔 달을 돌려주기 전이라 못 지운다. 먼저 취소해야 한다.
+   * 지워도 달이 오가던 기록(달 내역)은 그대로 남는다.
+   */
+  async deletePrediction(predictionId: string) {
+    const p = await this.predictions.findOne({ where: { id: predictionId } });
+    if (!p) throw new NotFoundException('없는 예감이에요.');
+    if (p.status === 'open') {
+      const live = await this.bets.count({ where: { predictionId } });
+      if (live)
+        throw new BadRequestException(
+          '아직 진행 중이고 건 달이 있어요. 먼저 취소해서 달을 돌려준 뒤에 지워 주세요.',
+        );
+    }
+    const removed = await this.bets.delete({ predictionId });
+    await this.predictions.delete({ id: predictionId });
+    return { ok: true, bets: removed.affected ?? 0 };
+  }
+
   async voidPrediction(predictionId: string) {
     const p = await this.predictions.findOne({ where: { id: predictionId } });
     if (!p) throw new NotFoundException('없는 예감이에요.');
