@@ -7,12 +7,17 @@ import {
   handleGiftRequest,
   listAdminPredictions,
   listGiftRequests,
+  hideStarDraft,
   listPredictionBets,
+  listStarDrafts,
+  publishStarDraft,
+  refreshStarDrafts,
   listStarMembers,
   saveStarSettings,
   settlePrediction,
   voidPrediction,
   type StarBetList,
+  type StarDraftRow,
   type StarGiftRow,
   type StarMemberRow,
   type StarPrediction,
@@ -38,7 +43,18 @@ const btnGhost =
 /** 별 (12/28) — 시험 중이라 회원에게는 umbra 주소에서만 보인다 */
 export function AdminStarsPage() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState<'settings' | 'predictions' | 'members' | 'gifts'>('settings');
+  const [tab, setTab] = useState<'settings' | 'drafts' | 'predictions' | 'members' | 'gifts'>(
+    'settings',
+  );
+  // 가져온 예감 거리 (12/30)
+  const [drafts, setDrafts] = useState<StarDraftRow[]>([]);
+  const [draftEdit, setDraftEdit] = useState<{
+    id: string;
+    question: string;
+    options: string[];
+    closesAt: string;
+  } | null>(null);
+  const [draftBusy, setDraftBusy] = useState(false);
   const [settings, setSettings] = useState<StarSettings | null>(null);
   const [settingsError, setSettingsError] = useState(false);
   const [predictions, setPredictions] = useState<StarPrediction[]>([]);
@@ -65,6 +81,7 @@ export function AdminStarsPage() {
     void listAdminPredictions().then(setPredictions).catch(() => undefined);
     void listStarMembers().then(setMembers).catch(() => undefined);
     void listGiftRequests('all').then(setGifts).catch(() => undefined);
+    void listStarDrafts('new').then(setDrafts).catch(() => undefined);
   }, []);
 
   useEffect(loadAll, [loadAll]);
@@ -126,6 +143,7 @@ export function AdminStarsPage() {
       <div className="flex gap-1.5">
         {([
           ['settings', '설정'],
+          ['drafts', '가져온 문제'],
           ['predictions', '예감 문제'],
           ['members', '회원 별'],
           ['gifts', '선물 신청'],
@@ -246,6 +264,190 @@ export function AdminStarsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {tab === 'drafts' && (
+        <>
+          <div className={card}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-bold text-nl-text">가져온 예감 거리</h2>
+                <p className="mt-1 text-[12.5px] text-nl-muted">
+                  한국 관련 문제를 하루 두 번(09:25·21:25) 받아 둡니다. 회원 화면에는 안 나가고,
+                  여기서 <b>우리 말로 고쳐 올려야</b> 예감이 됩니다.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={btn}
+                disabled={draftBusy}
+                onClick={() => {
+                  setDraftBusy(true);
+                  void refreshStarDrafts()
+                    .then(async (r) => {
+                      setDrafts(await listStarDrafts('new'));
+                      showToast(`새로 ${r.added}개 · 대기 ${r.total}개`);
+                    })
+                    .catch(() => showToast('가져오지 못했어요'))
+                    .finally(() => setDraftBusy(false));
+                }}
+              >
+                지금 가져오기
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {drafts.map((d) => {
+              const editing = draftEdit?.id === d.id;
+              return (
+                <div key={d.id} className={card}>
+                  <p className="text-[14.5px] font-bold text-nl-text">{d.question}</p>
+                  <p className="mt-1 text-[12px] text-nl-muted">
+                    {d.options.map((o, i) => `${o} ${Math.round((d.prices[i] ?? 0) * 100)}%`).join(' · ')}
+                    {d.closesAt && ` · 마감 ${new Date(d.closesAt).toLocaleString('ko-KR')}`}
+                  </p>
+                  <a
+                    href={d.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-block text-[11.5px] text-[#9cc4ee] underline"
+                  >
+                    원문 보기
+                  </a>
+
+                  {!editing ? (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        className={btn}
+                        onClick={() =>
+                          setDraftEdit({
+                            id: d.id,
+                            question: d.question,
+                            options: d.options.length >= 2 ? [...d.options] : ['예', '아니오'],
+                            closesAt: d.closesAt ? toLocalInput(new Date(d.closesAt)) : '',
+                          })
+                        }
+                      >
+                        우리 말로 고쳐 올리기
+                      </button>
+                      <button
+                        type="button"
+                        className={btnGhost}
+                        onClick={() =>
+                          void hideStarDraft(d.id)
+                            .then(async () => setDrafts(await listStarDrafts('new')))
+                            .catch(() => showToast('숨기지 못했어요'))
+                        }
+                      >
+                        숨기기
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-3 space-y-2">
+                      <div>
+                        <span className={label}>질문 (한글로)</span>
+                        <input
+                          className={input}
+                          value={draftEdit.question}
+                          onChange={(e) =>
+                            setDraftEdit({ ...draftEdit, question: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {draftEdit.options.map((o, i) => (
+                          <div key={i}>
+                            <span className={label}>보기 {i + 1}</span>
+                            <input
+                              className={input}
+                              value={o}
+                              onChange={(e) => {
+                                const next = [...draftEdit.options];
+                                next[i] = e.target.value;
+                                setDraftEdit({ ...draftEdit, options: next });
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <div>
+                          <span className={label}>마감 날짜</span>
+                          <input
+                            type="date"
+                            className={input}
+                            value={draftEdit.closesAt.slice(0, 10)}
+                            onChange={(e) =>
+                              setDraftEdit({
+                                ...draftEdit,
+                                closesAt: `${e.target.value}T${draftEdit.closesAt.slice(11) || '00:00'}`,
+                              })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <span className={label}>마감 시각</span>
+                          <input
+                            type="time"
+                            className={input}
+                            value={draftEdit.closesAt.slice(11) || '00:00'}
+                            onChange={(e) =>
+                              setDraftEdit({
+                                ...draftEdit,
+                                closesAt: `${draftEdit.closesAt.slice(0, 10) || toLocalInput(new Date()).slice(0, 10)}T${e.target.value}`,
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          className={btn}
+                          disabled={
+                            !draftEdit.question.trim() ||
+                            draftEdit.options.some((o) => !o.trim()) ||
+                            draftEdit.closesAt.length < 16
+                          }
+                          onClick={() =>
+                            void publishStarDraft(draftEdit.id, {
+                              question: draftEdit.question,
+                              options: draftEdit.options,
+                              closesAt: new Date(draftEdit.closesAt).toISOString(),
+                            })
+                              .then(async () => {
+                                setDraftEdit(null);
+                                setDrafts(await listStarDrafts('new'));
+                                setPredictions(await listAdminPredictions());
+                                showToast('예감으로 올렸어요');
+                              })
+                              .catch(() => showToast('올리지 못했어요'))
+                          }
+                        >
+                          예감으로 올리기
+                        </button>
+                        <button
+                          type="button"
+                          className={btnGhost}
+                          onClick={() => setDraftEdit(null)}
+                        >
+                          그만두기
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {!drafts.length && (
+              <p className="py-8 text-center text-[13px] text-nl-muted">
+                대기 중인 문제가 없어요. [지금 가져오기]를 눌러 보세요.
+              </p>
+            )}
+          </div>
+        </>
       )}
 
       {tab === 'predictions' && (

@@ -211,6 +211,53 @@ export async function listPredictionBets(id: string) {
   return data;
 }
 
+// 가져온 예감 거리 (12/30)
+export interface StarDraftRow {
+  id: string;
+  source: string;
+  sourceId: string;
+  link: string;
+  question: string;
+  options: string[];
+  prices: number[];
+  closesAt: string | null;
+  status: 'new' | 'used' | 'hidden';
+  predictionId: string | null;
+  resolvedIndex: number | null;
+  resolvedAt: string | null;
+}
+
+export async function listStarDrafts(status: 'new' | 'used' | 'all' = 'new') {
+  const { data } = await apiClient.get<{ items: StarDraftRow[] }>('/admin/stars/drafts', {
+    params: { status },
+    headers: getAdminAuthHeaders(),
+  });
+  return data.items;
+}
+
+export async function refreshStarDrafts() {
+  const { data } = await apiClient.post<{ added: number; updated: number; total: number }>(
+    '/admin/stars/drafts/refresh',
+    {},
+    { headers: getAdminAuthHeaders() },
+  );
+  return data;
+}
+
+export async function publishStarDraft(
+  id: string,
+  body: { question: string; options: string[]; closesAt: string },
+) {
+  const { data } = await apiClient.post(`/admin/stars/drafts/${id}/publish`, body, {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}
+
+export async function hideStarDraft(id: string) {
+  await apiClient.post(`/admin/stars/drafts/${id}/hide`, {}, { headers: getAdminAuthHeaders() });
+}
+
 export interface StarGiftRow {
   id: string;
   telegramId: number;

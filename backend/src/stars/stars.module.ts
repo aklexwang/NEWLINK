@@ -4,6 +4,8 @@ import { AppSetting } from '../ads/app-setting.entity';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../users/user.entity';
 import { UsersModule } from '../users/users.module';
+import { StarDraft } from './star-draft.entity';
+import { StarDraftService } from './star-draft.service';
 import {
   StarAccount,
   StarBet,
@@ -23,6 +25,7 @@ import { StarsService } from './stars.service';
       StarPrediction,
       StarBet,
       StarGiftRequest,
+      StarDraft,
       AppSetting,
       User,
     ]),
@@ -30,7 +33,7 @@ import { StarsService } from './stars.service';
     UsersModule,
   ],
   controllers: [StarsController, AdminStarsController],
-  providers: [StarsService],
-  exports: [StarsService],
+  providers: [StarsService, StarDraftService],
+  exports: [StarsService, StarDraftService],
 })
 export class StarsModule {}
