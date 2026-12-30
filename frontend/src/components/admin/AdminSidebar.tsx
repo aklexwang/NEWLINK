@@ -76,6 +76,8 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/search-terms', label: '검색 금지어', icon: <SearchX /> },
       { to: '/admin/feed-filter', label: '홈 피드 방 고르기', icon: <Filter /> },
       { to: '/admin/notices', label: '공지', icon: <BellRing /> },
+      // 팝업 관리 (12/30)
+      { to: '/admin/popups', label: '팝업 관리', icon: <Megaphone /> },
       { to: '/admin/accounts', label: '관리자 계정', icon: <UserCog />, ownerOnly: true },
       { to: '/admin/security', label: '보안 설정', icon: <ShieldCheck />, ownerOnly: true },
     ],

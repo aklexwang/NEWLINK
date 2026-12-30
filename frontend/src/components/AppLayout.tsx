@@ -12,6 +12,7 @@ import { NewLinkLogo } from './NewLinkLogo';
 import { HOME_RESET_EVENT } from '../utils/homeReset';
 import { BottomNav } from './BottomNav';
 import { ScrollTopButton } from './ScrollTopButton';
+import { AppPopupHost } from './AppPopup';
 
 /** 화면(경로)별 스크롤 위치. 뒤로 가기 때 복원하는 데 쓴다 */
 const savedScroll = new Map<string, number>();
@@ -185,6 +186,8 @@ export function AppLayout() {
       <SideDrawerHost />
       <ChannelJoinSheet />
       <EmergencyNotice />
+      {/* 회원앱 팝업 (12/30) */}
+      <AppPopupHost />
     </div>
   );
 }
