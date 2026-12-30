@@ -14,6 +14,7 @@ import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { TelegramUserParam } from '../auth/telegram-user.decorator';
 import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
+import { StarDraftService } from './star-draft.service';
 import { StarsService } from './stars.service';
 import { UmbraOnlyGuard } from './umbra-only.guard';
 
@@ -63,7 +64,42 @@ export class StarsController {
 @Controller('admin/stars')
 @UseGuards(TelegramAuthGuard, TelegramAdminGuard)
 export class AdminStarsController {
-  constructor(private readonly stars: StarsService) {}
+  constructor(
+    private readonly stars: StarsService,
+    private readonly drafts: StarDraftService,
+  ) {}
+
+  // ---- 가져온 예감 거리 (대기함) 12/30 ----
+
+  @Get('drafts')
+  listDrafts(@Query('status') status?: string) {
+    return this.drafts.list(status || 'new').then((items) => ({ items }));
+  }
+
+  /** 지금 바로 가져오기 */
+  @Post('drafts/refresh')
+  async refreshDrafts() {
+    const r = await this.drafts.refresh();
+    await this.drafts.checkResolved();
+    return r;
+  }
+
+  /** 대기함의 것을 우리 말로 고쳐서 예감으로 올린다 */
+  @Post('drafts/:id/publish')
+  async publishDraft(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body()
+    body: { question: string; options: string[]; closesAt: string },
+  ) {
+    const created = await this.stars.createPrediction(body);
+    await this.drafts.markUsed(id, created.id);
+    return created;
+  }
+
+  @Post('drafts/:id/hide')
+  hideDraft(@Param('id', ParseUUIDPipe) id: string) {
+    return this.drafts.hide(id).then(() => ({ ok: true }));
+  }
 
   @Get('settings')
   settings() {
