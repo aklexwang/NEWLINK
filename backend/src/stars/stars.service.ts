@@ -123,7 +123,7 @@ export class StarsService {
   ): Promise<number> {
     const acc = await this.account(telegramId);
     const next = acc.balance + delta;
-    if (next < 0) throw new BadRequestException('별이 모자라요.');
+    if (next < 0) throw new BadRequestException('달이 모자라요.');
     acc.balance = next;
     await this.accounts.save(acc);
     await this.ledger.save(
@@ -251,7 +251,7 @@ export class StarsService {
     }));
   }
 
-  // ---------- 별마당 ----------
+  // ---------- 달맞이 ----------
 
   async listPredictions(telegramId: number | null, forAdmin = false) {
     const rows = await this.predictions.find({
@@ -301,12 +301,12 @@ export class StarsService {
 
   async bet(telegramId: number, predictionId: string, side: string, amount: number) {
     const s = await this.getSettings();
-    if (!s.enabled) throw new BadRequestException('지금은 별마당을 쉬고 있어요.');
+    if (!s.enabled) throw new BadRequestException('지금은 달맞이를 쉬고 있어요.');
     const index = sideIndex(side);
     if (index < 0) throw new BadRequestException('어느 쪽인지 골라 주세요.');
     const value = Math.round(Number(amount));
     if (!Number.isFinite(value) || value < s.betMin || value > s.betMax)
-      throw new BadRequestException(`별은 ${s.betMin}~${s.betMax}개까지 걸 수 있어요.`);
+      throw new BadRequestException(`달은 ${s.betMin}~${s.betMax}개까지 걸 수 있어요.`);
 
     const p = await this.predictions.findOne({ where: { id: predictionId } });
     if (!p) throw new NotFoundException('없는 예감이에요.');
@@ -316,7 +316,7 @@ export class StarsService {
     if (index >= options.length)
       throw new BadRequestException('없는 보기예요.');
     const already = await this.bets.findOne({ where: { predictionId, telegramId } });
-    if (already) throw new BadRequestException('이미 별을 걸었어요.');
+    if (already) throw new BadRequestException('이미 달을 걸었어요.');
 
     await this.move(telegramId, -value, 'bet', p.question.slice(0, 100));
     await this.bets.save(
@@ -433,7 +433,7 @@ export class StarsService {
 
   async removePrediction(id: string) {
     const bets = await this.bets.count({ where: { predictionId: id } });
-    if (bets) throw new BadRequestException('이미 별을 건 사람이 있어요. 취소(별 돌려주기)를 쓰세요.');
+    if (bets) throw new BadRequestException('이미 달을 건 사람이 있어요. 취소(달 돌려주기)를 쓰세요.');
     await this.predictions.delete({ id });
     return { ok: true };
   }
@@ -485,7 +485,7 @@ export class StarsService {
     const s = await this.getSettings();
     const acc = await this.account(telegramId);
     if (acc.balance < s.giftThreshold)
-      throw new BadRequestException(`별 ${s.giftThreshold}개부터 신청할 수 있어요.`);
+      throw new BadRequestException(`달 ${s.giftThreshold}개부터 신청할 수 있어요.`);
     const already = await this.gifts.findOne({ where: { telegramId, status: 'pending' } });
     if (already) throw new BadRequestException('이미 신청이 들어가 있어요.');
     await this.gifts.save(
@@ -533,7 +533,7 @@ export class StarsService {
     return { ok: true };
   }
 
-  // ---------- 어드민: 회원별 별 ----------
+  // ---------- 어드민: 회원별 달 ----------
 
   async listMembers(q: string | undefined, limit = 50) {
     const qb = this.accounts
@@ -568,7 +568,7 @@ export class StarsService {
   async grant(telegramId: number, amount: number, memo?: string) {
     const value = Math.round(Number(amount));
     if (!Number.isFinite(value) || value === 0)
-      throw new BadRequestException('줄 별 개수를 넣어 주세요.');
+      throw new BadRequestException('줄 달 개수를 넣어 주세요.');
     const balance = await this.move(telegramId, value, 'admin', memo ?? '관리자 지급');
     return { ok: true, balance };
   }

@@ -18,13 +18,13 @@ import { StarDraftService } from './star-draft.service';
 import { StarsService } from './stars.service';
 import { UmbraOnlyGuard } from './umbra-only.guard';
 
-/** 회원용 별 (umbra 주소에서만) */
+/** 회원용 달 (umbra 주소에서만) */
 @Controller('stars')
 @UseGuards(UmbraOnlyGuard, TelegramAuthGuard)
 export class StarsController {
   constructor(private readonly stars: StarsService) {}
 
-  /** 앱에 들어올 때 호출 — 오늘치 별을 아직 안 받았으면 준다 (텔레그램 로그인만 하면 받는다) */
+  /** 앱에 들어올 때 호출 — 오늘치 달을 아직 안 받았으면 준다 (텔레그램 로그인만 하면 받는다) */
   @Post('check-in')
   checkIn(@TelegramUserParam() user: TelegramUser) {
     return this.stars.checkIn(user.id);
@@ -60,7 +60,7 @@ export class StarsController {
   }
 }
 
-/** 어드민용 별 설정·관리 */
+/** 어드민용 달 설정·관리 */
 @Controller('admin/stars')
 @UseGuards(TelegramAuthGuard, TelegramAdminGuard)
 export class AdminStarsController {
@@ -152,7 +152,7 @@ export class AdminStarsController {
     return this.stars.updatePrediction(id, body);
   }
 
-  /** 이 예감에 별을 건 회원들 */
+  /** 이 예감에 달을 건 회원들 */
   @Get('predictions/:id/bets')
   bets(@Param('id', ParseUUIDPipe) id: string) {
     return this.stars.listBets(id);

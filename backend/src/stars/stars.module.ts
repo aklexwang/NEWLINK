@@ -16,7 +16,7 @@ import {
 import { AdminStarsController, StarsController } from './stars.controller';
 import { StarsService } from './stars.service';
 
-/** 별 (12/28) — umbra 시험 주소 전용. 기존 보상(TON)과 완전히 분리 */
+/** 달 (12/28) — umbra 시험 주소 전용. 기존 보상(TON)과 완전히 분리 */
 @Module({
   imports: [
     TypeOrmModule.forFeature([

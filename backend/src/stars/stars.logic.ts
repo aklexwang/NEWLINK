@@ -1,20 +1,20 @@
-/** 별 설정·계산 (DB 없이 혼자 돌아가는 부분 — 시험으로 확인한다) */
+/** 달 설정·계산 (DB 없이 혼자 돌아가는 부분 — 시험으로 확인한다) */
 
 export interface StarSettings {
   /** 켜짐/꺼짐. 꺼면 회원 화면에서 별이 사라진다 */
   enabled: boolean;
   /** 하루가 바뀌는 시각 (한국시간 0~23시) */
   resetHour: number;
-  /** 하루에 주는 별 */
+  /** 하루에 주는 달 */
   dailyStars: number;
-  /** 가입 축하 별 (0이면 안 줌) */
+  /** 가입 축하 달 (0이면 안 줌) */
   signupStars: number;
-  /** 공지 채널에 들어와 있는 회원에게 한 번 주는 별 (0이면 안 줌) — 12/30 */
+  /** 공지 채널에 들어와 있는 회원에게 한 번 주는 달 (0이면 안 줌) — 12/30 */
   channelJoinStars: number;
-  /** 한 번에 걸 수 있는 별 */
+  /** 한 번에 걸 수 있는 달 */
   betMin: number;
   betMax: number;
-  /** 선물 신청 버튼이 켜지는 별 */
+  /** 선물 신청 버튼이 켜지는 달 */
   giftThreshold: number;
 }
 
@@ -67,7 +67,7 @@ export function starDayKey(now: Date, resetHour: number): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-/** 다음 별을 받을 수 있는 시각 */
+/** 다음 달을 받을 수 있는 시각 */
 export function nextStarResetAt(now: Date, resetHour: number): Date {
   const kst = new Date(now.getTime() + KST_OFFSET_MS);
   const next = new Date(kst);
@@ -84,9 +84,9 @@ export interface SettleBet {
 }
 
 /**
- * 정산: 진 쪽이 건 별을 맞힌 사람들이 "자기가 건 비율대로" 나눠 가진다.
- * 돌려주는 값은 그 사람이 받게 될 별 (자기가 건 별 + 딴 별).
- * 나누고 남는 별은 버리지 않고 많이 건 사람부터 하나씩 더 준다.
+ * 정산: 진 쪽이 건 달을 맞힌 사람들이 "자기가 건 비율대로" 나눠 가진다.
+ * 돌려주는 값은 그 사람이 받게 될 달 (자기가 건 달 + 딴 달).
+ * 나누고 남는 달은 버리지 않고 많이 건 사람부터 하나씩 더 준다.
  */
 export function settlePayouts(
   bets: readonly SettleBet[],
@@ -107,7 +107,7 @@ export function settlePayouts(
     given += extra;
     return { bet: b, extra };
   });
-  // 남은 별은 많이 건 사람부터 하나씩
+  // 남은 달은 많이 건 사람부터 하나씩
   let left = loserPool - given;
   shares.sort((x, y) => y.bet.amount - x.bet.amount);
   for (const s of shares) {
