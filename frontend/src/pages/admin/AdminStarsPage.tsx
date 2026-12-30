@@ -303,8 +303,15 @@ export function AdminStarsPage() {
           <div className="space-y-2">
             {drafts.map((d) => {
               const editing = draftEdit?.id === d.id;
+              // 12/30: 대기함에 있는 사이 마감 시각이 지난 것은 올리지 못하게 막는다
+              const expired = Boolean(d.closesAt && new Date(d.closesAt).getTime() <= Date.now());
               return (
-                <div key={d.id} className={card}>
+                <div key={d.id} className={`${card} ${expired ? 'opacity-60' : ''}`}>
+                  {expired && (
+                    <p className="mb-1 text-[11.5px] font-bold text-amber-400">
+                      마감 시각이 지났어요 — 올릴 수 없습니다
+                    </p>
+                  )}
                   <p className="text-[14.5px] font-bold text-nl-text">{d.question}</p>
                   {d.translated && (
                     <p className="mt-0.5 text-[11.5px] text-nl-muted">
@@ -329,6 +336,7 @@ export function AdminStarsPage() {
                       <button
                         type="button"
                         className={btn}
+                        disabled={expired}
                         onClick={() =>
                           setDraftEdit({
                             id: d.id,
