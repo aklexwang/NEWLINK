@@ -24,6 +24,7 @@ import {
   type StarSettings,
 } from '../../api/stars';
 import { useToast } from '../../providers/ToastProvider';
+import { MoonIcon } from '../../components/MoonIcon';
 
 /** 날짜를 datetime-local 입력 값(YYYY-MM-DDTHH:mm)으로 */
 function toLocalInput(d: Date) {
@@ -40,7 +41,7 @@ const btn =
 const btnGhost =
   'rounded-lg border border-nl-line px-3 py-2 text-[13px] font-bold text-nl-text';
 
-/** 별 (12/28) — 시험 중이라 회원에게는 umbra 주소에서만 보인다 */
+/** 달 (12/30) — 시험 중이라 회원에게는 umbra 주소에서만 보인다 */
 export function AdminStarsPage() {
   const { showToast } = useToast();
   const [tab, setTab] = useState<'settings' | 'drafts' | 'predictions' | 'members' | 'gifts'>(
@@ -66,7 +67,7 @@ export function AdminStarsPage() {
     options: ['', ''],
     closesAt: '',
   });
-  /** 별을 건 회원 보기 (오른쪽 판) */
+  /** 달을 건 회원 보기 (오른쪽 판) */
   const [betsFor, setBetsFor] = useState<StarBetList | null>(null);
   const [grant, setGrant] = useState({ telegramId: '', amount: '1', memo: '' });
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -124,7 +125,7 @@ export function AdminStarsPage() {
     try {
       const r = (await settlePrediction(id, answer)) as { winners?: number };
       setPredictions(await listAdminPredictions());
-      showToast(`정산 끝 — ${r.winners ?? 0}명이 별을 받았어요`);
+      showToast(`정산 끝 — ${r.winners ?? 0}명이 달을 받았어요`);
     } catch {
       showToast('정산하지 못했어요');
     }
@@ -133,10 +134,10 @@ export function AdminStarsPage() {
   return (
     <div className="space-y-4 p-4">
       <div>
-        <h1 className="text-[20px] font-extrabold text-nl-text">별 · 별놀이</h1>
+        <h1 className="text-[20px] font-extrabold text-nl-text">달 · 달맞이</h1>
         <p className="mt-1 text-[12.5px] text-nl-muted">
           시험 중 — 회원 화면에는 <b>umbra.newlink-bez.pages.dev</b> 에서만 보입니다. 기존 주소에는
-          별이 쌓이지도, 나오지도 않습니다.
+          달이 쌓이지도, 나오지도 않습니다.
         </p>
       </div>
 
@@ -145,7 +146,7 @@ export function AdminStarsPage() {
           ['settings', '설정'],
           ['drafts', '가져온 문제'],
           ['predictions', '예감 문제'],
-          ['members', '회원 별'],
+          ['members', '회원 달'],
           ['gifts', '선물 신청'],
         ] as const).map(([key, text]) => (
           <button
@@ -188,7 +189,7 @@ export function AdminStarsPage() {
                   settings.enabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-nl-elev text-nl-muted'
                 }`}
               >
-                {settings.enabled ? '켜짐 — 회원에게 별이 보입니다' : '꺼짐'}
+                {settings.enabled ? '켜짐 — 회원에게 달이 보입니다' : '꺼짐'}
               </button>
             </div>
             <div>
@@ -206,7 +207,7 @@ export function AdminStarsPage() {
               </select>
             </div>
             <div>
-              <span className={label}>하루에 주는 별</span>
+              <span className={label}>하루에 주는 달</span>
               <input
                 type="number"
                 className={input}
@@ -215,7 +216,7 @@ export function AdminStarsPage() {
               />
             </div>
             <div>
-              <span className={label}>가입 축하 별 (0이면 안 줌)</span>
+              <span className={label}>가입 축하 달 (0이면 안 줌)</span>
               <input
                 type="number"
                 className={input}
@@ -224,7 +225,7 @@ export function AdminStarsPage() {
               />
             </div>
             <div>
-              <span className={label}>채널 입장 시 주는 별 (한 번만, 0이면 안 줌)</span>
+              <span className={label}>채널 입장 시 주는 달 (한 번만, 0이면 안 줌)</span>
               <input
                 type="number"
                 className={input}
@@ -236,7 +237,7 @@ export function AdminStarsPage() {
               </p>
             </div>
             <div>
-              <span className={label}>한 번에 걸 수 있는 별 — 최소</span>
+              <span className={label}>한 번에 걸 수 있는 달 — 최소</span>
               <input
                 type="number"
                 className={input}
@@ -245,7 +246,7 @@ export function AdminStarsPage() {
               />
             </div>
             <div>
-              <span className={label}>한 번에 걸 수 있는 별 — 최대</span>
+              <span className={label}>한 번에 걸 수 있는 달 — 최대</span>
               <input
                 type="number"
                 className={input}
@@ -254,7 +255,7 @@ export function AdminStarsPage() {
               />
             </div>
             <div>
-              <span className={label}>선물 신청이 열리는 별</span>
+              <span className={label}>선물 신청이 열리는 달</span>
               <input
                 type="number"
                 className={input}
@@ -570,7 +571,7 @@ export function AdminStarsPage() {
                   <div className="min-w-0">
                     <p className="text-[14.5px] font-bold text-nl-text">{p.question}</p>
                     <p className="mt-1 text-[12px] text-nl-muted">
-                      {p.options.map((o, i) => `${o} ⭐${p.totals[i] ?? 0}`).join(' · ')} · 마감{' '}
+                      {p.options.map((o, i) => `${o} ${p.totals[i] ?? 0}개`).join(' · ')} · 마감{' '}
                       {new Date(p.closesAt).toLocaleString('ko-KR')}
                     </p>
                   </div>
@@ -596,7 +597,7 @@ export function AdminStarsPage() {
                         .catch(() => showToast('불러오지 못했어요'))
                     }
                   >
-                    별 건 회원 보기 (⭐{p.totals.reduce((s, v) => s + v, 0)})
+                    달 건 회원 보기 ({p.totals.reduce((s, v) => s + v, 0)}개)
                   </button>
                 </div>
                 {p.status === 'open' && (
@@ -618,12 +619,12 @@ export function AdminStarsPage() {
                         void voidPrediction(p.id)
                           .then(async () => {
                             setPredictions(await listAdminPredictions());
-                            showToast('취소하고 별을 돌려줬어요');
+                            showToast('취소하고 달을 돌려줬어요');
                           })
                           .catch(() => showToast('취소하지 못했어요'))
                       }
                     >
-                      취소 (별 돌려주기)
+                      취소 (달 돌려주기)
                     </button>
                     {p.totals.reduce((s, v) => s + v, 0) === 0 && (
                       <button
@@ -665,7 +666,7 @@ export function AdminStarsPage() {
       {tab === 'members' && (
         <>
           <div className={card}>
-            <h2 className="text-[15px] font-bold text-nl-text">회원에게 별 주기 / 거두기</h2>
+            <h2 className="text-[15px] font-bold text-nl-text">회원에게 달 주기 / 거두기</h2>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
               <div>
                 <span className={label}>회원 텔레그램 ID</span>
@@ -676,7 +677,7 @@ export function AdminStarsPage() {
                 />
               </div>
               <div>
-                <span className={label}>별 개수 (거둘 땐 -3 처럼)</span>
+                <span className={label}>달 개수 (거둘 땐 -3 처럼)</span>
                 <input
                   className={input}
                   value={grant.amount}
@@ -735,15 +736,15 @@ export function AdminStarsPage() {
                   </div>
                   <button
                     type="button"
-                    className="shrink-0 text-[15px] font-extrabold text-[#ffd98a]"
+                    className="inline-flex shrink-0 items-center gap-1 text-[15px] font-extrabold text-[#ffd98a]"
                     onClick={() => setGrant({ ...grant, telegramId: String(m.telegramId) })}
                   >
-                    ⭐ {m.balance}
+                    <MoonIcon size={14} /> {m.balance}
                   </button>
                 </div>
               ))}
               {!members.length && (
-                <p className="py-6 text-center text-[13px] text-nl-muted">아직 별을 가진 회원이 없어요</p>
+                <p className="py-6 text-center text-[13px] text-nl-muted">아직 달을 가진 회원이 없어요</p>
               )}
             </div>
           </div>
@@ -758,7 +759,7 @@ export function AdminStarsPage() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-[16px] font-extrabold text-nl-text">별을 건 회원</h2>
+                <h2 className="text-[16px] font-extrabold text-nl-text">달을 건 회원</h2>
                 <p className="mt-0.5 text-[12.5px] text-nl-muted">{betsFor.question}</p>
               </div>
               <button type="button" className={btnGhost} onClick={() => setBetsFor(null)}>
@@ -774,8 +775,8 @@ export function AdminStarsPage() {
                       {b.name ?? '이름 없음'}{' '}
                       {b.username && <span className="text-nl-muted">@{b.username}</span>}
                     </p>
-                    <span className="shrink-0 text-[14px] font-extrabold text-[#ffd98a]">
-                      ⭐ {b.amount}
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[14px] font-extrabold text-[#ffd98a]">
+                      <MoonIcon size={14} /> {b.amount}
                     </span>
                   </div>
                   <p className="mt-0.5 text-[11.5px] text-nl-muted">
@@ -784,7 +785,7 @@ export function AdminStarsPage() {
                       <>
                         {' · '}
                         {b.side === betsFor.answer ? (
-                          <span className="font-bold text-emerald-400">맞힘 ⭐{b.payout ?? 0}</span>
+                          <span className="font-bold text-emerald-400">맞힘 {b.payout ?? 0}개</span>
                         ) : (
                           <span className="text-rose-400">못 맞힘</span>
                         )}
@@ -792,7 +793,7 @@ export function AdminStarsPage() {
                     )}
                   </p>
                   <p className="mt-0.5 text-[11.5px] text-nl-muted">
-                    ID {b.telegramId} · 지금 ⭐{b.balanceNow} · 지갑{' '}
+                    ID {b.telegramId} · 지금 {b.balanceNow}개 · 지갑{' '}
                     {b.isRegistered ? '연결' : '없음'} · 건 시각{' '}
                     {new Date(b.at).toLocaleString('ko-KR')}
                   </p>
@@ -806,13 +807,13 @@ export function AdminStarsPage() {
                         setBetsFor(null);
                       }}
                     >
-                      이 회원에게 별 주기
+                      이 회원에게 달 주기
                     </button>
                   </div>
                 </div>
               ))}
               {!betsFor.items.length && (
-                <p className="py-10 text-center text-[13px] text-nl-muted">아직 별을 건 회원이 없어요</p>
+                <p className="py-10 text-center text-[13px] text-nl-muted">아직 달을 건 회원이 없어요</p>
               )}
             </div>
           </div>
@@ -834,7 +835,7 @@ export function AdminStarsPage() {
                       {g.name ?? '이름 없음'} {g.username && <span className="text-nl-muted">@{g.username}</span>}
                     </p>
                     <p className="text-[11.5px] text-nl-muted">
-                      ID {g.telegramId} · 신청 때 ⭐{g.starsAtRequest} · 지금 ⭐{g.balanceNow} ·{' '}
+                      ID {g.telegramId} · 신청 때 {g.starsAtRequest}개 · 지금 {g.balanceNow}개 ·{' '}
                       {new Date(g.at).toLocaleString('ko-KR')}
                     </p>
                   </div>

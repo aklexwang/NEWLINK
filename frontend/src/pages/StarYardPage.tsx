@@ -14,8 +14,9 @@ import { getBanners, type PublicBanner } from '../api/ads';
 import { useStars, refreshStars, setStars } from '../utils/starStore';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { useToast } from '../providers/ToastProvider';
+import { MoonIcon } from '../components/MoonIcon';
 
-/** 별놀이 골라보기 (12/29) */
+/** 달맞이 골라보기 (12/29) */
 const STAR_FILTERS = [
   { id: 'open', label: '진행중 게임' },
   { id: 'closed', label: '마감 게임' },
@@ -98,11 +99,13 @@ function PredictionCard({
         </div>
 
         <div className="mt-1 flex items-center gap-2 text-[12px]">
-          <span className="font-bold text-[#ffd98a]">⭐ {sum}</span>
+          <span className="inline-flex items-center gap-1 font-bold text-[#ffd98a]">
+            <MoonIcon size={14} /> {sum}
+          </span>
           <span className="text-nl-muted">·</span>
           <span className="text-nl-muted">
             {voided
-              ? '건 별은 돌려드렸어요'
+              ? '건 달은 돌려드렸어요'
               : item.closed
                 ? `${new Date(item.closesAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })} 마감`
                 : leftText(item.closesAt)}
@@ -156,12 +159,17 @@ function PredictionCard({
 
         {mine && (
           <p className="mt-2 text-[12px] text-nl-muted">
-            내가 건 별 <b className="text-[#ffd98a]">⭐ {mine.amount}</b>
+            내가 건 달{' '}
+            <b className="inline-flex items-center gap-1 text-[#ffd98a]">
+              <MoonIcon size={13} /> {mine.amount}
+            </b>
             {settled && (
               <>
                 {' · '}
                 {mine.payout ? (
-                  <b className="text-emerald-400">⭐ {mine.payout} 받음</b>
+                  <b className="inline-flex items-center gap-1 text-emerald-400">
+                    <MoonIcon size={13} /> {mine.payout} 받음
+                  </b>
                 ) : (
                   <span className="text-rose-400">못 맞힘</span>
                 )}
@@ -191,12 +199,12 @@ export function StarYardPage() {
       on: picked.length > 0,
       label: picked.length
         ? STAR_FILTERS.filter((f) => picked.includes(f.id)).map((f) => f.label).join(', ')
-        : '별놀이 골라보기',
+        : '달맞이 골라보기',
     });
   }, [picked]);
   useEffect(() => () => setFeedGear({ visible: false, on: false, label: '' }), []);
   useEffect(() => onOpenFeedFilter(() => setFilterOpen(true)), []);
-  // 별놀이 배너 광고 (12/29) — 기존 배너와 같은 방식, 같은 크기
+  // 달맞이 배너 광고 (12/29) — 기존 배너와 같은 방식, 같은 크기
   const [bannerAds, setBannerAds] = useState<{
     rotateSeconds: number;
     banners: PublicBanner[];
@@ -257,9 +265,9 @@ export function StarYardPage() {
         <section className="rounded-[20px] bg-nl-card p-5">
           <p className="text-[16px] font-bold text-nl-text">텔레그램으로 로그인</p>
           <p className="mt-1 text-[13px] leading-relaxed text-nl-muted">
-            매일 들어오면 별이 쌓이고, 그 별을 걸어 예감을 맞히면 별이 늘어나요.
+            매일 들어오면 달이 쌓이고, 그 달을 걸어 예감을 맞히면 달이 늘어나요.
             <br />
-            별놀이를 쓰려면 로그인해 주세요.
+            달맞이를 쓰려면 로그인해 주세요.
           </p>
           <button
             type="button"
@@ -281,7 +289,7 @@ export function StarYardPage() {
 
   const startBet = (id: string, side: number) => {
     if (status !== 'authenticated' || !user) {
-      openLoginPrompt({ reason: '로그인하면 별을 걸 수 있어요' });
+      openLoginPrompt({ reason: '로그인하면 달을 걸 수 있어요' });
       return;
     }
     setBetting({ id, side });
@@ -294,11 +302,11 @@ export function StarYardPage() {
       setStars(me);
       setBetting(null);
       load();
-      showToast(`⭐ ${amount}개를 걸었어요`);
+      showToast(`달 ${amount}개를 걸었어요`);
     } catch (err) {
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        '별을 걸지 못했어요';
+        '달을 걸지 못했어요';
       showToast(message);
     }
   };
@@ -316,8 +324,8 @@ export function StarYardPage() {
           <button
             type="button"
             onClick={() => setFilterOpen(true)}
-            aria-label="별놀이 골라보기"
-            title="별놀이 골라보기"
+            aria-label="달맞이 골라보기"
+            title="달맞이 골라보기"
             className={`relative flex h-8 w-8 shrink-0 items-center justify-center active:scale-95 ${
               picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
             }`}
@@ -329,13 +337,13 @@ export function StarYardPage() {
           </button>
         </div>
         <div className="relative flex flex-col items-center">
-          <h1 className="text-[20px] font-extrabold text-nl-text">별놀이</h1>
+          <h1 className="text-[20px] font-extrabold text-nl-text">달맞이</h1>
           <p className="mt-1 text-center text-[12.5px] text-nl-muted">
-            가진 별을 걸고 맞히면, 틀린 쪽 별을 건 만큼 나눠 가져요
+            가진 달을 걸고 맞히면, 틀린 쪽 달을 건 만큼 나눠 가져요
           </p>
           <span className="absolute right-0 top-0 flex items-center gap-1 rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a]">
             <span className="text-[11px] font-extrabold text-nl-muted">MY</span>
-            ⭐ {stars?.balance ?? 0}
+            <MoonIcon size={14} /> {stars?.balance ?? 0}
           </span>
         </div>
       </header>
@@ -400,7 +408,9 @@ export function StarYardPage() {
               >
                 −
               </button>
-              <span className="min-w-[90px] text-center text-[26px] font-extrabold text-[#ffd98a]">⭐ {amount}</span>
+              <span className="flex min-w-[90px] items-center justify-center gap-1.5 text-center text-[26px] font-extrabold text-[#ffd98a]">
+                <MoonIcon size={24} /> {amount}
+              </span>
               <button
                 type="button"
                 onClick={() => setAmount((v) => Math.min(max, v + 1))}
@@ -410,7 +420,7 @@ export function StarYardPage() {
               </button>
             </div>
             <p className="mt-2 text-center text-[12px] text-nl-muted">
-              {min}~{stars?.betMax ?? 10}개까지 · 가진 별 {stars?.balance ?? 0}개
+              {min}~{stars?.betMax ?? 10}개까지 · 가진 달 {stars?.balance ?? 0}개
             </p>
             <div className="mt-4 flex gap-2">
               <button
@@ -444,7 +454,7 @@ export function StarYardPage() {
                 className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg px-5 pb-[calc(var(--nl-sab,0px)+20px)] pt-[calc(var(--nl-safe-top,0px)+18px)] ring-1 ring-nl-line"
                 onClick={(e) => e.stopPropagation()}
               >
-                <h2 className="text-[18px] font-bold text-nl-text">별놀이 골라보기</h2>
+                <h2 className="text-[18px] font-bold text-nl-text">달맞이 골라보기</h2>
                 <p className="mt-1 text-[12.5px] text-nl-muted">
                   고른 것만 보여 줘요. 아무것도 안 고르면 전체가 나와요.
                 </p>

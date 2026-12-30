@@ -63,14 +63,15 @@ function NavGlyph({ name, active }: { name: NavIconName; active: boolean }) {
     );
   }
   if (name === 'star') {
+    // 12/30: 텔레그램 스타와 헷갈려서 초승달로
     return (
       <svg {...common} fill="none">
-        <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z" />
+        <path d="M20.5 15.2A8.6 8.6 0 0 1 9.3 3.9a8.6 8.6 0 1 0 11.2 11.3z" />
       </svg>
     );
   }
   if (name === 'favorites') {
-    // 12/28: 별놀이의 별과 헷갈려서 압정(핀) 모양으로 바꿈
+    // 12/28: 달맞이 표시와 헷갈려서 압정(핀) 모양으로 바꿈
     return (
       <svg {...common} fill="none">
         <path d="M12 21v-6.2M8 3.6h8l-1 5.3 2.6 3.2a1 1 0 0 1-.8 1.6H7.2a1 1 0 0 1-.8-1.6L9 8.9z" />
@@ -107,7 +108,7 @@ export function BottomNav() {
   const isCategoriesActive = location.pathname.startsWith('/categories');
   const isMyActive = drawer?.kind === 'my' || (location.pathname.startsWith('/my') && !drawer);
   const isStarActive = location.pathname.startsWith('/stars') && !drawer;
-  // 별 기능은 시험 중 — umbra 주소에서만 칸이 생긴다. 로그아웃이어도 보이고,
+  // 달 기능은 시험 중 — umbra 주소에서만 칸이 생긴다. 로그아웃이어도 보이고,
   // 눌렀을 때 로그인 안내가 뜬다 (12/30)
   const stars = useStars();
   const showStars = Boolean(stars?.enabled) || isStarsTestHost();
@@ -185,9 +186,9 @@ export function BottomNav() {
           <NavLabel active={isFavoritesActive}>즐겨찾기</NavLabel>
         </a>
         {showStars && (
-          <NavLink to="/stars" aria-label="별놀이" className={() => itemClass(isStarActive)}>
+          <NavLink to="/stars" aria-label="달맞이" className={() => itemClass(isStarActive)}>
             <NavIcon name="star" active={isStarActive} />
-            <NavLabel active={isStarActive}>별놀이</NavLabel>
+            <NavLabel active={isStarActive}>달맞이</NavLabel>
           </NavLink>
         )}
         <a

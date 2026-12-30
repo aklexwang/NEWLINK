@@ -485,7 +485,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
               : mode === 'search'
                 ? '홈 검색 결과 맨 위 · '
                 : mode === 'stars'
-                  ? '별놀이 화면 맨 위 · '
+                  ? '달맞이 화면 맨 위 · '
                   : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
         </p>
         <button type="button" onClick={() => setAdding((v) => !v)} className="h-11 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white">
@@ -496,7 +496,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
 
       <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
         <p className="text-base font-bold text-foreground">
-          ⏱ {mode === 'category' ? '카테고리 배너' : mode === 'favorites' ? '즐겨찾기 배너' : mode === 'search' ? '검색 결과 배너' : mode === 'stars' ? '별놀이 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
+          ⏱ {mode === 'category' ? '카테고리 배너' : mode === 'favorites' ? '즐겨찾기 배너' : mode === 'search' ? '검색 결과 배너' : mode === 'stars' ? '달맞이 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
         </p>
         <p className="mt-1 text-sm text-subtle">
           광고마다 산 초만큼 보여 주고 다음으로 넘어가요. 팔린 초를 합친 만큼이 한 바퀴이고, 남은 초는 그냥 건너뛰어요.

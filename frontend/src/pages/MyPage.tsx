@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useStars, refreshStars, setStars } from '../utils/starStore';
+import { MoonIcon } from '../components/MoonIcon';
 import { requestStarGift } from '../api/stars';
 import { toastMessage } from '../providers/ToastProvider';
 import { UmbraPageSky } from '../components/UmbraSky';
@@ -51,7 +52,7 @@ export function MyPage() {
   const { confirm } = useToast();
   const navigate = useNavigate();
   const inDrawer = useInSideDrawer();
-  // 별 (12/28, umbra 시험)
+  // 달 (12/28, umbra 시험)
   const stars = useStars();
   const [giftBusy, setGiftBusy] = useState(false);
   useEffect(() => {
@@ -278,17 +279,19 @@ export function MyPage() {
 
       {/* 12/29: 사장님 요청으로 닉네임 칸(프로필 줄)은 통째로 뺌 */}
 
-      {/* 별 (12/28, umbra 시험) — 선물 신청 */}
+      {/* 달 (12/28, umbra 시험) — 선물 신청 */}
       {isLoggedIn && stars?.enabled && (
         <section className="mx-4 mt-3 rounded-[20px] bg-nl-card p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[15px] font-bold text-nl-text">내 별</p>
+              <p className="text-[15px] font-bold text-nl-text">내 달</p>
               <p className="mt-0.5 text-[12.5px] text-nl-muted">
                 매일 들어오면 {stars.dailyStars}개씩 쌓여요
               </p>
             </div>
-            <span className="text-[24px] font-extrabold text-[#ffd98a]">⭐ {stars.balance}</span>
+            <span className="inline-flex items-center gap-1.5 text-[24px] font-extrabold text-[#ffd98a]">
+              <MoonIcon size={22} /> {stars.balance}
+            </span>
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-nl-elev">
             <div

@@ -7,8 +7,8 @@ import {
 import type { Request } from 'express';
 
 /**
- * 별 기능은 아직 시험 중 — umbra 주소에서 온 요청만 받는다 (12/28 사장님 지시).
- * 기존 회원 주소(newlink-bez.pages.dev)에서는 404 라 별이 쌓이지도, 보이지도 않는다.
+ * 달 기능은 아직 시험 중 — umbra 주소에서 온 요청만 받는다 (12/28 사장님 지시).
+ * 기존 회원 주소(newlink-bez.pages.dev)에서는 404 라 달이 쌓이지도, 보이지도 않는다.
  */
 @Injectable()
 export class UmbraOnlyGuard implements CanActivate {

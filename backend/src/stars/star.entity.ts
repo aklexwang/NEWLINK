@@ -11,7 +11,7 @@ import { bigintNumberRequiredTransformer } from '../common/bigint-transformer';
 import { dateTimeColumnType } from '../common/db-types';
 
 /**
- * 별 (12/28 사장님 요청) — umbra 시험 주소에서만 쓰는 앱 안 숫자.
+ * 달 (12/28 사장님 요청, 12/30 '별' -> '달' 로 이름 바꿈) — umbra 시험 주소에서만 쓰는 앱 안 숫자.
  * 돈으로 바꿀 수 없고, 기존 보상(TON·지갑)과 코드가 완전히 분리돼 있다.
  */
 @Entity('star_accounts')
@@ -23,7 +23,7 @@ export class StarAccount {
   })
   telegramId: number;
 
-  /** 지금 가진 별 */
+  /** 지금 가진 달 */
   @Column({ type: 'int', default: 0 })
   balance: number;
 
@@ -31,11 +31,11 @@ export class StarAccount {
   @Column({ name: 'last_daily_day', type: 'varchar', length: 10, nullable: true })
   lastDailyDay: string | null;
 
-  /** 가입 축하 별을 이미 받았는지 */
+  /** 가입 축하 달을 이미 받았는지 */
   @Column({ name: 'signup_given', default: false })
   signupGiven: boolean;
 
-  /** 공지 채널 입장 별을 이미 받았는지 (12/30) */
+  /** 공지 채널 입장 달을 이미 받았는지 (12/30) */
   @Column({ name: 'channel_given', default: false })
   channelGiven: boolean;
 
@@ -46,7 +46,7 @@ export class StarAccount {
   updatedAt: Date;
 }
 
-/** 별이 오간 내역 (언제, 몇 개, 왜) */
+/** 달이 오간 내역 (언제, 몇 개, 왜) */
 @Entity('star_ledger')
 @Index(['telegramId', 'createdAt'])
 export class StarLedger {
@@ -75,7 +75,7 @@ export class StarLedger {
   createdAt: Date;
 }
 
-/** 별마당 예감 문제 */
+/** 달맞이 예감 문제 */
 @Entity('star_predictions')
 export class StarPrediction {
   @PrimaryGeneratedColumn('uuid')
@@ -111,7 +111,7 @@ export class StarPrediction {
   @Column({ type: 'varchar', length: 1, nullable: true })
   answer: string | null;
 
-  /** 걸린 별 합계 (화면에 비율로 보여 준다) */
+  /** 걸린 달 합계 (화면에 비율로 보여 준다) */
   @Column({ name: 'total_a', type: 'int', default: 0 })
   totalA: number;
 
@@ -125,7 +125,7 @@ export class StarPrediction {
   createdAt: Date;
 }
 
-/** 회원이 건 별 (문제 하나에 한 번) */
+/** 회원이 건 달 (문제 하나에 한 번) */
 @Entity('star_bets')
 @Index(['predictionId', 'telegramId'], { unique: true })
 export class StarBet {
@@ -149,7 +149,7 @@ export class StarBet {
   @Column({ type: 'int' })
   amount: number;
 
-  /** 정산 후 받은 별 (못 맞히면 0) */
+  /** 정산 후 받은 달 (못 맞히면 0) */
   @Column({ type: 'int', nullable: true })
   payout: number | null;
 
@@ -170,7 +170,7 @@ export class StarGiftRequest {
   })
   telegramId: number;
 
-  /** 신청할 때 가지고 있던 별 (기록용, 깎지 않는다) */
+  /** 신청할 때 가지고 있던 달 (기록용, 깎지 않는다) */
   @Column({ name: 'stars_at_request', type: 'int' })
   starsAtRequest: number;
 

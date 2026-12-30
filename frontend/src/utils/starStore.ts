@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { checkInStars, getMyStars, type StarMe } from '../api/stars';
 
 /**
- * 별 상태 보관 (12/28).
- * 서버가 404 를 주면(= umbra 가 아닌 기존 주소) 계속 null 이라 화면 어디에도 별이 안 나온다.
+ * 달 상태 보관 (12/28).
+ * 서버가 404 를 주면(= umbra 가 아닌 기존 주소) 계속 null 이라 화면 어디에도 달이 안 나온다.
  */
 let current: StarMe | null = null;
 let checkedIn = false;
@@ -18,7 +18,7 @@ export function setStars(next: StarMe | null) {
   if (next) publish(next);
 }
 
-/** 앱에 들어올 때 한 번: 오늘치 별 받기 */
+/** 앱에 들어올 때 한 번: 오늘치 달 받기 */
 export async function checkInOnce() {
   if (checkedIn) return current;
   checkedIn = true;
@@ -39,7 +39,7 @@ export function resetStars() {
   publish(null);
 }
 
-/** 별 기능을 시험 중인 주소인지 (umbra). 로그아웃 상태에서도 칸은 보여 준다 (12/30) */
+/** 달 기능을 시험 중인 주소인지 (umbra). 로그아웃 상태에서도 칸은 보여 준다 (12/30) */
 export function isStarsTestHost(): boolean {
   if (typeof window === 'undefined') return false;
   const h = window.location.hostname.toLowerCase();

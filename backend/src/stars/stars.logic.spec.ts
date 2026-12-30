@@ -5,7 +5,7 @@ import {
   starDayKey,
 } from './stars.logic';
 
-describe('별 계산', () => {
+describe('달 계산', () => {
   it('기준시각 0시면 한국시간 날짜가 그대로', () => {
     // 2026-12-28 23:30 KST = 14:30 UTC
     expect(starDayKey(new Date('2026-12-28T14:30:00Z'), 0)).toBe('2026-12-28');
@@ -38,7 +38,7 @@ describe('별 계산', () => {
     expect(s.betMax).toBeGreaterThanOrEqual(s.betMin);
   });
 
-  it('진 쪽 별을 이긴 쪽이 건 비율대로 나눠 가진다', () => {
+  it('진 쪽 달을 이긴 쪽이 건 비율대로 나눠 가진다', () => {
     const out = settlePayouts(
       [
         { telegramId: 1, side: 'a', amount: 10 },
@@ -53,7 +53,7 @@ describe('별 계산', () => {
     expect(out.get(3)).toBeUndefined();
   });
 
-  it('나눠 떨어지지 않아도 별이 사라지지 않는다', () => {
+  it('나눠 떨어지지 않아도 달이 사라지지 않는다', () => {
     const bets = [
       { telegramId: 1, side: 'a', amount: 3 },
       { telegramId: 2, side: 'a', amount: 4 },
