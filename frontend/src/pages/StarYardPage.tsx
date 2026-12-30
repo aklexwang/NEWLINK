@@ -13,7 +13,6 @@ import { BannerCarousel } from '../components/BannerCarousel';
 import { getBanners, type PublicBanner } from '../api/ads';
 import { useStars, refreshStars, setStars } from '../utils/starStore';
 import { openLoginPrompt } from '../utils/loginPrompt';
-import { openSideDrawer } from '../utils/sideDrawer';
 import { useToast } from '../providers/ToastProvider';
 
 /** 별놀이 골라보기 (12/29) */
@@ -176,7 +175,7 @@ function PredictionCard({
 }
 
 export function StarYardPage() {
-  const { user, status } = useAuth();
+  const { user, status, loginWithInitData } = useAuth();
   const stars = useStars();
   const { showToast } = useToast();
   const [items, setItems] = useState<StarPrediction[]>([]);
@@ -208,6 +207,15 @@ export function StarYardPage() {
       .catch(() => undefined);
   }, []);
   const [amount, setAmount] = useState(1);
+
+  const handleLogin = async () => {
+    try {
+      await loginWithInitData();
+      showToast('텔레그램으로 로그인되었습니다');
+    } catch {
+      showToast('로그인하지 못했어요. 텔레그램에서 열어 주세요');
+    }
+  };
 
   const load = useCallback(() => {
     setLoading(true);
@@ -242,23 +250,25 @@ export function StarYardPage() {
     if (stars) setAmount(stars.betMin);
   }, [stars?.betMin]);
 
-  // 12/30: 로그아웃 상태 — 즐겨찾기·제보하기처럼 로그인 안내 카드만 보여 준다
+  // 12/30: 로그아웃 상태 — 내정보와 같은 모양의 로그인 카드
   if (status !== 'authenticated') {
     return (
-      <div className="flex min-h-[calc(100dvh-68px)] flex-col px-4 pt-8">
-        <h1 className="text-[22px] font-bold tracking-tight text-nl-text">별놀이</h1>
-        <p className="mt-3 text-[14px] leading-relaxed text-nl-muted">
-          매일 들어오면 별이 쌓이고, 그 별을 걸어 예감을 맞히면 별이 늘어나요.
-          <br />
-          별놀이는 회원 로그인 후 이용할 수 있습니다.
-        </p>
-        <button
-          type="button"
-          onClick={() => openSideDrawer('my')}
-          className="mt-6 inline-flex items-center justify-center rounded-2xl bg-[#dbe7f5] px-4 py-3.5 text-[14px] font-bold text-[#0f1d30]"
-        >
-          MY에서 로그인하기
-        </button>
+      <div className="min-h-[calc(100dvh-68px)] px-4 pt-4">
+        <section className="rounded-[20px] bg-nl-card p-5">
+          <p className="text-[16px] font-bold text-nl-text">텔레그램으로 로그인</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-nl-muted">
+            매일 들어오면 별이 쌓이고, 그 별을 걸어 예감을 맞히면 별이 늘어나요.
+            <br />
+            별놀이를 쓰려면 로그인해 주세요.
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleLogin()}
+            className="mt-4 w-full rounded-xl bg-[#9cc4ee] py-3 text-[14px] font-bold text-[#0f1d30]"
+          >
+            텔레그램으로 로그인하기
+          </button>
+        </section>
       </div>
     );
   }
