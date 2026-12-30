@@ -39,6 +39,13 @@ export function resetStars() {
   publish(null);
 }
 
+/** 별 기능을 시험 중인 주소인지 (umbra). 로그아웃 상태에서도 칸은 보여 준다 (12/30) */
+export function isStarsTestHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const h = window.location.hostname.toLowerCase();
+  return h.startsWith('umbra.') || h === 'localhost' || h === '127.0.0.1';
+}
+
 export function useStars(): StarMe | null {
   const [value, setValue] = useState<StarMe | null>(current);
   useEffect(() => {

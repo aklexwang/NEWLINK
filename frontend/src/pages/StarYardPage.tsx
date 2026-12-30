@@ -13,6 +13,7 @@ import { BannerCarousel } from '../components/BannerCarousel';
 import { getBanners, type PublicBanner } from '../api/ads';
 import { useStars, refreshStars, setStars } from '../utils/starStore';
 import { openLoginPrompt } from '../utils/loginPrompt';
+import { openSideDrawer } from '../utils/sideDrawer';
 import { useToast } from '../providers/ToastProvider';
 
 /** 별놀이 골라보기 (12/29) */
@@ -198,6 +199,27 @@ export function StarYardPage() {
   useEffect(() => {
     if (stars) setAmount(stars.betMin);
   }, [stars?.betMin]);
+
+  // 12/30: 로그아웃 상태 — 즐겨찾기·제보하기처럼 로그인 안내 카드만 보여 준다
+  if (status !== 'authenticated') {
+    return (
+      <div className="flex min-h-[calc(100dvh-68px)] flex-col px-4 pt-8">
+        <h1 className="text-[22px] font-bold tracking-tight text-nl-text">별놀이</h1>
+        <p className="mt-3 text-[14px] leading-relaxed text-nl-muted">
+          매일 들어오면 별이 쌓이고, 그 별을 걸어 예감을 맞히면 별이 늘어나요.
+          <br />
+          별놀이는 회원 로그인 후 이용할 수 있습니다.
+        </p>
+        <button
+          type="button"
+          onClick={() => openSideDrawer('my')}
+          className="mt-6 inline-flex items-center justify-center rounded-2xl bg-[#dbe7f5] px-4 py-3.5 text-[14px] font-bold text-[#0f1d30]"
+        >
+          MY에서 로그인하기
+        </button>
+      </div>
+    );
+  }
 
   const shown = picked.length
     ? items.filter((i) => picked.some((f) => matchesFilter(i, f)))

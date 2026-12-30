@@ -5,7 +5,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { openSideDrawer, useSideDrawer } from '../utils/sideDrawer';
-import { useStars } from '../utils/starStore';
+import { isStarsTestHost, useStars } from '../utils/starStore';
 
 /** 아래 메뉴 한 칸: 아이콘 + 아래 글자. 고른 칸은 보라색 + 채운 아이콘 */
 const itemClass = (active: boolean) =>
@@ -107,9 +107,10 @@ export function BottomNav() {
   const isCategoriesActive = location.pathname.startsWith('/categories');
   const isMyActive = drawer?.kind === 'my' || (location.pathname.startsWith('/my') && !drawer);
   const isStarActive = location.pathname.startsWith('/stars') && !drawer;
-  // 별 기능은 시험 중 — 서버가 켜 준 주소(umbra)에서만 칸이 생긴다 (12/28)
+  // 별 기능은 시험 중 — umbra 주소에서만 칸이 생긴다. 로그아웃이어도 보이고,
+  // 눌렀을 때 로그인 안내가 뜬다 (12/30)
   const stars = useStars();
-  const showStars = Boolean(stars?.enabled);
+  const showStars = Boolean(stars?.enabled) || isStarsTestHost();
 
   const handleSubmitClick = (e: React.MouseEvent) => {
     e.preventDefault();
