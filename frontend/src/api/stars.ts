@@ -217,7 +217,10 @@ export interface StarDraftRow {
   source: string;
   sourceId: string;
   link: string;
+  /** 한글(자동 번역). 번역이 안 됐으면 원문 */
   question: string;
+  questionEn: string;
+  translated: boolean;
   options: string[];
   prices: number[];
   closesAt: string | null;

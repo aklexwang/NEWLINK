@@ -275,6 +275,9 @@ export function AdminStarsPage() {
                 <p className="mt-1 text-[12.5px] text-nl-muted">
                   한국 관련 문제를 하루 두 번(09:25·21:25) 받아 둡니다. 회원 화면에는 안 나가고,
                   여기서 <b>우리 말로 고쳐 올려야</b> 예감이 됩니다.
+                  <br />
+                  제목은 <b>자동 번역</b>이라 숫자·이름이 틀릴 수 있습니다. 올리기 전에 원문과
+                  견줘 봐 주세요.
                 </p>
               </div>
               <button
@@ -303,6 +306,11 @@ export function AdminStarsPage() {
               return (
                 <div key={d.id} className={card}>
                   <p className="text-[14.5px] font-bold text-nl-text">{d.question}</p>
+                  {d.translated && (
+                    <p className="mt-0.5 text-[11.5px] text-nl-muted">
+                      원문: {d.questionEn}
+                    </p>
+                  )}
                   <p className="mt-1 text-[12px] text-nl-muted">
                     {d.options.map((o, i) => `${o} ${Math.round((d.prices[i] ?? 0) * 100)}%`).join(' · ')}
                     {d.closesAt && ` · 마감 ${new Date(d.closesAt).toLocaleString('ko-KR')}`}
