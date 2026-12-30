@@ -129,9 +129,8 @@ export class AdminUsersController {
     return this.visitors.ipHistory(telegramId);
   }
 
-  /** 오늘 방문자 요약을 알림 봇으로 지금 다시 보내기 (밤 11시 요약이 빠졌을 때, 주 관리자만) */
+  /** 오늘 방문자 요약을 알림 봇으로 지금 다시 보내기 (밤 11시 요약이 빠졌을 때) */
   @Post('visitors/daily-summary')
-  @UseGuards(AdminOwnerGuard)
   async resendDailySummary(@Query('day') day?: string) {
     if (!this.visitors) return { ok: false };
     await this.visitors.dailySummary(
@@ -142,7 +141,6 @@ export class AdminUsersController {
 
   /** IP 위치 DB 상태 (MaxMind 연결 확인) */
   @Get('geoip/status')
-  @UseGuards(AdminOwnerGuard)
   geoStatus() {
     return this.geo?.status() ?? { configured: false, loaded: false };
   }
@@ -157,14 +155,12 @@ export class AdminUsersController {
   /** 금일 접속자 (주 관리자만): 오늘 미니앱을 연 사람 전부, IP 포함 */
   /** 방문 체크에서 뺀 관리자 목록 */
   @Get('visitors/excluded')
-  @UseGuards(AdminOwnerGuard)
   visitorsExcluded() {
     return { items: this.visitors?.excludedList() ?? [] };
   }
 
   /** 이 사람을 방문 체크에서 빼기(on=true) / 다시 넣기(on=false) */
   @Post('visitors/:telegramId/exclude')
-  @UseGuards(AdminOwnerGuard)
   async excludeVisitor(
     @Param('telegramId', ParseIntPipe) telegramId: number,
     @Body() body: { on?: boolean },
@@ -175,12 +171,15 @@ export class AdminUsersController {
     };
   }
 
-  /** 날짜별 검색: 그날 방문한 사람 + 그날 가입한 회원 (주 관리자만) */
+  /** 날짜별 검색: 그날 방문한 사람 + 그날 가입한 회원 (하위 관리자는 IP 없이) */
   @Get('visitors/by-day')
-  @UseGuards(AdminOwnerGuard)
-  async visitorsByDay(@Query('day') day?: string) {
+  async visitorsByDay(
+    @Req() req: AuthenticatedRequest,
+    @Query('day') day?: string,
+  ) {
     if (!this.visitors) return { day, visitorCount: 0, items: [], signups: [] };
-    return this.visitors.byDay(String(day ?? ''));
+    // 12/30 사장님: 하위 관리자도 본다 — 단 IP 는 가린다
+    return hideIpForSub(await this.visitors.byDay(String(day ?? '')), req.adminTier);
   }
 
   /** 금일 접속자 (12/21 사장님: 하위 관리자도 봄 — 단 IP 는 가린다) */

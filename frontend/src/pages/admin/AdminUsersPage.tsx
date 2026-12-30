@@ -28,7 +28,7 @@ export function AdminUsersPage() {
   const [dayIds, setDayIds] = useState<Set<number> | null>(null);
   useEffect(() => {
     setDayIds(null);
-    if (!dateQ || !isAdminOwner()) return;
+    if (!dateQ) return;
     getAdminVisitorsByDay(dateQ)
       .then((r: { items?: { telegramId: number }[]; signups?: { telegramId: number }[] }) =>
         setDayIds(new Set([...(r.items ?? []), ...(r.signups ?? [])].map((x) => Number(x.telegramId)))),
@@ -44,7 +44,7 @@ export function AdminUsersPage() {
       ? 'advertiser'
       : kindParam === 'visitor'
         ? 'visitor'
-        : kindParam === 'today' && isAdminOwner()
+        : kindParam === 'today'
           ? 'today'
           : 'normal';
 
@@ -347,7 +347,7 @@ export function AdminUsersPage() {
             placeholder="ID, 이름, @username, TON 지갑 검색"
             className="w-full max-w-md rounded-xl bg-card px-4 py-3 text-sm outline-none focus:ring-ring/40 shadow-[var(--hz-shadow)]"
           />
-          <DateFilter value={dateQ} onChange={setDateQ} hint={isAdminOwner() ? '그날 가입·방문한 회원' : '그날 가입한 회원'} />
+          <DateFilter value={dateQ} onChange={setDateQ} hint="그날 가입·방문한 회원" />
         </div>
 
         {loading ? (
@@ -669,7 +669,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
   const [data, setData] = useState<{ total: number; last7d: number; today: number; items: VisitorRow[] } | null>(null);
   const [onlyGuests, setOnlyGuests] = useState(!todayOnly);
   const [day, setDay] = useState('');
-  const byDay = !todayOnly && isAdminOwner() && Boolean(day);
+  const byDay = !todayOnly && Boolean(day);
   const [daySignups, setDaySignups] = useState<DaySignup[]>([]);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
@@ -688,8 +688,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
       (todayOnly ? getAdminVisitorsToday() : getAdminVisitors())
         .then(setData)
         .catch(() => setError('방문자 목록을 불러오지 못했어요.'));
-    if (isAdminOwner())
-      getAdminVisitorsExcluded()
+    getAdminVisitorsExcluded()
         .then((r) => setExcluded(r.items ?? []))
         .catch(() => undefined);
   }, [todayOnly, byDay, day, reload]);
@@ -778,7 +777,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
         {todayOnly ? '· 아래는 오늘 접속한 사람 전부 (최근 접속 순)' : '(마지막 방문 후 90일 보관 · 최근 300명 표시)'}
       </p>
       )}
-      {isAdminOwner() && excluded.length > 0 && (
+      {excluded.length > 0 && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           방문 체크 제외(관리자):
           {excluded.map((x) => (
@@ -802,7 +801,7 @@ function VisitorsPanel({ todayOnly = false }: { todayOnly?: boolean }) {
           placeholder="ID, 이름, @username 검색"
           className="w-full max-w-md rounded-xl bg-card px-4 py-3 text-sm outline-none shadow-[var(--hz-shadow)]"
         />
-        {!todayOnly && isAdminOwner() && <DateFilter value={day} onChange={setDay} hint="그날 들어온 사람" />}
+        {!todayOnly && <DateFilter value={day} onChange={setDay} hint="그날 들어온 사람" />}
         <label className="flex items-center gap-2 text-sm text-foreground">
           <input type="checkbox" checked={onlyGuests} onChange={(e) => setOnlyGuests(e.target.checked)} />
           비회원만 보기
