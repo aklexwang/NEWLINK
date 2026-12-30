@@ -28,6 +28,27 @@ interface GammaEvent {
   markets?: GammaMarket[];
 }
 
+/** 무료 번역 (MyMemory). 안 되면 원문 그대로 둔다 — 어차피 사장님이 고쳐서 올린다 */
+async function translateToKorean(text: string): Promise<string | null> {
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+      text.slice(0, 450),
+    )}&langpair=en|ko`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
+    if (!res.ok) return null;
+    const body = (await res.json()) as {
+      responseStatus?: number | string;
+      responseData?: { translatedText?: string };
+    };
+    const out = body?.responseData?.translatedText?.trim();
+    if (!out) return null;
+    if (/^[a-zA-Z0-9\s\p{P}]+$/u.test(out)) return null; // 번역이 안 된 경우
+    return out.slice(0, 300);
+  } catch {
+    return null;
+  }
+}
+
 const parseList = (raw: unknown): string[] => {
   if (typeof raw !== 'string') return [];
   try {
@@ -98,6 +119,7 @@ export class StarDraftService {
           source: SOURCE,
           sourceId: slug,
           question: question.slice(0, 300),
+          questionKo: await translateToKorean(question),
           options: JSON.stringify(options.slice(0, 6)),
           prices: JSON.stringify(parseList(market?.outcomePrices)),
           closesAt: closesAt && !Number.isNaN(closesAt.getTime()) ? closesAt : null,
@@ -105,6 +127,17 @@ export class StarDraftService {
         }),
       );
       added += 1;
+    }
+    // 아직 한글이 없는 것 채우기 (한 번에 조금씩)
+    const missing = await this.drafts.find({
+      where: { status: 'new', questionKo: IsNull() },
+      take: 15,
+    });
+    for (const d of missing) {
+      const ko = await translateToKorean(d.question);
+      if (!ko) continue;
+      d.questionKo = ko;
+      await this.drafts.save(d);
     }
     const total = await this.drafts.count({ where: { status: 'new' } });
     this.logger.log(`예감 거리: 새로 ${added}개, 갱신 ${updated}개 (대기 ${total}개)`);
@@ -152,7 +185,9 @@ export class StarDraftService {
       source: d.source,
       sourceId: d.sourceId,
       link: `https://polymarket.com/event/${d.sourceId}`,
-      question: d.question,
+      question: d.questionKo ?? d.question,
+      questionEn: d.question,
+      translated: Boolean(d.questionKo),
       options: parseList(d.options),
       prices: parseList(d.prices).map((p) => Number(p)),
       closesAt: d.closesAt,

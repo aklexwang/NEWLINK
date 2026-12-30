@@ -89,6 +89,7 @@ import { AddStars1765800000000 } from './1765800000000-AddStars';
 import { AddStarPredictionOptions1765900000000 } from './1765900000000-AddStarPredictionOptions';
 import { AddStarChannelGiven1766000000000 } from './1766000000000-AddStarChannelGiven';
 import { AddStarDrafts1766100000000 } from './1766100000000-AddStarDrafts';
+import { AddStarDraftKorean1766200000000 } from './1766200000000-AddStarDraftKorean';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -174,4 +175,5 @@ export const ALL_MIGRATIONS = [
   AddStarPredictionOptions1765900000000,
   AddStarChannelGiven1766000000000,
   AddStarDrafts1766100000000,
+  AddStarDraftKorean1766200000000,
 ];

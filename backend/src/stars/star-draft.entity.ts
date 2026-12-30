@@ -31,6 +31,10 @@ export class StarDraft {
   @Column({ type: 'varchar', length: 300 })
   question: string;
 
+  /** 자동 번역한 한글 질문 (12/30) — 없으면 원문을 보여 준다 */
+  @Column({ name: 'question_ko', type: 'varchar', length: 300, nullable: true })
+  questionKo: string | null;
+
   /** 보기 2개 (JSON 배열) */
   @Column({ type: 'text' })
   options: string;
