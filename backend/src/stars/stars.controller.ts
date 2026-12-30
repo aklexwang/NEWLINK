@@ -127,7 +127,7 @@ export class AdminStarsController {
 
   @Get('predictions')
   predictions() {
-    return this.stars.listPredictions(null).then((items) => ({ items }));
+    return this.stars.listPredictions(null, true).then((items) => ({ items }));
   }
 
   @Post('predictions')

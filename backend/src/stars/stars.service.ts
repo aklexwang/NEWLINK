@@ -253,7 +253,7 @@ export class StarsService {
 
   // ---------- 별마당 ----------
 
-  async listPredictions(telegramId: number | null) {
+  async listPredictions(telegramId: number | null, forAdmin = false) {
     const rows = await this.predictions.find({
       order: { closesAt: 'DESC' },
       take: 40,
@@ -268,7 +268,18 @@ export class StarsService {
       : [];
     const byPrediction = new Map(mine.map((b) => [b.predictionId, b]));
     const now = Date.now();
-    return rows.map((p) => {
+    // 12/30 사장님: 끝난 예감은 '내가 참여한 것'만, 그것도 30일까지만 회원 화면에 남긴다
+    const KEEP_DAYS = 30;
+    const visible = rows.filter((p) => {
+      if (forAdmin) return true; // 어드민은 전부 본다
+      const closed = p.status !== 'open' || new Date(p.closesAt).getTime() <= now;
+      if (!closed) return true;
+      if (!telegramId || !byPrediction.has(p.id)) return false;
+      const endedAt = (p.settledAt ?? p.closesAt) as Date;
+      const days = (now - new Date(endedAt).getTime()) / 86_400_000;
+      return days <= KEEP_DAYS;
+    });
+    return visible.map((p) => {
       const bet = byPrediction.get(p.id);
       const options = readOptions(p);
       const totals = readTotals(p, options.length);
