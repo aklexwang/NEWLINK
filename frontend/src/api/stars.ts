@@ -10,6 +10,7 @@ export interface StarMe {
   balance: number;
   gainedDaily: number;
   gainedSignup: number;
+  gainedChannel: number;
   gotToday: boolean;
   nextResetAt: string;
   dailyStars: number;
@@ -116,6 +117,7 @@ export interface StarSettings {
   resetHour: number;
   dailyStars: number;
   signupStars: number;
+  channelJoinStars: number;
   betMin: number;
   betMax: number;
   giftThreshold: number;

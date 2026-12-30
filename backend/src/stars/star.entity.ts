@@ -35,6 +35,10 @@ export class StarAccount {
   @Column({ name: 'signup_given', default: false })
   signupGiven: boolean;
 
+  /** 공지 채널 입장 별을 이미 받았는지 (12/30) */
+  @Column({ name: 'channel_given', default: false })
+  channelGiven: boolean;
+
   @CreateDateColumn({ name: 'created_at', type: dateTimeColumnType() })
   createdAt: Date;
 

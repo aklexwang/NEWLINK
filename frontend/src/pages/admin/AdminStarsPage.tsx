@@ -206,6 +206,18 @@ export function AdminStarsPage() {
               />
             </div>
             <div>
+              <span className={label}>채널 입장 시 주는 별 (한 번만, 0이면 안 줌)</span>
+              <input
+                type="number"
+                className={input}
+                defaultValue={settings.channelJoinStars}
+                onBlur={(e) => void patch({ channelJoinStars: Number(e.target.value) })}
+              />
+              <p className="mt-1 text-[11.5px] text-nl-muted">
+                공지 채널(@telelink119)에 들어와 있는 회원에게 처음 한 번 줍니다
+              </p>
+            </div>
+            <div>
               <span className={label}>한 번에 걸 수 있는 별 — 최소</span>
               <input
                 type="number"
