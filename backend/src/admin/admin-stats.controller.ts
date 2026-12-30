@@ -26,8 +26,9 @@ export class AdminStatsController {
     @Optional() private readonly deadRooms?: DeadRoomCleanupService,
   ) {}
 
-  /** 들어갈 수 없는 방(초대 만료·주소 사라짐) 지우기. dryRun=1 이면 개수만 */
+  /** 들어갈 수 없는 방(초대 만료·주소 사라짐) 지우기 — 주 관리자만. dryRun=1 이면 개수만 */
   @Post('purge-dead-rooms')
+  @UseGuards(AdminOwnerGuard)
   purgeDeadRooms(
     @Query('dryRun') dryRun?: string,
     @Query('reasons') reasons?: string,
@@ -44,8 +45,9 @@ export class AdminStatsController {
     });
   }
 
-  /** 지운 방 기록 (최근 3000건) */
+  /** 지운 방 기록 (최근 3000건) — 주 관리자만 */
   @Get('deleted-rooms')
+  @UseGuards(AdminOwnerGuard)
   async deletedRooms() {
     return { items: (await this.deadRooms?.deletedLog()) ?? [] };
   }
