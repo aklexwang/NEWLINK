@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Settings } from 'lucide-react';
 import { NoticeButton } from '../components/NoticePanel';
-import { onOpenFeedFilter, setFeedGear } from '../utils/feedGear';
 import {
   betStars,
+  getStarHistory,
   listStarPredictions,
+  type StarLedgerRow,
   type StarPrediction,
 } from '../api/stars';
 import { useAuth } from '../providers/AuthProvider';
@@ -16,32 +16,43 @@ import { openLoginPrompt } from '../utils/loginPrompt';
 import { useToast } from '../providers/ToastProvider';
 import { MoonIcon } from '../components/MoonIcon';
 
-/** 달맞이 골라보기 (12/29) */
+/** 달맞이 골라보기 — 광고 아래 한 줄 (12/30) */
 const STAR_FILTERS = [
-  { id: 'open', label: '진행중 게임' },
-  { id: 'closed', label: '마감 게임' },
-  { id: 'mine', label: '참가중 게임' },
-  { id: 'won', label: '이긴 게임' },
-  { id: 'lost', label: '진 게임' },
+  { id: 'all', label: '전체' },
+  { id: 'open', label: '진행중' },
+  { id: 'closed', label: '마감' },
+  { id: 'mine', label: '내 기록' },
 ] as const;
 type StarFilterId = (typeof STAR_FILTERS)[number]['id'];
 
 function matchesFilter(item: StarPrediction, id: StarFilterId) {
-  const settled = item.status === 'settled';
   switch (id) {
     case 'open':
       return !item.closed;
     case 'closed':
-      return item.closed && !settled;
+      return item.closed;
     case 'mine':
-      return Boolean(item.myBet) && !settled;
-    case 'won':
-      return settled && Boolean(item.myBet) && (item.myBet?.payout ?? 0) > 0;
-    case 'lost':
-      return settled && Boolean(item.myBet) && !(item.myBet?.payout ?? 0);
+      return Boolean(item.myBet);
     default:
       return true;
   }
+}
+
+/** 달 내역 한 줄 설명 (12/30) */
+const LEDGER_LABEL: Record<string, string> = {
+  daily: '매일 들어오기',
+  signup: '가입 선물',
+  channel: '채널 들어가기',
+  admin: '운영자가 줌',
+  bet: '달 걸기',
+  win: '맞혀서 받음',
+  refund: '돌려받음',
+};
+
+function ledgerWhen(at: string) {
+  const d = new Date(at);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 /** 남은 시간 (마감까지) */
@@ -190,20 +201,17 @@ export function StarYardPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [betting, setBetting] = useState<{ id: string; side: number } | null>(null);
-  const [picked, setPicked] = useState<StarFilterId[]>([]);
-  const [filterOpen, setFilterOpen] = useState(false);
-  // 폰(전체화면)에서는 톱니가 텔레그램 막대로 올라간다 (12/29)
-  useEffect(() => {
-    setFeedGear({
-      visible: true,
-      on: picked.length > 0,
-      label: picked.length
-        ? STAR_FILTERS.filter((f) => picked.includes(f.id)).map((f) => f.label).join(', ')
-        : '달맞이 골라보기',
-    });
-  }, [picked]);
-  useEffect(() => () => setFeedGear({ visible: false, on: false, label: '' }), []);
-  useEffect(() => onOpenFeedFilter(() => setFilterOpen(true)), []);
+  const [picked, setPicked] = useState<StarFilterId>('all');
+  // 12/30: MY 달을 누르면 오른쪽에서 열리는 달 내역
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<StarLedgerRow[] | null>(null);
+  const openHistory = () => {
+    setHistoryOpen(true);
+    setHistory(null);
+    getStarHistory()
+      .then(setHistory)
+      .catch(() => setHistory([]));
+  };
   // 달맞이 배너 광고 (12/29) — 기존 배너와 같은 방식, 같은 크기
   const [bannerAds, setBannerAds] = useState<{
     rotateSeconds: number;
@@ -281,9 +289,7 @@ export function StarYardPage() {
     );
   }
 
-  const shown = picked.length
-    ? items.filter((i) => picked.some((f) => matchesFilter(i, f)))
-    : items;
+  const shown = picked === 'all' ? items : items.filter((i) => matchesFilter(i, picked));
   const open = shown.filter((i) => !i.closed);
   const past = shown.filter((i) => i.closed);
 
@@ -318,33 +324,25 @@ export function StarYardPage() {
   return (
     <div className="min-h-[calc(100dvh-68px)] pb-6">
       <header className="sticky top-[var(--nl-safe-top)] z-20 bg-nl-bg px-4 pt-1 pb-2">
-        {/* 홈과 같은 자리: 공지 + 이 화면 설정 (12/29) */}
+        {/* 홈과 같은 자리: 공지 (12/30 설정은 아래 한 줄로 옮김) */}
         <div className="nl-hide-fs -mx-1 flex h-[46px] items-center justify-end gap-1.5">
           <NoticeButton />
-          <button
-            type="button"
-            onClick={() => setFilterOpen(true)}
-            aria-label="달맞이 골라보기"
-            title="달맞이 골라보기"
-            className={`relative flex h-8 w-8 shrink-0 items-center justify-center active:scale-95 ${
-              picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
-            }`}
-          >
-            <Settings size={23} strokeWidth={2} />
-            {picked.length > 0 && (
-              <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#ff4d4f]" />
-            )}
-          </button>
         </div>
         <div className="relative flex flex-col items-center">
           <h1 className="text-[20px] font-extrabold text-nl-text">달맞이</h1>
           <p className="mt-1 text-center text-[12.5px] text-nl-muted">
             가진 달을 걸고 맞히면, 틀린 쪽 달을 건 만큼 나눠 가져요
           </p>
-          <span className="absolute right-0 top-0 flex items-center gap-1 rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a]">
+          {/* 12/30: 누르면 오른쪽에서 달 내역이 열린다 */}
+          <button
+            type="button"
+            onClick={openHistory}
+            aria-label="내 달 내역 보기"
+            className="absolute right-0 top-0 flex items-center gap-1 rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a] active:scale-95"
+          >
             <span className="text-[11px] font-extrabold text-nl-muted">MY</span>
             <MoonIcon size={14} /> {stars?.balance ?? 0}
-          </span>
+          </button>
         </div>
       </header>
 
@@ -354,8 +352,29 @@ export function StarYardPage() {
         </div>
       )}
 
+      {/* 12/30: 광고 아래 한 줄로 고르기 (즐겨찾기와 같은 알약) */}
+      <div className="px-4 pt-2">
+        <div className="flex items-center gap-1 rounded-[21px] bg-nl-card px-[5px] h-[42px]">
+          {STAR_FILTERS.map((f) => {
+            const on = picked === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setPicked(f.id)}
+                className={`flex h-[34px] flex-1 items-center justify-center rounded-full text-[15px] font-bold leading-none ${
+                  on ? 'bg-[var(--nl-day)] text-[var(--nl-day-text)]' : 'text-white'
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="space-y-2.5 px-4 pt-2">
-        {loading && <p className="py-10 text-center text-[13px] text-nl-muted">불러오는 중…</p>}
+        {loading &&<p className="py-10 text-center text-[13px] text-nl-muted">불러오는 중…</p>}
         {!loading && failed && (
           <div className="py-12 text-center">
             <p className="text-[13.5px] text-nl-muted">예감을 불러오지 못했어요</p>
@@ -443,75 +462,67 @@ export function StarYardPage() {
         </div>
       )}
 
-      {filterOpen &&
+      {historyOpen &&
         createPortal(
           <div
             className="nl-drawer-fade fixed inset-0 z-[80] bg-black/60"
-            onClick={() => setFilterOpen(false)}
+            onClick={() => setHistoryOpen(false)}
           >
             <div className="mx-auto flex h-full max-w-lg justify-end">
               <div
                 className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg px-5 pb-[calc(var(--nl-sab,0px)+20px)] pt-[calc(var(--nl-safe-top,0px)+18px)] ring-1 ring-nl-line"
                 onClick={(e) => e.stopPropagation()}
               >
-                <h2 className="text-[18px] font-bold text-nl-text">달맞이 골라보기</h2>
-                <p className="mt-1 text-[12.5px] text-nl-muted">
-                  고른 것만 보여 줘요. 아무것도 안 고르면 전체가 나와요.
+                <h2 className="text-[18px] font-bold text-nl-text">내 달 내역</h2>
+                <p className="mt-1 flex items-center gap-1 text-[12.5px] text-nl-muted">
+                  지금 가진 달
+                  <b className="flex items-center gap-1 text-[#ffd98a]">
+                    <MoonIcon size={13} /> {stars?.balance ?? 0}개
+                  </b>
                 </p>
 
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  {STAR_FILTERS.map((f) => {
-                    const on = picked.includes(f.id);
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() =>
-                          setPicked((prev) =>
-                            prev.includes(f.id) ? prev.filter((x) => x !== f.id) : [...prev, f.id],
-                          )
-                        }
-                        className={`rounded-2xl px-3 py-3 text-[14px] font-bold ${
-                          on
-                            ? 'bg-[var(--nl-day)] text-[var(--nl-day-text)]'
-                            : 'bg-nl-card text-nl-text'
+                <div className="mt-4 flex-1 space-y-1.5 overflow-y-auto">
+                  {history === null && (
+                    <p className="py-10 text-center text-[13px] text-nl-muted">불러오는 중…</p>
+                  )}
+                  {history !== null && history.length === 0 && (
+                    <p className="py-10 text-center text-[13px] text-nl-muted">아직 내역이 없어요</p>
+                  )}
+                  {(history ?? []).map((row) => (
+                    <div
+                      key={row.id}
+                      className="flex items-center justify-between rounded-2xl bg-nl-card px-4 py-3"
+                    >
+                      <div>
+                        <p className="text-[14px] font-bold text-nl-text">
+                          {LEDGER_LABEL[row.reason] ?? row.reason}
+                        </p>
+                        <p className="mt-0.5 text-[11.5px] text-nl-muted">
+                          {ledgerWhen(row.at)}
+                          {row.memo ? ` · ${row.memo}` : ''}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 text-[15px] font-extrabold ${
+                          row.delta >= 0 ? 'text-[#ffd98a]' : 'text-nl-muted'
                         }`}
                       >
-                        {f.label}
-                      </button>
-                    );
-                  })}
+                        {row.delta >= 0 ? `+${row.delta}` : row.delta}
+                      </span>
+                    </div>
+                  ))}
                 </div>
 
-                <div className="mt-auto pt-5">
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPicked([])}
-                      className="flex-1 rounded-2xl bg-nl-card py-3.5 text-[15px] font-bold text-nl-text"
-                    >
-                      전체 보기
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilterOpen(false)}
-                      className="flex-[1.6] rounded-2xl bg-[var(--nl-day)] py-3.5 text-[15px] font-bold text-[var(--nl-day-text)]"
-                    >
-                      적용하기
-                    </button>
-                  </div>
-                  {/* 12/29: 닫기는 아래로 */}
-                  <button
-                    type="button"
-                    onClick={() => setFilterOpen(false)}
-                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl py-3 text-[14.5px] font-bold text-nl-muted active:scale-[0.99]"
-                  >
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
-                    </svg>
-                    닫기
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(false)}
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-nl-card py-3.5 text-[15px] font-bold text-nl-text active:scale-[0.99]"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+                  </svg>
+                  닫기
+                </button>
               </div>
             </div>
           </div>,
