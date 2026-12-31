@@ -525,6 +525,57 @@ export class StarsService {
     return this.me(telegramId);
   }
 
+  /**
+   * 회수한 달 (12/31 사장님) — 맞힌 사람이 한 명도 없어 아무에게도 안 나간 달.
+   * 따로 쌓아 두지 않고, 정산이 끝난 예감에서 그때그때 세어 보여 준다.
+   * 취소(달 돌려주기) 한 예감은 회원에게 돌아갔으니 여기에 안 들어간다.
+   */
+  async listCollected(limit = 100) {
+    const rows = await this.predictions.find({
+      where: { status: 'settled' },
+      order: { settledAt: 'DESC' },
+      take: Math.min(300, Math.max(1, limit)),
+    });
+    if (!rows.length) return { items: [], total: 0 };
+    const bets = await this.bets.find({
+      where: { predictionId: In(rows.map((r) => r.id)) },
+    });
+    const byPrediction = new Map<string, typeof bets>();
+    for (const b of bets) {
+      const list = byPrediction.get(b.predictionId) ?? [];
+      list.push(b);
+      byPrediction.set(b.predictionId, list);
+    }
+    const items: {
+      id: string;
+      question: string;
+      answer: string | null;
+      amount: number;
+      people: number;
+      at: Date | null;
+    }[] = [];
+    for (const p of rows) {
+      const list = byPrediction.get(p.id) ?? [];
+      if (!list.length) continue;
+      const answer = p.answer;
+      // 맞힌 사람이 한 명이라도 있으면 회수가 아니다
+      if (answer != null && list.some((b) => b.side === answer)) continue;
+      const amount = list.reduce((sum, b) => sum + b.amount, 0);
+      if (amount <= 0) continue;
+      const options = readOptions(p);
+      const idx = answer == null ? -1 : sideIndex(answer);
+      items.push({
+        id: p.id,
+        question: p.question,
+        answer: idx >= 0 ? (options[idx] ?? null) : null,
+        amount,
+        people: new Set(list.map((b) => b.telegramId)).size,
+        at: p.settledAt ?? null,
+      });
+    }
+    return { items, total: items.reduce((s, i) => s + i.amount, 0) };
+  }
+
   async listGiftRequests(status = 'pending') {
     const rows = await this.gifts.find({
       where: status === 'all' ? {} : { status },
