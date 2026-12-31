@@ -132,6 +132,9 @@ export function AdminStarsPage() {
     }
   };
 
+  /** 12/31: 예감 게임 안에서 고른 칸 */
+  const [gamePick, setGamePick] = useState<string>('running');
+
   /** 12/31: 예감 게임 한 장 그리기 (묶음마다 같은 모양으로 쓴다) */
   const gameCard = (p: StarPrediction) => (
               <div key={p.id} className={card}>
@@ -242,7 +245,7 @@ export function AdminStarsPage() {
   const gameGroups = [
     {
       key: 'toSettle',
-      title: '🔔 정산할 차례',
+      title: '정산할 차례',
       hint: '마감됐고 폴리마켓 정답까지 나왔어요. 금색 버튼만 누르면 달이 나갑니다.',
       tone: 'text-[#ffd98a]',
       items: predictions.filter((p) => p.status === 'open' && p.closed && p.sourceAnswer != null),
@@ -256,7 +259,7 @@ export function AdminStarsPage() {
     },
     {
       key: 'waiting',
-      title: '마감 · 결과 기다리는 중',
+      title: '마감 · 결과 기다림',
       hint: '',
       tone: 'text-amber-400',
       items: predictions.filter((p) => p.status === 'open' && p.closed && p.sourceAnswer == null),
@@ -299,7 +302,16 @@ export function AdminStarsPage() {
           <button
             key={key}
             type="button"
-            onClick={() => setTab(key)}
+            onClick={() => {
+              setTab(key);
+              // 예감 게임을 열면 정산할 게 있을 때 그 칸부터 보여 준다 (12/31)
+              if (key === 'games')
+                setGamePick(
+                  predictions.some((p) => p.status === 'open' && p.closed && p.sourceAnswer != null)
+                    ? 'toSettle'
+                    : 'running',
+                );
+            }}
             /* 12/31: 버튼을 시원시원하게 (두 번째로 더 키움) */
             className={`rounded-2xl px-7 py-4 text-[19px] font-bold ${
               tab === key ? 'bg-[#9cc4ee] text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
@@ -720,22 +732,45 @@ export function AdminStarsPage() {
       {/* 12/31: 올린 예감 목록은 '예감 게임' 탭으로 따로 (사장님 지시) */}
       {tab === 'games' && (
         <>
-          <div className="space-y-5">
-            {gameGroups.map((g) =>
-              g.items.length === 0 ? null : (
-                <div key={g.key}>
-                  <p className={`mb-2 text-[14px] font-bold ${g.tone}`}>
-                    {g.title} <span className="text-nl-muted">{g.items.length}</span>
-                  </p>
-                  {g.hint && <p className="mb-2 text-[12px] text-nl-muted">{g.hint}</p>}
-                  <div className="space-y-2">{g.items.map((p) => gameCard(p))}</div>
-                </div>
-              ),
-            )}
-            {!predictions.length && (
-              <p className="py-8 text-center text-[13px] text-nl-muted">아직 올린 예감이 없어요</p>
-            )}
+          {/* 12/31 사장님: 다섯 칸을 버튼으로 두고, 누른 칸만 보여 준다 */}
+          <div className="flex flex-wrap gap-2">
+            {gameGroups.map((g) => (
+              <button
+                key={g.key}
+                type="button"
+                onClick={() => setGamePick(g.key)}
+                className={`rounded-xl px-5 py-3 text-[15px] font-bold ${
+                  gamePick === g.key
+                    ? 'bg-[#9cc4ee] text-[#0f1d30]'
+                    : g.items.length
+                      ? 'bg-nl-elev text-nl-text'
+                      : 'bg-nl-elev text-nl-muted'
+                }`}
+              >
+                {g.key === 'toSettle' && '🔔 '}
+                {g.title}
+                <span className={`ml-2 ${gamePick === g.key ? 'text-[#0f1d30]' : 'text-nl-muted'}`}>
+                  {g.items.length}
+                </span>
+              </button>
+            ))}
           </div>
+
+          {gameGroups
+            .filter((g) => g.key === gamePick)
+            .map((g) => (
+              <div key={g.key} className="space-y-2">
+                {g.hint && g.items.length > 0 && (
+                  <p className="text-[12.5px] text-[#ffd98a]">{g.hint}</p>
+                )}
+                {g.items.map((p) => gameCard(p))}
+                {g.items.length === 0 && (
+                  <p className="py-8 text-center text-[13px] text-nl-muted">
+                    {g.title} 에 들어 있는 예감이 없어요
+                  </p>
+                )}
+              </div>
+            ))}
         </>
       )}
 
