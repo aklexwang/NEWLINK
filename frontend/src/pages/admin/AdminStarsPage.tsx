@@ -803,9 +803,10 @@ export function AdminStarsPage() {
             <h2 className="text-[15px] font-bold text-nl-text">회원에게 달 주기 / 거두기</h2>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
               <div>
-                <span className={label}>회원 텔레그램 ID</span>
+                <span className={label}>회원 — 숫자 ID 또는 @아이디</span>
                 <input
                   className={input}
+                  placeholder="8969094328 또는 @Kplay33"
                   value={grant.telegramId}
                   onChange={(e) => setGrant({ ...grant, telegramId: e.target.value })}
                 />
@@ -831,12 +832,14 @@ export function AdminStarsPage() {
               type="button"
               className={`${btn} mt-3`}
               onClick={() =>
-                void grantStars(Number(grant.telegramId), Number(grant.amount), grant.memo)
+                void grantStars(grant.telegramId.trim(), Number(grant.amount), grant.memo)
                   .then(async () => {
                     setMembers(await listStarMembers(q));
                     showToast('처리했어요');
                   })
-                  .catch(() => showToast('처리하지 못했어요'))
+                  .catch((err: { response?: { data?: { message?: string } } }) =>
+                    showToast(err?.response?.data?.message ?? '처리하지 못했어요'),
+                  )
               }
             >
               주기 / 거두기

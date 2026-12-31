@@ -165,7 +165,7 @@ export async function listStarMembers(q?: string) {
   return data.items;
 }
 
-export async function grantStars(telegramId: number, amount: number, memo?: string) {
+export async function grantStars(telegramId: string | number, amount: number, memo?: string) {
   const { data } = await apiClient.post<{ ok: boolean; balance: number }>(
     '/admin/stars/grant',
     { telegramId, amount, memo },

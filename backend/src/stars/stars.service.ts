@@ -585,11 +585,61 @@ export class StarsService {
   }
 
   /** 어드민이 직접 주거나 거둬들이기 */
-  async grant(telegramId: number, amount: number, memo?: string) {
+  /**
+   * 회원에게 달 주기/거두기.
+   * 12/31: 숫자 ID 말고 @아이디 로도 찾을 수 있게 했다.
+   * 없는 사람에게는 주지 않는다 (예전엔 "0번 회원" 같은 유령 계정이 만들어졌다).
+   */
+  async grant(who: string | number, amount: number, memo?: string) {
     const value = Math.round(Number(amount));
     if (!Number.isFinite(value) || value === 0)
       throw new BadRequestException('줄 달 개수를 넣어 주세요.');
+    const telegramId = await this.findMember(who);
     const balance = await this.move(telegramId, value, 'admin', memo ?? '관리자 지급');
     return { ok: true, balance };
+  }
+
+  /**
+   * 회원 명부에 없는 달 계정 지우기 (12/31).
+   * 예전에 @아이디 를 숫자로 잘못 읽어 생긴 "0번 회원" 같은 유령을 치운다.
+   * 진짜 회원의 계정은 지우지 않는다.
+   */
+  async deleteGhostAccount(telegramId: number) {
+    const found = await this.users.findOne({ where: { telegramId } });
+    if (found)
+      throw new BadRequestException(
+        '회원 명부에 있는 사람이에요. 지울 수 없어요.',
+      );
+    const account = await this.accounts.findOne({ where: { telegramId } });
+    if (!account) throw new NotFoundException('그런 달 계정이 없어요.');
+    await this.ledger.delete({ telegramId });
+    await this.accounts.delete({ telegramId });
+    return { ok: true };
+  }
+
+  /** "@아이디" 또는 숫자 ID 로 회원 찾기 */
+  private async findMember(who: string | number): Promise<number> {
+    const raw = String(who ?? '').trim();
+    if (!raw) throw new BadRequestException('회원을 넣어 주세요.');
+    if (/^[0-9]+$/.test(raw)) {
+      const id = Number(raw);
+      const found = await this.users.findOne({ where: { telegramId: id } });
+      if (!found) throw new BadRequestException(`ID ${id} 인 회원이 없어요.`);
+      return id;
+    }
+    const name = raw.replace(/^@/, '').toLowerCase();
+    if (!name) throw new BadRequestException('회원을 넣어 주세요.');
+    const rows = await this.users
+      .createQueryBuilder('u')
+      .where('LOWER(u.username) = :name', { name })
+      .limit(2)
+      .getMany();
+    if (!rows.length)
+      throw new BadRequestException(`@${name} 인 회원을 못 찾았어요.`);
+    if (rows.length > 1)
+      throw new BadRequestException(
+        `@${name} 로 찾은 회원이 여럿이에요. 숫자 ID 로 넣어 주세요.`,
+      );
+    return rows[0].telegramId;
   }
 }
