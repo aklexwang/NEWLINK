@@ -128,6 +128,24 @@ export interface StarSettings {
 /** 정산 봇 준비 상태 (12/31) */
 export type SettleBotStatus = { ready: boolean; reason: string | null };
 
+/** 회수한 달 (12/31) */
+export type StarCollectedRow = {
+  id: string;
+  question: string;
+  answer: string | null;
+  amount: number;
+  people: number;
+  at: string | null;
+};
+
+export async function listCollected() {
+  const { data } = await apiClient.get<{ items: StarCollectedRow[]; total: number }>(
+    '/admin/stars/collected',
+    { headers: getAdminAuthHeaders() },
+  );
+  return data;
+}
+
 export async function getSettleBotStatus() {
   const { data } = await apiClient.get<SettleBotStatus>('/admin/stars/settle-bot', {
     headers: getAdminAuthHeaders(),

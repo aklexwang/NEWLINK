@@ -142,6 +142,12 @@ export class AdminStarsController {
     return this.stars.deleteGhostAccount(Number(telegramId));
   }
 
+  /** 회수한 달 (12/31) */
+  @Get('collected')
+  collected() {
+    return this.stars.listCollected();
+  }
+
   @Get('predictions')
   async predictions() {
     const items = await this.stars.listPredictions(null, true);
