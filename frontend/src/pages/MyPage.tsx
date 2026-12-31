@@ -351,7 +351,7 @@ export function MyPage() {
       </button>
 
       {isLoggedIn && (
-        <nav aria-label="내 메뉴" className="mx-4 mt-[18px] overflow-hidden rounded-[18px] bg-nl-card">
+        <nav aria-label="내 메뉴" className="mx-4 mt-[18px] overflow-hidden rounded-[18px] bg-[#17132b]">
           {rewardsOn && (
             <>
           <MenuRow
@@ -562,8 +562,8 @@ function MenuRow({
           onClick={onClick}
           className="flex flex-1 items-center gap-3 py-[15px] text-left"
         >
-          <span className="text-nl-text">{icon}</span>
-          <span className="flex-1 text-[15px] text-nl-text">{label}</span>
+          <span className="text-[#9cc4ee]">{icon}</span>
+          <span className="flex-1 text-[15px] font-bold text-white">{label}</span>
         </button>
         <button
           type="button"
@@ -572,7 +572,9 @@ function MenuRow({
           aria-label={`내 제보 내역 ${value}`}
           className="flex items-center gap-1.5 py-[15px] pl-2"
         >
-          <span className="max-w-[120px] truncate text-[13px] text-nl-muted">{value}</span>
+          <span className="max-w-[120px] truncate rounded-md bg-[#9cc4ee] px-2 py-0.5 text-[12px] font-black text-[#0f1d30]">
+            {value}
+          </span>
           <svg
             viewBox="0 0 24 24"
             className={`h-[18px] w-[18px] shrink-0 text-nl-muted transition-transform ${open ? 'rotate-90' : ''}`}
