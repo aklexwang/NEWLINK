@@ -302,12 +302,10 @@ export function MyPage() {
             />
           </div>
           <p className="mt-1.5 text-[12px] text-nl-muted">
-            {/* 12/31: 달이 딱 기준 개수일 때만 신청할 수 있다 */}
+            {/* 12/31: 기준 개수가 넘으면 신청할 수 있고, 선물을 받으면 그만큼 빠진다 */}
             {stars.balance < stars.giftThreshold
               ? `선물 신청까지 ${stars.giftThreshold - stars.balance}개 남았어요`
-              : stars.balance === stars.giftThreshold
-                ? `달 ${stars.giftThreshold}개! 지금 신청할 수 있어요`
-                : `달이 ${stars.giftThreshold}개일 때만 신청할 수 있어요 (지금 ${stars.balance}개)`}
+              : `달 ${stars.giftThreshold}개로 선물을 신청할 수 있어요`}
           </p>
           <button
             type="button"
@@ -315,11 +313,7 @@ export function MyPage() {
             onClick={() => void askGift()}
             className="mt-3 w-full rounded-xl bg-[#ffd98a] py-3 text-[14px] font-bold text-[#2a2415] disabled:bg-nl-elev disabled:text-nl-muted"
           >
-            {stars.giftRequested
-              ? '신청 완료 — 확인 중이에요'
-              : stars.balance > stars.giftThreshold
-                ? `달 ${stars.giftThreshold}개일 때만 신청할 수 있어요`
-                : '선물 주세요'}
+            {stars.giftRequested ? '신청 완료 — 확인 중이에요' : '선물 주세요'}
           </button>
         </section>
       )}

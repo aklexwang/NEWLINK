@@ -983,7 +983,7 @@ export function AdminStarsPage() {
         <div className={card}>
           <h2 className="text-[15px] font-bold text-nl-text">선물 신청</h2>
           <p className="mt-1 text-[12px] text-nl-muted">
-            앱은 아무것도 주지 않습니다. 목록만 보여 드리니 직접 처리하신 뒤 "처리함"을 눌러 주세요.
+            선물은 사장님이 직접 주시면 됩니다. "처리함"을 누르면 그 회원의 달에서 기준 개수만큼 빠집니다.
           </p>
           <div className="mt-3 space-y-1.5">
             {gifts.map((g) => (

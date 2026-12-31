@@ -231,8 +231,7 @@ export class StarsService {
       betMin: s.betMin,
       betMax: s.betMax,
       giftThreshold: s.giftThreshold,
-      // 12/31 사장님: 달이 딱 기준 개수일 때만 신청할 수 있다 (99개도, 101개도 안 됨)
-      canRequestGift: acc.balance === s.giftThreshold && !pendingGift,
+      canRequestGift: acc.balance >= s.giftThreshold && !pendingGift,
       giftRequested: Boolean(pendingGift),
     };
   }
@@ -505,11 +504,9 @@ export class StarsService {
   async requestGift(telegramId: number) {
     const s = await this.getSettings();
     const acc = await this.account(telegramId);
-    if (acc.balance !== s.giftThreshold)
+    if (acc.balance < s.giftThreshold)
       throw new BadRequestException(
-        acc.balance < s.giftThreshold
-          ? `달 ${s.giftThreshold}개가 되면 신청할 수 있어요. (지금 ${acc.balance}개)`
-          : `달이 딱 ${s.giftThreshold}개일 때만 신청할 수 있어요. (지금 ${acc.balance}개)`,
+        `달 ${s.giftThreshold}개가 되면 신청할 수 있어요. (지금 ${acc.balance}개)`,
       );
     const already = await this.gifts.findOne({ where: { telegramId, status: 'pending' } });
     if (already) throw new BadRequestException('이미 신청이 들어가 있어요.');
@@ -548,14 +545,29 @@ export class StarsService {
     }));
   }
 
+  /**
+   * 선물 신청 처리 (12/31 사장님: 2번 방식).
+   * [처리함] 을 누르면 기준 개수(기본 100)만큼 달을 빼고, 달 내역에 "선물로 사용" 으로 남긴다.
+   * [거절] 은 달을 건드리지 않는다. 이미 처리한 신청은 다시 빼지 않는다.
+   */
   async handleGift(id: string, status: 'done' | 'rejected', memo?: string) {
     const row = await this.gifts.findOne({ where: { id } });
     if (!row) throw new NotFoundException('없는 신청이에요.');
+    if (row.status !== 'pending')
+      throw new BadRequestException('이미 처리한 신청이에요.');
+    let used = 0;
+    if (status === 'done') {
+      const s = await this.getSettings();
+      const acc = await this.account(row.telegramId);
+      used = Math.min(s.giftThreshold, acc.balance);
+      if (used > 0)
+        await this.move(row.telegramId, -used, 'gift', memo || '선물로 사용');
+    }
     row.status = status;
     row.memo = memo?.slice(0, 200) ?? row.memo;
     row.handledAt = new Date();
     await this.gifts.save(row);
-    return { ok: true };
+    return { ok: true, used };
   }
 
   // ---------- 어드민: 회원별 달 ----------

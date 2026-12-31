@@ -47,6 +47,7 @@ const LEDGER_LABEL: Record<string, string> = {
   bet: '달 걸기',
   win: '맞혀서 받음',
   refund: '돌려받음',
+  gift: '선물로 사용',
 };
 
 function ledgerWhen(at: string) {
