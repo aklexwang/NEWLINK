@@ -15,6 +15,7 @@ import { ScrollTopButton } from './ScrollTopButton';
 import { AppPopupHost } from './AppPopup';
 import { useAuth } from '../providers/AuthProvider';
 import { checkInOnce, resetStars } from '../utils/starStore';
+import { useVersionRefreshOnNav } from '../utils/useVersionRefreshOnNav';
 
 /** 화면(경로)별 스크롤 위치. 뒤로 가기 때 복원하는 데 쓴다 */
 const savedScroll = new Map<string, number>();
@@ -166,6 +167,8 @@ function TelegramBarContent() {
 }
 
 export function AppLayout() {
+  // 12/31: 메뉴를 옮길 때 새 버전이면 조용히 바꾼다 (알림은 띄우지 않는다)
+  useVersionRefreshOnNav();
   // 별 (12/28): 앱에 들어오면 오늘치 별을 받는다. umbra 가 아니면 서버가 404 라 아무 일도 안 생긴다
   const { status: starAuthStatus } = useAuth();
   useEffect(() => {
