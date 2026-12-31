@@ -1,8 +1,5 @@
-import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { getRewardPolicy } from '../api/rewards';
 import { useAuth } from '../providers/AuthProvider';
-import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import { openLoginPrompt } from '../utils/loginPrompt';
 import { openSideDrawer, useSideDrawer } from '../utils/sideDrawer';
 import { isStarsTestHost, useStars } from '../utils/starStore';
@@ -89,21 +86,9 @@ export function BottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, status: authStatus } = useAuth();
-  const { webApp, isLocalBrowser } = useTelegram();
-  const notify = (message: string) => notifyUser(webApp, isLocalBrowser, message);
-
   const isLoggedIn = authStatus === 'authenticated' && Boolean(user);
-  const hasWallet = Boolean(user?.isRegistered && user.tonWalletAddress);
-  const [requireWallet, setRequireWallet] = useState(true);
-
-  useEffect(() => {
-    void getRewardPolicy()
-      .then((policy) => setRequireWallet(policy.requireWallet))
-      .catch(() => setRequireWallet(true));
-  }, []);
   const drawer = useSideDrawer();
   const isHomeActive = location.pathname === '/' && !drawer;
-  const isSubmitActive = drawer?.kind === 'submit' || (location.pathname === '/submit' && !drawer);
   const isFavoritesActive = location.pathname === '/favorites';
   const isCategoriesActive = location.pathname.startsWith('/categories');
   const isMyActive = drawer?.kind === 'my' || (location.pathname.startsWith('/my') && !drawer);
@@ -112,27 +97,6 @@ export function BottomNav() {
   // 눌렀을 때 로그인 안내가 뜬다 (12/30)
   const stars = useStars();
   const showStars = Boolean(stars?.enabled) || isStarsTestHost();
-
-  const handleSubmitClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-
-    if (authStatus === 'loading') return;
-
-    // 제보하기·내정보는 옆에서 펼쳐지는 판으로 (12/14)
-    if (!isLoggedIn) {
-      notify('제보하기는 로그인후 가능합니다');
-      openSideDrawer('my');
-      return;
-    }
-
-    if (requireWallet && !hasWallet) {
-      notify('제보하려면 텔레그램 Wallet 연결이 필요합니다.');
-      openSideDrawer('submit', { requireWallet: true });
-      return;
-    }
-
-    openSideDrawer('submit');
-  };
 
   const handleFavoritesClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -191,15 +155,6 @@ export function BottomNav() {
             <NavLabel active={isStarActive}>달맞이</NavLabel>
           </NavLink>
         )}
-        <a
-          href="/submit"
-          onClick={handleSubmitClick}
-          aria-label="제보"
-          className={itemClass(isSubmitActive)}
-        >
-          <NavIcon name="submit" active={isSubmitActive} />
-          <NavLabel active={isSubmitActive}>제보하기</NavLabel>
-        </a>
         <a
           href="/my"
           aria-label="내정보"

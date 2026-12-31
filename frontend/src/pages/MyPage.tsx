@@ -425,12 +425,16 @@ export function MyPage() {
 
             </>
           )}
+          {/* 12/31: 아래 메뉴의 제보하기를 여기로 옮겼다. 글씨를 누르면 제보 화면, 숫자를 누르면 내 제보 내역 */}
           <MenuRow
             icon={<SubmitIcon />}
-            label="내 제보 내역"
-            value={submissionsLoading ? '…' : `${pendingSubmissions.length}건`}
+            label="제보하기"
+            value={submissionsLoading ? '…' : `${submissions.length}건`}
             open={openSection === 'submissions'}
-            onClick={() => toggleSection('submissions')}
+            onClick={() =>
+              inDrawer ? openSideDrawer('submit', { from: 'my' }) : navigate('/submit')
+            }
+            onValueClick={() => toggleSection('submissions')}
             divider={rewardsOn}
           />
           {openSection === 'submissions' && (
@@ -543,6 +547,7 @@ function MenuRow({
   value,
   open,
   onClick,
+  onValueClick,
   divider = false,
 }: {
   icon: ReactNode;
@@ -550,8 +555,43 @@ function MenuRow({
   value: string;
   open?: boolean;
   onClick: () => void;
+  /** 12/31: 오른쪽 숫자를 따로 누를 수 있게 (제보하기 / 내 제보 내역) */
+  onValueClick?: () => void;
   divider?: boolean;
 }) {
+  if (onValueClick)
+    return (
+      <div
+        className={`flex w-full items-center gap-3 px-4 ${divider ? 'border-t border-nl-line' : ''}`}
+      >
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex flex-1 items-center gap-3 py-[15px] text-left"
+        >
+          <span className="text-nl-text">{icon}</span>
+          <span className="flex-1 text-[15px] text-nl-text">{label}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onValueClick}
+          aria-expanded={open}
+          aria-label={`내 제보 내역 ${value}`}
+          className="flex items-center gap-1.5 py-[15px] pl-2"
+        >
+          <span className="max-w-[120px] truncate text-[13px] text-nl-muted">{value}</span>
+          <svg
+            viewBox="0 0 24 24"
+            className={`h-[18px] w-[18px] shrink-0 text-nl-muted transition-transform ${open ? 'rotate-90' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+    );
   return (
     <button
       type="button"
