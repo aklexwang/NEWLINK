@@ -347,7 +347,7 @@ export function SubmitPage() {
               }
               className="flex-1 rounded-2xl bg-nl-card py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-nl-text active:scale-[0.99]"
             >
-              {drawerState?.from === 'my' ? '‹ 내정보' : <CloseLabel />}
+              <CloseLabel />
             </button>
           )}
         </div>
