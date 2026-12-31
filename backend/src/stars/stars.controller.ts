@@ -125,12 +125,21 @@ export class AdminStarsController {
   }
 
   @Post('grant')
-  grant(@Body() body: { telegramId?: number; amount?: number; memo?: string }) {
+  grant(
+    @Body() body: { telegramId?: number | string; amount?: number; memo?: string },
+  ) {
+    // 12/31: 숫자 ID 도 되고 @아이디 도 된다
     return this.stars.grant(
-      Number(body?.telegramId),
+      body?.telegramId ?? '',
       Number(body?.amount),
       body?.memo,
     );
+  }
+
+  /** 회원 명부에 없는 유령 달 계정 지우기 (12/31) */
+  @Delete('accounts/:telegramId')
+  removeGhost(@Param('telegramId') telegramId: string) {
+    return this.stars.deleteGhostAccount(Number(telegramId));
   }
 
   @Get('predictions')
