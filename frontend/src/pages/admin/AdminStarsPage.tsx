@@ -132,6 +132,151 @@ export function AdminStarsPage() {
     }
   };
 
+  /** 12/31: 예감 게임 한 장 그리기 (묶음마다 같은 모양으로 쓴다) */
+  const gameCard = (p: StarPrediction) => (
+              <div key={p.id} className={card}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[14.5px] font-bold text-nl-text">{p.question}</p>
+                    <p className="mt-1 text-[12px] text-nl-muted">
+                      {p.options.map((o, i) => `${o} ${p.totals[i] ?? 0}개`).join(' · ')} · 마감{' '}
+                      {new Date(p.closesAt).toLocaleString('ko-KR', { hour12: false })}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ${
+                      p.status === 'open'
+                        ? 'bg-emerald-500/15 text-emerald-400'
+                        : p.status === 'settled'
+                          ? 'bg-nl-elev text-nl-muted'
+                          : 'bg-amber-500/15 text-amber-400'
+                    }`}
+                  >
+                    {p.status === 'open' ? '진행중' : p.status === 'settled' ? '정산됨' : '취소됨'}
+                  </span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    className={btnGhost}
+                    onClick={() =>
+                      void listPredictionBets(p.id)
+                        .then(setBetsFor)
+                        .catch(() => showToast('불러오지 못했어요'))
+                    }
+                  >
+                    달 건 회원 보기 ({p.totals.reduce((s, v) => s + v, 0)}개)
+                  </button>
+                  {/* 12/30: 취소했거나 정산한 예감도 지울 수 있게 (진행중은 건 달이 없을 때만) */}
+                  {(p.status !== 'open' || p.totals.reduce((s, v) => s + v, 0) === 0) && (
+                    <button
+                      type="button"
+                      className={btnGhost}
+                      onClick={() => {
+                        if (confirmId !== p.id) {
+                          setConfirmId(p.id);
+                          showToast('한 번 더 누르면 지웁니다');
+                          return;
+                        }
+                        void deletePrediction(p.id)
+                          .then(async () => {
+                            setConfirmId(null);
+                            setPredictions(await listAdminPredictions());
+                            showToast('지웠어요');
+                          })
+                          .catch(() => showToast('지우지 못했어요'));
+                      }}
+                    >
+                      {confirmId === p.id ? '한 번 더 누르면 삭제' : '지우기'}
+                    </button>
+                  )}
+                </div>
+                {/* 12/31: 폴리마켓에서 받아 둔 정답을 알려 준다 — 누르는 건 사람이 */}
+                {p.sourceAnswer != null && p.status === 'open' && (
+                  <p className="mt-2 rounded-xl bg-[#2a2111] px-3 py-2 text-[12.5px] text-[#ffd98a] ring-1 ring-[#5a4620]">
+                    🔎 폴리마켓 정답: <b>{p.options[p.sourceAnswer]}</b> — 맞으면 아래 [정답:{' '}
+                    {p.options[p.sourceAnswer]}] 을 눌러 정산해 주세요
+                  </p>
+                )}
+                {p.status === 'open' && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {p.options.map((o, i) => (
+                      <button
+                        key={o + i}
+                        type="button"
+                        className={
+                          p.sourceAnswer === i
+                            ? 'rounded-xl bg-[#ffd98a] px-3 py-2 text-[13px] font-bold text-[#2a2111]'
+                            : btn
+                        }
+                        onClick={() => void settle(p.id, i)}
+                      >
+                        정답: {o}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className={btnGhost}
+                      onClick={() =>
+                        void voidPrediction(p.id)
+                          .then(async () => {
+                            setPredictions(await listAdminPredictions());
+                            showToast('취소하고 달을 돌려줬어요');
+                          })
+                          .catch(() => showToast('취소하지 못했어요'))
+                      }
+                    >
+                      취소 (달 돌려주기)
+                    </button>
+                  </div>
+                )}
+                {p.status === 'settled' && p.answer != null && (
+                  <p className="mt-2 text-[12px] text-nl-muted">
+                    정답: <b className="text-nl-text">{p.options[p.answer]}</b>
+                  </p>
+                )}
+              </div>
+  );
+
+  /** 12/31 사장님: 예감 게임을 다섯 칸으로 나눠 쌓는다 */
+  const gameGroups = [
+    {
+      key: 'toSettle',
+      title: '🔔 정산할 차례',
+      hint: '마감됐고 폴리마켓 정답까지 나왔어요. 금색 버튼만 누르면 달이 나갑니다.',
+      tone: 'text-[#ffd98a]',
+      items: predictions.filter((p) => p.status === 'open' && p.closed && p.sourceAnswer != null),
+    },
+    {
+      key: 'running',
+      title: '진행중',
+      hint: '',
+      tone: 'text-emerald-400',
+      items: predictions.filter((p) => p.status === 'open' && !p.closed),
+    },
+    {
+      key: 'waiting',
+      title: '마감 · 결과 기다리는 중',
+      hint: '',
+      tone: 'text-amber-400',
+      items: predictions.filter((p) => p.status === 'open' && p.closed && p.sourceAnswer == null),
+    },
+    {
+      key: 'settled',
+      title: '끝남',
+      hint: '',
+      tone: 'text-nl-muted',
+      items: predictions.filter((p) => p.status === 'settled'),
+    },
+    {
+      key: 'void',
+      title: '취소됨',
+      hint: '',
+      tone: 'text-rose-400',
+      items: predictions.filter((p) => p.status !== 'open' && p.status !== 'settled'),
+    },
+  ];
+
   return (
     <div className="space-y-4 p-4">
       <div>
@@ -155,14 +300,14 @@ export function AdminStarsPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            /* 12/31: 버튼을 크게 */
-            className={`rounded-xl px-5 py-3 text-[15px] font-bold ${
+            /* 12/31: 버튼을 시원시원하게 (두 번째로 더 키움) */
+            className={`rounded-2xl px-7 py-4 text-[19px] font-bold ${
               tab === key ? 'bg-[#9cc4ee] text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
             }`}
           >
             {text}
             {key === 'games' && predictions.length > 0 && (
-              <span className={`ml-1.5 text-[13px] ${tab === key ? 'text-[#0f1d30]' : 'text-nl-muted'}`}>
+              <span className={`ml-2 text-[17px] ${tab === key ? 'text-[#0f1d30]' : 'text-nl-muted'}`}>
                 {predictions.length}
               </span>
             )}
@@ -575,111 +720,18 @@ export function AdminStarsPage() {
       {/* 12/31: 올린 예감 목록은 '예감 게임' 탭으로 따로 (사장님 지시) */}
       {tab === 'games' && (
         <>
-          <div className="space-y-2">
-            {predictions.map((p) => (
-              <div key={p.id} className={card}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[14.5px] font-bold text-nl-text">{p.question}</p>
-                    <p className="mt-1 text-[12px] text-nl-muted">
-                      {p.options.map((o, i) => `${o} ${p.totals[i] ?? 0}개`).join(' · ')} · 마감{' '}
-                      {new Date(p.closesAt).toLocaleString('ko-KR', { hour12: false })}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ${
-                      p.status === 'open'
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : p.status === 'settled'
-                          ? 'bg-nl-elev text-nl-muted'
-                          : 'bg-amber-500/15 text-amber-400'
-                    }`}
-                  >
-                    {p.status === 'open' ? '진행중' : p.status === 'settled' ? '정산됨' : '취소됨'}
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    className={btnGhost}
-                    onClick={() =>
-                      void listPredictionBets(p.id)
-                        .then(setBetsFor)
-                        .catch(() => showToast('불러오지 못했어요'))
-                    }
-                  >
-                    달 건 회원 보기 ({p.totals.reduce((s, v) => s + v, 0)}개)
-                  </button>
-                  {/* 12/30: 취소했거나 정산한 예감도 지울 수 있게 (진행중은 건 달이 없을 때만) */}
-                  {(p.status !== 'open' || p.totals.reduce((s, v) => s + v, 0) === 0) && (
-                    <button
-                      type="button"
-                      className={btnGhost}
-                      onClick={() => {
-                        if (confirmId !== p.id) {
-                          setConfirmId(p.id);
-                          showToast('한 번 더 누르면 지웁니다');
-                          return;
-                        }
-                        void deletePrediction(p.id)
-                          .then(async () => {
-                            setConfirmId(null);
-                            setPredictions(await listAdminPredictions());
-                            showToast('지웠어요');
-                          })
-                          .catch(() => showToast('지우지 못했어요'));
-                      }}
-                    >
-                      {confirmId === p.id ? '한 번 더 누르면 삭제' : '지우기'}
-                    </button>
-                  )}
-                </div>
-                {/* 12/31: 폴리마켓에서 받아 둔 정답을 알려 준다 — 누르는 건 사람이 */}
-                {p.sourceAnswer != null && p.status === 'open' && (
-                  <p className="mt-2 rounded-xl bg-[#2a2111] px-3 py-2 text-[12.5px] text-[#ffd98a] ring-1 ring-[#5a4620]">
-                    🔎 폴리마켓 정답: <b>{p.options[p.sourceAnswer]}</b> — 맞으면 아래 [정답:{' '}
-                    {p.options[p.sourceAnswer]}] 을 눌러 정산해 주세요
+          <div className="space-y-5">
+            {gameGroups.map((g) =>
+              g.items.length === 0 ? null : (
+                <div key={g.key}>
+                  <p className={`mb-2 text-[14px] font-bold ${g.tone}`}>
+                    {g.title} <span className="text-nl-muted">{g.items.length}</span>
                   </p>
-                )}
-                {p.status === 'open' && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {p.options.map((o, i) => (
-                      <button
-                        key={o + i}
-                        type="button"
-                        className={
-                          p.sourceAnswer === i
-                            ? 'rounded-xl bg-[#ffd98a] px-3 py-2 text-[13px] font-bold text-[#2a2111]'
-                            : btn
-                        }
-                        onClick={() => void settle(p.id, i)}
-                      >
-                        정답: {o}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      className={btnGhost}
-                      onClick={() =>
-                        void voidPrediction(p.id)
-                          .then(async () => {
-                            setPredictions(await listAdminPredictions());
-                            showToast('취소하고 달을 돌려줬어요');
-                          })
-                          .catch(() => showToast('취소하지 못했어요'))
-                      }
-                    >
-                      취소 (달 돌려주기)
-                    </button>
-                  </div>
-                )}
-                {p.status === 'settled' && p.answer != null && (
-                  <p className="mt-2 text-[12px] text-nl-muted">
-                    정답: <b className="text-nl-text">{p.options[p.answer]}</b>
-                  </p>
-                )}
-              </div>
-            ))}
+                  {g.hint && <p className="mb-2 text-[12px] text-nl-muted">{g.hint}</p>}
+                  <div className="space-y-2">{g.items.map((p) => gameCard(p))}</div>
+                </div>
+              ),
+            )}
             {!predictions.length && (
               <p className="py-8 text-center text-[13px] text-nl-muted">아직 올린 예감이 없어요</p>
             )}
