@@ -74,7 +74,15 @@ html.dark {
   animation: nl-marquee linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .nl-marquee { animation: none; padding-left: 0; }
+  /*
+   * 기기에서 "움직임 줄이기"를 켜 두면 흐르지 않는다.
+   * 그때 한 줄로 두면 글이 잘려 안 보이니, 줄을 바꿔 전부 보이게 한다 (12/31).
+   */
+  .nl-marquee {
+    animation: none;
+    padding-left: 0;
+    white-space: normal !important;
+  }
 }
 @keyframes nl-fade-in {
   from { opacity: 0; transform: translateY(4px); }
