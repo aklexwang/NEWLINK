@@ -15,6 +15,7 @@ import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
 import { TelegramUserParam } from '../auth/telegram-user.decorator';
 import type { TelegramUser } from '../auth/interfaces/telegram-user.interface';
 import { StarDraftService } from './star-draft.service';
+import { SettleBotService } from './settle-bot.service';
 import { StarsService } from './stars.service';
 import { UmbraOnlyGuard } from './umbra-only.guard';
 
@@ -67,7 +68,14 @@ export class AdminStarsController {
   constructor(
     private readonly stars: StarsService,
     private readonly drafts: StarDraftService,
+    private readonly settleBot: SettleBotService,
   ) {}
+
+  /** 정산 봇이 토니에게 보낼 준비가 됐는지 (12/31) */
+  @Get('settle-bot')
+  settleBotStatus() {
+    return this.settleBot.status();
+  }
 
   // ---- 가져온 예감 거리 (대기함) 12/30 ----
 
