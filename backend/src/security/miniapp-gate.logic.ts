@@ -20,7 +20,9 @@ const OPEN_EXACT = new Set([
 ]);
 
 /** 광고 배너 그림(<img>) */
-const BANNER_IMAGE_RE = /^\/api\/ads\/(banners|feed)\/[0-9a-f-]{36}\/image$/i;
+/** 배너 그림·영상과 그 첫 장면 사진 (12/30: poster 추가) */
+const BANNER_IMAGE_RE =
+  /^\/api\/ads\/(banners|feed)\/[0-9a-f-]{36}\/(image|poster)$/i;
 /** 텔레그램 이동 기록(이동 버튼을 누를 때 따로 보내는 가벼운 신호. 데이터를 돌려주지 않는다) */
 const OPEN_TRACK_RE =
   /^\/api\/(channels\/[0-9a-f-]{36}\/telegram-open|ads\/(banners|rank|feed)\/[0-9a-f-]{36}\/click)$/i;
