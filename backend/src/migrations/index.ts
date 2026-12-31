@@ -92,6 +92,7 @@ import { AddStarDrafts1766100000000 } from './1766100000000-AddStarDrafts';
 import { AddStarDraftKorean1766200000000 } from './1766200000000-AddStarDraftKorean';
 import { AddPopups1766300000000 } from './1766300000000-AddPopups';
 import { AddBannerPoster1766400000000 } from './1766400000000-AddBannerPoster';
+import { AddTextAdColor1766500000000 } from './1766500000000-AddTextAdColor';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -180,4 +181,5 @@ export const ALL_MIGRATIONS = [
   AddStarDraftKorean1766200000000,
   AddPopups1766300000000,
   AddBannerPoster1766400000000,
+  AddTextAdColor1766500000000,
 ];

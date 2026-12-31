@@ -24,6 +24,8 @@ const inputClass =
 function TextAdEditor({ ad, onDone, onCancel }: { ad?: AdminTextAd; onDone: () => void; onCancel?: () => void }) {
   const [text, setText] = useState(ad?.text ?? '');
   const [link, setLink] = useState(ad?.link ?? '');
+  /** 12/31: 글 색상 (비우면 흰색) */
+  const [color, setColor] = useState(ad?.color ?? '#ffffff');
   const [startsOn, setStartsOn] = useState(kstDateInput(ad?.startsAt ?? null, false));
   const [endsOn, setEndsOn] = useState(kstDateInput(ad?.endsAt ?? null, true));
   const [sortOrder, setSortOrder] = useState(String(ad?.sortOrder ?? 0));
@@ -38,7 +40,7 @@ function TextAdEditor({ ad, onDone, onCancel }: { ad?: AdminTextAd; onDone: () =
     setSaving(true);
     setMessage('');
     try {
-      const form = { text, link, startsOn, endsOn, sortOrder: Number(sortOrder) || 0, isActive, paidUsdt, paidOn };
+      const form = { text, link, color, startsOn, endsOn, sortOrder: Number(sortOrder) || 0, isActive, paidUsdt, paidOn };
       if (ad) await updateAdminTextAd(ad.id, form);
       else await createAdminTextAd(form);
       onDone();
@@ -70,8 +72,11 @@ function TextAdEditor({ ad, onDone, onCancel }: { ad?: AdminTextAd; onDone: () =
           <div className="flex items-center gap-2">
             <span className="relative min-w-0 flex-1 overflow-hidden">
               <span
-                className="nl-marquee inline-block whitespace-nowrap text-[14px] font-semibold text-white"
-                style={{ animationDuration: `${Math.max(9, Math.round(length * 0.28 + 6))}s` }}
+                className="nl-marquee inline-block whitespace-nowrap text-[14px] font-semibold"
+                style={{
+                  color,
+                  animationDuration: `${Math.max(9, Math.round(length * 0.28 + 6))}s`,
+                }}
               >
                 {text}
               </span>
@@ -79,6 +84,41 @@ function TextAdEditor({ ad, onDone, onCancel }: { ad?: AdminTextAd; onDone: () =
           </div>
         </div>
       )}
+      {/* 12/31: 글 색상 고르기 */}
+      <div className="block text-sm font-medium text-subtle">
+        글 색상
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          {[
+            ['#ffffff', '흰색'],
+            ['#ffd98a', '달빛 금색'],
+            ['#9cc4ee', '하늘색'],
+            ['#7ee2a8', '연두색'],
+            ['#ff9f9f', '분홍색'],
+            ['#ffd24d', '노란색'],
+            ['#c7b3ff', '보라색'],
+          ].map(([value, name]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setColor(value)}
+              title={name}
+              aria-label={name}
+              className={`h-9 w-9 rounded-full ring-2 ${
+                color.toLowerCase() === value ? 'ring-primary' : 'ring-border'
+              }`}
+              style={{ backgroundColor: value }}
+            />
+          ))}
+          <input
+            type="color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+            title="직접 고르기"
+            className="h-9 w-12 cursor-pointer rounded-lg bg-background ring-1 ring-border"
+          />
+          <span className="text-xs text-muted-foreground">{color}</span>
+        </div>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-subtle sm:col-span-2">
           누르면 이동할 텔레그램 링크 <span className="text-muted-foreground">(없으면 비워 두기)</span>

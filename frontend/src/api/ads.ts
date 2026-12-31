@@ -261,7 +261,13 @@ export async function getAdDaily(
 }
 
 /** 홈 한 줄 광고 (한 번에 하나, 흐르는 글) */
-export type PublicTextAd = { id: string; text: string; link: string | null };
+export type PublicTextAd = {
+  id: string;
+  text: string;
+  link: string | null;
+  /** 글 색상 (12/31) — 없으면 흰색 */
+  color?: string | null;
+};
 
 export async function getTextAd(): Promise<PublicTextAd | null> {
   const { data } = await apiClient.get<{ item: PublicTextAd | null }>(
@@ -285,6 +291,8 @@ export type AdminTextAd = {
   id: string;
   text: string;
   link: string | null;
+  /** 글 색상 (12/31) — 없으면 흰색 */
+  color?: string | null;
   startsAt: string | null;
   endsAt: string | null;
   sortOrder: number;
@@ -299,6 +307,8 @@ export type AdminTextAd = {
 export type TextAdForm = {
   text?: string;
   link?: string;
+  /** 글 색상 (12/31) */
+  color?: string;
   startsOn?: string;
   endsOn?: string;
   sortOrder?: number;

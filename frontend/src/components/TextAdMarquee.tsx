@@ -44,8 +44,8 @@ export function TextAdMarquee() {
     >
       <span className="relative min-w-0 flex-1 overflow-hidden">
         <span
-          className="nl-marquee inline-block whitespace-nowrap text-[14px] font-semibold text-nl-text"
-          style={{ animationDuration: `${seconds}s` }}
+          className="nl-marquee inline-block whitespace-nowrap text-[14px] font-semibold"
+          style={{ color: ad.color || 'var(--nl-text)', animationDuration: `${seconds}s` }}
         >
           {ad.text}
         </span>

@@ -20,6 +20,10 @@ export class TextAd {
   @Column({ type: 'varchar', length: 512, nullable: true })
   link: string | null;
 
+  /** 글 색상 (12/31) — 비우면 기본 흰색 */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  color: string | null;
+
   @Column({ name: 'starts_at', type: dateTimeColumnType(), nullable: true })
   startsAt: Date | null;
 

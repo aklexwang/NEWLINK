@@ -279,7 +279,16 @@ export class StarsService {
       const days = (now - new Date(endedAt).getTime()) / 86_400_000;
       return days <= KEEP_DAYS;
     });
-    return visible.map((p) => {
+    // 12/31 사장님: 진행중은 마감이 가까운 것부터, 끝난 것은 최근 것부터
+    const sorted = [...visible].sort((a, b) => {
+      const aOpen = a.status === 'open' && new Date(a.closesAt).getTime() > now;
+      const bOpen = b.status === 'open' && new Date(b.closesAt).getTime() > now;
+      if (aOpen !== bOpen) return aOpen ? -1 : 1;
+      const at = new Date(a.closesAt).getTime();
+      const bt = new Date(b.closesAt).getTime();
+      return aOpen ? at - bt : bt - at;
+    });
+    return sorted.map((p) => {
       const bet = byPrediction.get(p.id);
       const options = readOptions(p);
       const totals = readTotals(p, options.length);

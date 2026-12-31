@@ -19,6 +19,8 @@ export const TEXT_AD_MAX = 100;
 export type TextAdInput = {
   text?: unknown;
   link?: unknown;
+  /** 글 색상 (12/31) */
+  color?: unknown;
   startsOn?: unknown;
   endsOn?: unknown;
   sortOrder?: unknown;
@@ -57,7 +59,9 @@ export class TextAdsService {
     // 한 번에 하나만: 지금 켜진 것 중 순서가 가장 앞인 한 줄
     const live = this.cache.rows.find((r) => isBannerLive(r, now));
     return {
-      item: live ? { id: live.id, text: live.text, link: live.link } : null,
+      item: live
+        ? { id: live.id, text: live.text, link: live.link, color: live.color }
+        : null,
     };
   }
 
@@ -94,6 +98,13 @@ export class TextAdsService {
           '텔레그램 링크(t.me/…)가 맞는지 확인해 주세요.',
         );
       row.link = link;
+    }
+    if (input.color !== undefined) {
+      // 12/31: 색은 #rrggbb 만 받는다. 비우면 기본(흰색)
+      const raw = typeof input.color === 'string' ? input.color.trim() : '';
+      if (!raw) row.color = null;
+      else if (/^#[0-9a-fA-F]{6}$/.test(raw)) row.color = raw.toLowerCase();
+      else throw new BadRequestException('글 색상이 올바르지 않아요.');
     }
     if (input.startsOn !== undefined)
       row.startsAt = kstDateBoundary(input.startsOn, false);
