@@ -89,7 +89,23 @@ export function AdminStarsPage() {
     void getSettleBotStatus().then(setSettleBot).catch(() => undefined);
   }, []);
 
-  useEffect(loadAll, [loadAll]);
+  useEffect(() => {
+    loadAll();
+    // 12/31: 어드민을 열어 둔 채로도 새 신청·새 예감이 보이게 (30초마다, 보고 있을 때만)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') loadAll();
+    }, 30_000);
+    const onBack = () => {
+      if (document.visibilityState === 'visible') loadAll();
+    };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('focus', onBack);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('focus', onBack);
+    };
+  }, [loadAll]);
 
   const patch = async (p: Partial<StarSettings>) => {
     try {
@@ -308,6 +324,7 @@ export function AdminStarsPage() {
             type="button"
             onClick={() => {
               setTab(key);
+              loadAll();
               // 예감 게임을 열면 정산할 게 있을 때 그 칸부터 보여 준다 (12/31)
               if (key === 'games')
                 setGamePick(
@@ -322,6 +339,11 @@ export function AdminStarsPage() {
             }`}
           >
             {text}
+            {key === 'gifts' && gifts.filter((g) => g.status === 'pending').length > 0 && (
+              <span className="ml-2 rounded-full bg-rose-500 px-2.5 py-0.5 text-[15px] text-white">
+                {gifts.filter((g) => g.status === 'pending').length}
+              </span>
+            )}
             {key === 'games' && predictions.length > 0 && (
               <span className={`ml-2 text-[17px] ${tab === key ? 'text-[#0f1d30]' : 'text-nl-muted'}`}>
                 {predictions.length}
