@@ -33,6 +33,8 @@ export interface StarPrediction {
   closed: boolean;
   /** 정답 보기 번호 */
   answer: number | null;
+  /** 폴리마켓에서 받아 둔 정답 보기 번호 (12/31, 어드민 목록에만) */
+  sourceAnswer?: number | null;
   myBet: { side: number; amount: number; payout: number | null } | null;
 }
 

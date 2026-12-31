@@ -623,13 +623,24 @@ export function AdminStarsPage() {
                     </button>
                   )}
                 </div>
+                {/* 12/31: 폴리마켓에서 받아 둔 정답을 알려 준다 — 누르는 건 사람이 */}
+                {p.sourceAnswer != null && p.status === 'open' && (
+                  <p className="mt-2 rounded-xl bg-[#2a2111] px-3 py-2 text-[12.5px] text-[#ffd98a] ring-1 ring-[#5a4620]">
+                    🔎 폴리마켓 정답: <b>{p.options[p.sourceAnswer]}</b> — 맞으면 아래 [정답:{' '}
+                    {p.options[p.sourceAnswer]}] 을 눌러 정산해 주세요
+                  </p>
+                )}
                 {p.status === 'open' && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {p.options.map((o, i) => (
                       <button
                         key={o + i}
                         type="button"
-                        className={btn}
+                        className={
+                          p.sourceAnswer === i
+                            ? 'rounded-xl bg-[#ffd98a] px-3 py-2 text-[13px] font-bold text-[#2a2111]'
+                            : btn
+                        }
                         onClick={() => void settle(p.id, i)}
                       >
                         정답: {o}
