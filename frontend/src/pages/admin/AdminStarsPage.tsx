@@ -44,7 +44,7 @@ const btnGhost =
 /** 달 (12/30) — 시험 중이라 회원에게는 umbra 주소에서만 보인다 */
 export function AdminStarsPage() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState<'settings' | 'drafts' | 'predictions' | 'members' | 'gifts'>(
+  const [tab, setTab] = useState<'settings' | 'drafts' | 'predictions' | 'games' | 'members' | 'gifts'>(
     'settings',
   );
   // 가져온 예감 거리 (12/30)
@@ -115,6 +115,7 @@ export function AdminStarsPage() {
       });
       setForm({ question: '', options: ['', ''], closesAt: '' });
       setPredictions(await listAdminPredictions());
+      setTab('games');
       showToast('예감을 올렸어요');
     } catch {
       showToast('올리지 못했어요');
@@ -141,11 +142,12 @@ export function AdminStarsPage() {
         </p>
       </div>
 
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {([
           ['settings', '설정'],
           ['drafts', '가져온 문제'],
-          ['predictions', '예감 문제'],
+          ['predictions', '예감 올리기'],
+          ['games', '예감 게임'],
           ['members', '회원 달'],
           ['gifts', '선물 신청'],
         ] as const).map(([key, text]) => (
@@ -153,11 +155,17 @@ export function AdminStarsPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`rounded-lg px-3 py-2 text-[13px] font-bold ${
+            /* 12/31: 버튼을 크게 */
+            className={`rounded-xl px-5 py-3 text-[15px] font-bold ${
               tab === key ? 'bg-[#9cc4ee] text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
             }`}
           >
             {text}
+            {key === 'games' && predictions.length > 0 && (
+              <span className={`ml-1.5 text-[13px] ${tab === key ? 'text-[#0f1d30]' : 'text-nl-muted'}`}>
+                {predictions.length}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -321,7 +329,7 @@ export function AdminStarsPage() {
                   )}
                   <p className="mt-1 text-[12px] text-nl-muted">
                     {d.options.map((o, i) => `${o} ${Math.round((d.prices[i] ?? 0) * 100)}%`).join(' · ')}
-                    {d.closesAt && ` · 마감 ${new Date(d.closesAt).toLocaleString('ko-KR')}`}
+                    {d.closesAt && ` · 마감 ${new Date(d.closesAt).toLocaleString('ko-KR', { hour12: false })}`}
                   </p>
                   <a
                     href={d.link}
@@ -405,15 +413,14 @@ export function AdminStarsPage() {
                           />
                         </div>
                         <div>
-                          <span className={label}>마감 시각</span>
-                          <input
-                            type="time"
+                          <span className={label}>마감 시각 (24시간)</span>
+                          <HourMinutePicker
                             className={input}
                             value={draftEdit.closesAt.slice(11) || '00:00'}
-                            onChange={(e) =>
+                            onChange={(next) =>
                               setDraftEdit({
                                 ...draftEdit,
-                                closesAt: `${draftEdit.closesAt.slice(0, 10) || toLocalInput(new Date()).slice(0, 10)}T${e.target.value}`,
+                                closesAt: `${draftEdit.closesAt.slice(0, 10) || toLocalInput(new Date()).slice(0, 10)}T${next}`,
                               })
                             }
                           />
@@ -535,15 +542,14 @@ export function AdminStarsPage() {
                 />
               </div>
               <div>
-                <span className={label}>마감 시각</span>
-                <input
-                  type="time"
+                <span className={label}>마감 시각 (24시간)</span>
+                <HourMinutePicker
                   className={input}
                   value={form.closesAt.slice(11) || '00:00'}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     setForm({
                       ...form,
-                      closesAt: `${form.closesAt.slice(0, 10) || toLocalInput(new Date()).slice(0, 10)}T${e.target.value}`,
+                      closesAt: `${form.closesAt.slice(0, 10) || toLocalInput(new Date()).slice(0, 10)}T${next}`,
                     })
                   }
                 />
@@ -563,7 +569,12 @@ export function AdminStarsPage() {
               올리기
             </button>
           </div>
+        </>
+      )}
 
+      {/* 12/31: 올린 예감 목록은 '예감 게임' 탭으로 따로 (사장님 지시) */}
+      {tab === 'games' && (
+        <>
           <div className="space-y-2">
             {predictions.map((p) => (
               <div key={p.id} className={card}>
@@ -572,7 +583,7 @@ export function AdminStarsPage() {
                     <p className="text-[14.5px] font-bold text-nl-text">{p.question}</p>
                     <p className="mt-1 text-[12px] text-nl-muted">
                       {p.options.map((o, i) => `${o} ${p.totals[i] ?? 0}개`).join(' · ')} · 마감{' '}
-                      {new Date(p.closesAt).toLocaleString('ko-KR')}
+                      {new Date(p.closesAt).toLocaleString('ko-KR', { hour12: false })}
                     </p>
                   </div>
                   <span
@@ -808,7 +819,7 @@ export function AdminStarsPage() {
                   <p className="mt-0.5 text-[11.5px] text-nl-muted">
                     ID {b.telegramId} · 지금 {b.balanceNow}개 · 지갑{' '}
                     {b.isRegistered ? '연결' : '없음'} · 건 시각{' '}
-                    {new Date(b.at).toLocaleString('ko-KR')}
+                    {new Date(b.at).toLocaleString('ko-KR', { hour12: false })}
                   </p>
                   <div className="mt-2 flex gap-1.5">
                     <button
@@ -849,7 +860,7 @@ export function AdminStarsPage() {
                     </p>
                     <p className="text-[11.5px] text-nl-muted">
                       ID {g.telegramId} · 신청 때 {g.starsAtRequest}개 · 지금 {g.balanceNow}개 ·{' '}
-                      {new Date(g.at).toLocaleString('ko-KR')}
+                      {new Date(g.at).toLocaleString('ko-KR', { hour12: false })}
                     </p>
                   </div>
                   <span
@@ -903,3 +914,39 @@ export function AdminStarsPage() {
 }
 
 export default AdminStarsPage;
+
+/**
+ * 마감 시각 고르개 (12/31 사장님: 오전·오후 말고 24시간으로).
+ * 브라우저 time 칸은 기기 언어를 따라 오전/오후로 나와서, 시·분을 직접 고르게 한다.
+ */
+function HourMinutePicker({
+  value,
+  onChange,
+  className,
+}: {
+  /** "HH:MM" */
+  value: string;
+  onChange: (next: string) => void;
+  className: string;
+}) {
+  const [h, m] = (value || '00:00').split(':');
+  const two = (n: number) => String(n).padStart(2, '0');
+  return (
+    <div className="flex items-center gap-1.5">
+      <select className={className} value={h ?? '00'} onChange={(e) => onChange(`${e.target.value}:${m ?? '00'}`)}>
+        {Array.from({ length: 24 }, (_, i) => two(i)).map((x) => (
+          <option key={x} value={x}>
+            {x}시
+          </option>
+        ))}
+      </select>
+      <select className={className} value={m ?? '00'} onChange={(e) => onChange(`${h ?? '00'}:${e.target.value}`)}>
+        {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55', '59'].map((x) => (
+          <option key={x} value={x}>
+            {x}분
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
