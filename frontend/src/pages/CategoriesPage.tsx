@@ -1,5 +1,7 @@
-import { useMemo, useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useCallback, useEffect, useRef, useState } from 'react';
+import { NewLinkLogo } from '../components/NewLinkLogo';
+import { UmbraSky, UmbraSkyTail, UmbraPlane, useUmbraHeadHeight } from '../components/UmbraSky';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getRankingCategories } from '../api/ranking';
 import { getBanners, type PublicBanner } from '../api/ads';
 import { BannerCarousel } from '../components/BannerCarousel';
@@ -8,6 +10,8 @@ import { useRankAds } from '../hooks/useRankAds';
 import { mergeRankAds } from '../utils/mergeRankAds';
 import { AdultConfirmDialog, hasConfirmedAdult } from '../components/AdultConfirmDialog';
 import { CategoryFilterDrawer } from '../components/CategoryFilterDrawer';
+import { NoticeButton } from '../components/NoticePanel';
+import { onOpenFeedFilter, setFeedGear } from '../utils/feedGear';
 import { Settings } from 'lucide-react';
 import { ChannelCard } from '../components/ChannelCard';
 import { trackRankAdClick } from '../api/ranking';
@@ -48,6 +52,9 @@ function parseType(raw: string | null): 'channel' | 'group' | undefined {
 }
 
 export function CategoriesPage() {
+  const navigate = useNavigate();
+  const headRef = useRef<HTMLDivElement>(null);
+  useUmbraHeadHeight(headRef);
   const [searchParams, setSearchParams] = useSearchParams();
   const sort = parseSort(searchParams.get('sort'));
   const type = parseType(searchParams.get('type'));
@@ -137,8 +144,52 @@ export function CategoriesPage() {
     [authStatus, toggleFavorite],
   );
 
+  // 폰(전체화면)에서는 톱니가 텔레그램 막대로 올라간다 — 그 톱니에 이 화면 설정을 연결 (12/29)
+  useEffect(() => {
+    setFeedGear({
+      visible: true,
+      on: picked.length > 0,
+      label: picked.length ? picked.join(', ') : '카테고리 골라보기',
+    });
+  }, [picked]);
+  useEffect(() => () => setFeedGear({ visible: false, on: false, label: '' }), []);
+  useEffect(() => onOpenFeedFilter(() => setDrawerOpen(true)), []);
+
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col">
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
+      {/* 홈처럼 로고·광고·전체/채널/그룹 줄을 위에 고정하고, 그 뒤에 구름을 깐다 (12/27) */}
+      <div ref={headRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+      <UmbraSky src="/umbra/sun-nopill.webp" width="160%" shift={-100} />
+      <div className="relative z-[1]">
+      {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
+      {/* 12/29: 로고·비행기·종·톱니를 한 줄에 */}
+      <div className="nl-hide-fs relative flex h-[56px] items-center justify-center">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          aria-label="홈"
+          className="flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
+        >
+          <NewLinkLogo />
+        </button>
+        <UmbraPlane />
+        <div className="absolute right-3 z-[2] flex items-center gap-1.5">
+          <NoticeButton />
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          disabled={categoriesLoading}
+          aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
+          title="카테고리 골라보기"
+          className={`relative flex h-8 w-8 shrink-0 items-center justify-center active:scale-95 ${
+            picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
+          }`}
+        >
+          <Settings size={23} strokeWidth={2} />
+          {picked.length > 0 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
+        </button>
+        </div>
+      </div>
       {/* 배너 광고: 맨 위, 홈 배너와 같은 크기 */}
       {bannerAds && bannerAds.banners.length > 0 ? (
         <div className="px-4 pt-3 pb-0">
@@ -148,8 +199,10 @@ export function CategoriesPage() {
         <div className="pt-1" />
       )}
 
-      <div className="flex items-center gap-2 px-4 pt-3">
-        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
+      {/* 사진 속 검은 알약이 이 줄의 배경이 된다. 그래서 줄을 알약 크기(53px)로 맞추고 자체 배경은 없앴다 (12/27) */}
+      <div className="px-4 pt-3 pb-3">
+        <div className="flex h-[42px] items-center rounded-[21px] px-[5px]">
+        <div className="flex h-[34px] flex-1 items-stretch">
           {(
             [
               { id: '', label: '전체' },
@@ -163,8 +216,8 @@ export function CategoriesPage() {
                 key={item.id || 'all'}
                 type="button"
                 onClick={() => patchParams({ type: item.id })}
-                className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
-                  active ? 'bg-[var(--nl-day)] text-white shadow-sm' : 'text-tg-hint'
+                className={`flex-1 rounded-full text-[15px] font-bold leading-none ${
+                  active ? 'bg-[var(--nl-day)] text-[var(--nl-day-text)] shadow-sm' : 'text-white'
                 }`}
               >
                 {item.label}
@@ -172,20 +225,15 @@ export function CategoriesPage() {
             );
           })}
         </div>
-        {/* ⚙ 카테고리 골라보기 (고른 게 있으면 빨간 점) */}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          disabled={categoriesLoading}
-          aria-label={picked.length ? `카테고리 골라보기: ${picked.length}개 고름` : '카테고리 골라보기'}
-          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-95 ${
-            picked.length ? 'text-[#ff4d4f]' : 'text-[var(--nl-day)]'
-          }`}
-        >
-          <Settings size={23} strokeWidth={2} />
-          {picked.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />}
-        </button>
+        </div>
       </div>
+      </div>
+      </div>
+      {/* 머리 아래로 이어지는 구름: 목록이 그 위를 지나간다 */}
+      <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+        <UmbraSkyTail src="/umbra/sun-nopill.webp" width="160%" shift={-100} height={420} />
+      </div>
+      <div className="relative z-[1]">
       <CategoryFilterDrawer
         open={drawerOpen}
         categories={categories}
@@ -239,7 +287,7 @@ export function CategoriesPage() {
       </div>
       )}
 
-      <div className="min-h-0 flex-1 bg-tg-bg">
+      <div className="min-h-0 flex-1">
         {isLoading ? (
           <div className="flex flex-col items-center gap-3 px-4 py-8">
             <div className="flex w-full flex-col gap-1">
@@ -275,6 +323,7 @@ export function CategoriesPage() {
             <div ref={sentinelRef} className="h-4" />
           </div>
         )}
+      </div>
       </div>
     </div>
   );

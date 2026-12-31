@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { UmbraPageSky } from '../components/UmbraSky';
 import { CloseLabel } from '../components/CloseLabel';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer, useSideDrawerState } from '../utils/sideDrawer';
@@ -12,7 +13,7 @@ import { notifyUser, useTelegram } from '../hooks/useTelegram';
 import type { LinkType } from '../types/channel';
 
 /** 우리 파란색 (텔레그램 버튼 색) */
-const BLUE = '#8774E0';
+const BLUE = '#9cc4ee';
 
 /** @아이디, t.me/아이디 처럼 적어도 https://t.me/… 로 맞춘다 */
 function normalizeSubmitLink(raw: string): string {
@@ -168,11 +169,19 @@ export function SubmitPage() {
     'w-full rounded-2xl bg-nl-card px-4 py-3.5 focus:bg-nl-elev [@media(max-height:780px)]:py-2.5 text-[15px] text-nl-text outline-none placeholder:text-nl-muted';
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6 [@media(max-height:780px)]:pb-3">
-      <header className="px-4 pt-4 pb-1 text-center [@media(max-height:780px)]:pt-2">
-        <h1 className="text-[22px] font-black text-nl-text [@media(max-height:780px)]:text-[19px]">제보하기</h1>
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6 [@media(max-height:780px)]:pb-3">
+      <UmbraPageSky />
+      {/* 12/29: 구름이 밝아 글이 묻혀서, 글 뒤에 어두운 막을 깔고 글자를 또렷하게 */}
+      <header
+        className="relative px-4 pt-4 pb-3 text-center [@media(max-height:780px)]:pt-2"
+        style={{
+          background:
+            'linear-gradient(rgba(8,14,24,.82) 10%, rgba(8,14,24,.62) 70%, rgba(8,14,24,0))',
+        }}
+      >
+        <h1 className="text-[22px] font-black text-white drop-shadow-[0_2px_8px_rgba(6,12,24,0.9)] [@media(max-height:780px)]:text-[19px]">제보하기</h1>
         {/* 12/16: 두 줄로 (1줄 알려 주세요 · 2줄 확인 후 노출/보상) */}
-        <p className="mt-1 text-[13px] leading-relaxed text-nl-muted">
+        <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#cfe0f4] drop-shadow-[0_1px_6px_rgba(6,12,24,0.9)]">
           좋은 채널·그룹을 알려 주세요.
           <br />
           {policyLoaded && rewardsEnabled ? '승인되면 보상을 받아요' : '확인 후 TeleLink에 노출돼요'}
@@ -189,7 +198,7 @@ export function SubmitPage() {
           >
             <span
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-black ${
-                i === 0 ? 'text-white' : 'bg-nl-elev text-nl-muted'
+                i === 0 ? 'text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
               }`}
               style={i === 0 ? { background: BLUE } : undefined}
             >
@@ -212,7 +221,7 @@ export function SubmitPage() {
               e.preventDefault();
               openSideDrawer('my');
             }}
-            className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-white"
+            className="mt-3 inline-flex rounded-xl px-4 py-2.5 text-[14px] font-bold text-[#0f1d30]"
             style={{ background: BLUE }}
           >
             로그인하러 가기
@@ -276,7 +285,7 @@ export function SubmitPage() {
                     type="button"
                     onClick={() => setForm({ ...form, linkType: option.value })}
                     className={`rounded-xl py-3 text-[14px] font-bold ring-1 ${
-                      active ? 'text-white ring-transparent' : 'bg-nl-card text-nl-muted ring-transparent'
+                      active ? 'text-[#0f1d30] ring-transparent' : 'bg-nl-card text-nl-muted ring-transparent'
                     }`}
                     style={active ? { background: BLUE } : undefined}
                   >
@@ -325,14 +334,17 @@ export function SubmitPage() {
           <button
             type="submit"
             disabled={isSubmitting || !canSubmit}
-            className="nl-glow-btn flex-[2] rounded-2xl py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-white transition-opacity disabled:opacity-40"
+            className="nl-glow-btn flex-[2] rounded-2xl py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-[#0f1d30] transition-opacity disabled:opacity-40"
           >
             {isSubmitting ? '접수 중…' : '제보하기'}
           </button>
           {inDrawer && (
             <button
               type="button"
-              onClick={closeSideDrawer}
+              /* 12/31: 내정보에서 들어왔으면 닫기가 아니라 내정보로 돌아간다 */
+              onClick={() =>
+                drawerState?.from === 'my' ? openSideDrawer('my') : closeSideDrawer()
+              }
               className="flex-1 rounded-2xl bg-nl-card py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-nl-text active:scale-[0.99]"
             >
               <CloseLabel />

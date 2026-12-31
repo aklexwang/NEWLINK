@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from 'react-dom';
 import { CloseLabel } from "./CloseLabel";
 import type { RankingCategoryItem } from "../types/ranking";
 import { FEED_GROUP_COLORS, FEED_GROUPS } from "../utils/feedGroups";
@@ -71,11 +72,13 @@ export function CategoryFilterDrawer({
       prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name],
     );
 
-  return (
+  // 12/29: 화면 맨 위에 그리도록 body 로 빼낸다 (쌓임 맥락에 갇혀 머리에 가리던 문제)
+  return createPortal(
     <div
-      className="nl-drawer-fade fixed inset-0 z-[80] flex justify-end bg-black/60"
+      className="nl-drawer-fade fixed inset-0 z-[80] bg-black/60"
       onClick={onClose}
     >
+      <div className="mx-auto flex h-full max-w-lg justify-end">
       <div
         className="nl-drawer-in flex h-[100dvh] w-[86%] max-w-[420px] flex-col overflow-hidden rounded-l-[24px] bg-nl-bg px-5 pb-[calc(var(--nl-sab,0px)+20px)] pt-[calc(var(--nl-safe-top,0px)+18px)] ring-1 ring-nl-line"
         onClick={(e) => e.stopPropagation()}
@@ -159,7 +162,7 @@ export function CategoryFilterDrawer({
                   onApply(picked);
                   setAppliedKey(pickedKey);
                 }}
-                className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-white transition-colors ${
+                className={`h-12 flex-[2] rounded-2xl text-[15px] font-bold text-[var(--nl-day-text)] transition-colors ${
                   applied ? "bg-[var(--nl-day)]/70" : "bg-[var(--nl-day)]"
                 }`}
               >
@@ -176,7 +179,10 @@ export function CategoryFilterDrawer({
           </button>
         </div>
       </div>
+      </div>
     </div>
+    ,
+    document.body,
   );
 }
 

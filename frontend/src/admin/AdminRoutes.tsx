@@ -20,8 +20,9 @@ import { AdminFeedFilterPage } from '../pages/admin/AdminFeedFilterPage';
 import { AdminNoticesPage } from '../pages/admin/AdminNoticesPage';
 import { AdminAccountsPage } from '../pages/admin/AdminAccountsPage';
 import { AdminSecurityPage } from '../pages/admin/AdminSecurityPage';
-import { AdminPopupsPage } from '../pages/admin/AdminPopupsPage';
 import { AdminPromoPage } from '../pages/admin/AdminPromoPage';
+import { AdminPopupsPage } from '../pages/admin/AdminPopupsPage';
+import { AdminStarsPage } from '../pages/admin/AdminStarsPage';
 import { TonConnectProvider } from '../providers/TonConnectProvider';
 
 export default function AdminRoutes() {
@@ -59,6 +60,8 @@ export default function AdminRoutes() {
         <Route path="security" element={<AdminSecurityPage />} />
         <Route path="accounts" element={<AdminAccountsPage />} />
         <Route path="promo" element={<AdminPromoPage />} />
+        {/* 별·별마당 (12/28, umbra 시험) */}
+        <Route path="stars" element={<AdminStarsPage />} />
         {/* 팝업 관리 (12/30) */}
         <Route path="popups" element={<AdminPopupsPage />} />
       </Route>

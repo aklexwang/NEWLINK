@@ -1,4 +1,4 @@
-import { ChristmasBokeh, isChristmasSeason } from './ChristmasLights';
+import type React from 'react';
 import { useEffect, useRef } from 'react';
 import type { Channel } from '../types/channel';
 import { linkTypeLabel } from '../utils/linkType';
@@ -20,6 +20,8 @@ interface SearchBarProps {
   placeholder?: string;
   linkType?: 'all' | 'channel' | 'group';
   onLinkTypeChange?: (value: 'all' | 'channel' | 'group') => void;
+  /** 검색창 안 오른쪽에 넣을 버튼 (시안: 알약 안에 보기방식 버튼) */
+  trailing?: React.ReactNode;
 }
 
 function SearchIcon({ className = '' }: { className?: string }) {
@@ -37,6 +39,7 @@ export function SearchBar({
   isLoading,
   variant = 'default',
   className = '',
+  trailing,
   suggestions = [],
   suggestionsLoading = false,
   blockedMessage = null,
@@ -116,31 +119,31 @@ export function SearchBar({
   ) : null;
 
   if (variant === 'dashboard') {
-    const xmas = isChristmasSeason();
     return (
       <div id="search-section" ref={rootRef} className={`relative w-full ${className}`}>
-        {/* 눈에 띄는 검색창: 텔레그램 파랑 그라데이션 테두리 + 은은한 빛 */}
+        {/* 일식비행 검색창: 뒤 배경 사진의 구름빛 위에 놓이는 검은 알약 */}
         <div
-          className={`rounded-2xl p-[2px] ${
-            xmas
-              ? 'xmas-ring'
-              : 'bg-gradient-to-r from-[#2aabee] via-[#38c6f4] to-[#229af0] shadow-[0_6px_22px_rgba(42,171,238,0.35)]'
-          } ${open ? 'rounded-b-none' : ''}`}
+          className={`rounded-[28px] ${open ? 'rounded-b-none' : ''}`}
         >
+        {/*
+          12/29: 높이를 px 로 고정하면 PC 에서 창을 키웠을 때 사진 속 알약만 커져서 어긋났다.
+          사진의 알약은 늘 '칸 너비 - 32px' 이고 가로:세로가 358:42 이므로,
+          검색창도 같은 비율로 늘어나게 둔다. 그러면 어느 너비에서도 딱 겹친다.
+        */}
         <div
-          className={`relative flex h-[52px] items-stretch overflow-hidden rounded-[14px] bg-nl-elev ${
+          style={{ aspectRatio: '358 / 42' }}
+          className={`relative flex items-stretch overflow-hidden rounded-full bg-black ${
             open ? 'rounded-b-none' : ''
           }`}
         >
-          {xmas && <ChristmasBokeh />}
           {/* 돋보기를 눌러도 검색 ([검색] 버튼은 없앰: 키보드 검색/엔터 또는 돋보기) */}
           <button
             type="button"
             aria-label="검색"
             onClick={onSearch}
-            className="relative flex shrink-0 items-center pl-3.5 pr-0.5"
+            className="relative flex shrink-0 items-center pl-[18px] pr-0"
           >
-            <SearchIcon className="h-[25px] w-[25px] fill-[var(--nl-day)]" />
+            <SearchIcon className="h-[23px] w-[23px] fill-[#f1f5fa]" />
           </button>
           <input
             id="search-input"
@@ -155,9 +158,10 @@ export function SearchBar({
             spellCheck={false}
             enterKeyHint="search"
             placeholder={placeholder}
-            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[16px] font-semibold text-nl-text outline-none placeholder:font-semibold placeholder:text-nl-muted"
+            className="relative min-w-0 flex-1 bg-transparent px-2.5 text-[18px] font-semibold leading-none text-nl-text outline-none placeholder:font-medium placeholder:text-[#b4bcc8]"
           />
           {isLoading && <span className="relative flex items-center px-3 text-xs text-nl-muted">...</span>}
+          {trailing && <span className="relative flex shrink-0 items-center pl-1 pr-[14px]">{trailing}</span>}
         </div>
         </div>
         {open ? (

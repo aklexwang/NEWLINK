@@ -1393,7 +1393,7 @@ export interface RenderStatus {
     version: string | null;
     storageGb: number | null;
   }>;
-  bandwidth: { since: string; bytes: number; gb: number } | null;
+  bandwidth: { since: string; gb: number; unit: string; points: number } | null;
 }
 
 export async function getRenderStatus(): Promise<RenderStatus> {

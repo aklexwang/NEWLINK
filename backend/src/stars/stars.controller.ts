@@ -149,8 +149,18 @@ export class AdminStarsController {
   }
 
   @Get('predictions')
-  predictions() {
-    return this.stars.listPredictions(null, true).then((items) => ({ items }));
+  async predictions() {
+    const items = await this.stars.listPredictions(null, true);
+    // 12/31: 폴리마켓에서 받아 둔 정답을 같이 보내 준다 (정산은 사람이 누른다)
+    const found = await this.drafts.resolvedForPredictions(
+      items.map((i) => i.id),
+    );
+    return {
+      items: items.map((i) => ({
+        ...i,
+        sourceAnswer: found.has(i.id) ? found.get(i.id) : null,
+      })),
+    };
   }
 
   @Post('predictions')

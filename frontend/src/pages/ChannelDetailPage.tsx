@@ -989,7 +989,7 @@ export function ChannelDetailPage() {
             <button
               type="button"
               onClick={openTelegram}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-[15px] font-bold shadow-sm active:scale-[0.98] ${linkDead ? "bg-nl-line text-nl-muted" : "bg-[#2AABEE] text-white"}`}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-[15px] font-bold shadow-sm active:scale-[0.98] ${linkDead ? "bg-nl-line text-nl-muted" : "bg-[#dbe7f5] text-[#0f1d30]"}`}
             >
               <svg
                 viewBox="0 0 24 24"

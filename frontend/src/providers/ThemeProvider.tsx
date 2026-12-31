@@ -17,7 +17,7 @@ const LEGACY_STORAGE_KEYS = ['newlink-theme', 'newlink-theme-v2'];
 
 const THEME_COLORS = {
   light: '#eef0f4',
-  dark: '#000000',
+  dark: '#0c141f',
 } as const;
 
 function readStoredTheme(): ThemeMode {

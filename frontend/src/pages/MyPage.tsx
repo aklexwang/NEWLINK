@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useStars, refreshStars, setStars } from '../utils/starStore';
+import { MoonIcon } from '../components/MoonIcon';
+import { requestStarGift } from '../api/stars';
+import { toastMessage } from '../providers/ToastProvider';
+import { UmbraPageSky } from '../components/UmbraSky';
 import { CloseLabel } from '../components/CloseLabel';
 import { useNavigate } from 'react-router-dom';
 import { closeSideDrawer, openSideDrawer, useInSideDrawer } from '../utils/sideDrawer';
-import { MyAvatar } from '../components/MyAvatarButton';
 import { getMySubmissions } from '../api/channels';
 import { getRewardPolicy } from '../api/rewards';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -42,12 +46,34 @@ function getCategoryMeta(
 }
 
 export function MyPage() {
-  const { user: telegramUser, webApp, isLocalBrowser } = useTelegram();
+  const { webApp, isLocalBrowser } = useTelegram();
   const { user: authUser, status: authStatus, loginWithWidget, loginWithInitData, logout } =
     useAuth();
   const { confirm } = useToast();
   const navigate = useNavigate();
   const inDrawer = useInSideDrawer();
+  // 달 (12/28, umbra 시험)
+  const stars = useStars();
+  const [giftBusy, setGiftBusy] = useState(false);
+  useEffect(() => {
+    if (authStatus === 'authenticated') void refreshStars();
+  }, [authStatus]);
+  const askGift = async () => {
+    if (giftBusy) return;
+    setGiftBusy(true);
+    try {
+      setStars(await requestStarGift());
+      toastMessage('선물 신청이 들어갔어요. 확인 후 연락드릴게요');
+    } catch (err) {
+      toastMessage(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+          '신청하지 못했어요',
+      );
+    } finally {
+      setGiftBusy(false);
+    }
+  };
+
   /** 메뉴 목록에서 펼친 칸 */
   const [openSection, setOpenSection] = useState<'rewards' | 'submissions' | null>(null);
   /** 어드민 보상 설정이 꺼져 있으면(지갑 불필요) 지갑 표시·지갑 연결 메뉴를 숨긴다 */
@@ -157,17 +183,6 @@ export function MyPage() {
     setRewardNotice(next ?? null);
   };
 
-  const displayName = profile
-    ? profile.firstName ?? `회원${String(profile.telegramId).slice(-4)}`
-    : telegramUser
-      ? [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(' ')
-      : '게스트';
-
-  const username = telegramUser?.username
-    ? `@${telegramUser.username}`
-    : profile
-      ? `회원 ID ${profile.telegramId}`
-      : '로그인이 필요합니다';
 
   const handleOfficialLogin = async (user: {
     id: number;
@@ -214,11 +229,19 @@ export function MyPage() {
     : null;
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6">
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg pb-6">
+      <UmbraPageSky />
       {rewardNotice && <RewardApprovedModal item={rewardNotice} onClose={dismissRewardNotice} />}
 
-      <header className="flex h-[52px] items-center justify-between px-4">
-        <h1 className="text-[20px] font-black text-nl-text">MY</h1>
+      {/* 12/29: 구름 위라 글이 묻히지 않게 어두운 막 */}
+      <header
+        className="relative flex h-[52px] items-center justify-between px-4"
+        style={{
+          background:
+            'linear-gradient(rgba(8,14,24,.82) 10%, rgba(8,14,24,.6) 70%, rgba(8,14,24,0))',
+        }}
+      >
+        <h1 className="text-[20px] font-black text-white drop-shadow-[0_2px_8px_rgba(6,12,24,0.9)]">MY</h1>
         {isLoggedIn && (
           <button
             type="button"
@@ -247,31 +270,51 @@ export function MyPage() {
           <button
             type="button"
             onClick={() => void handleMiniAppLogin()}
-            className="mt-4 w-full rounded-xl bg-[#8774E0] py-3 text-[14px] font-bold text-white"
+            className="mt-4 w-full rounded-xl bg-[#9cc4ee] py-3 text-[14px] font-bold text-[#0f1d30]"
           >
             텔레그램으로 로그인하기
           </button>
         </section>
       )}
 
-      {isLoggedIn && (
-        <section className="mx-4 mt-1.5 flex items-center gap-3.5 rounded-[20px] bg-nl-card p-4">
-          {/* 아래 메뉴와 같은 프로필 사진 (없으면 첫 글자) */}
-          <MyAvatar px={58} active={false} />
-          <div className="min-w-0 flex-1">
-            {/* 12/19: 회원 ID·아이디 줄은 빼고 닉네임만 크게 */}
-            <h2 className="truncate text-[23px] font-extrabold text-nl-text">{displayName}</h2>
-            {!profile && <p className="truncate text-[13px] text-nl-muted">{username}</p>}
+      {/* 12/29: 사장님 요청으로 닉네임 칸(프로필 줄)은 통째로 뺌 */}
+
+      {/* 달 (12/28, umbra 시험) — 선물 신청 */}
+      {isLoggedIn && stars?.enabled && (
+        <section className="mx-4 mt-3 rounded-[20px] bg-nl-card p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[15px] font-bold text-nl-text">내 달</p>
+              <p className="mt-0.5 text-[12.5px] text-nl-muted">
+                매일 들어오면 {stars.dailyStars}개씩 쌓여요
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-[24px] font-extrabold text-[#ffd98a]">
+              <MoonIcon size={22} /> {stars.balance}
+            </span>
           </div>
-          {!walletEnabled ? null : walletShort ? (
-            <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-400">
-              지갑 연결됨
-            </span>
-          ) : (
-            <span className="shrink-0 rounded-lg bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-400">
-              지갑 미연결
-            </span>
-          )}
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-nl-elev">
+            <div
+              className="h-full rounded-full bg-[#ffd98a]"
+              style={{
+                width: `${Math.min(100, Math.round((stars.balance / Math.max(1, stars.giftThreshold)) * 100))}%`,
+              }}
+            />
+          </div>
+          <p className="mt-1.5 text-[12px] text-nl-muted">
+            {/* 12/31: 기준 개수가 넘으면 신청할 수 있고, 선물을 받으면 그만큼 빠진다 */}
+            {stars.balance < stars.giftThreshold
+              ? `선물 신청까지 ${stars.giftThreshold - stars.balance}개 남았어요`
+              : `달 ${stars.giftThreshold}개로 선물을 신청할 수 있어요`}
+          </p>
+          <button
+            type="button"
+            disabled={!stars.canRequestGift || giftBusy}
+            onClick={() => void askGift()}
+            className="mt-3 w-full rounded-xl bg-[#ffd98a] py-3 text-[14px] font-bold text-[#2a2415] disabled:bg-nl-elev disabled:text-nl-muted"
+          >
+            {stars.giftRequested ? '신청 완료 — 확인 중이에요' : '선물 주세요'}
+          </button>
         </section>
       )}
 
@@ -281,12 +324,12 @@ export function MyPage() {
         onClick={openAdInquiry}
         className="relative mx-4 mt-3 overflow-hidden rounded-[20px] bg-[#17132b] px-[18px] pt-[18px] pb-4 text-left"
       >
-        <span className="inline-block rounded-md bg-[#8774E0] px-2 py-0.5 text-[11px] font-black text-white">제휴</span>
+        <span className="inline-block rounded-md bg-[#9cc4ee] px-2 py-0.5 text-[11px] font-black text-[#0f1d30]">제휴</span>
         <span className="mt-2.5 block text-[19px] font-black tracking-[-0.3px] text-white">
           내 채널을 홈 맨 위에 노출하세요
         </span>
         <span className="mt-1 block text-[13px] text-[#c9bff5]">홈 배너 · 카테고리 상단 제휴 상담</span>
-        <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-[10px] bg-[#8774E0] px-3.5 py-2 text-[14px] font-bold text-white">
+        <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-[10px] bg-[#9cc4ee] px-3.5 py-2 text-[14px] font-bold text-[#0f1d30]">
           <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="currentColor" aria-hidden>
             <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2l-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z" />
           </svg>
@@ -294,7 +337,7 @@ export function MyPage() {
         </span>
         <svg
           viewBox="0 0 24 24"
-          className="pointer-events-none absolute -right-3.5 -bottom-4 h-[120px] w-[120px] text-[#8774E0] opacity-35"
+          className="pointer-events-none absolute -right-3.5 -bottom-4 h-[120px] w-[120px] text-[#9cc4ee] opacity-35"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.2"
@@ -308,7 +351,7 @@ export function MyPage() {
       </button>
 
       {isLoggedIn && (
-        <nav aria-label="내 메뉴" className="mx-4 mt-[18px] overflow-hidden rounded-[18px] bg-nl-card">
+        <nav aria-label="내 메뉴" className="mx-4 mt-[18px] overflow-hidden rounded-[18px] bg-[#17132b]">
           {rewardsOn && (
             <>
           <MenuRow
@@ -382,12 +425,16 @@ export function MyPage() {
 
             </>
           )}
+          {/* 12/31: 아래 메뉴의 제보하기를 여기로 옮겼다. 글씨를 누르면 제보 화면, 숫자를 누르면 내 제보 내역 */}
           <MenuRow
             icon={<SubmitIcon />}
-            label="내 제보 내역"
-            value={submissionsLoading ? '…' : `${pendingSubmissions.length}건`}
+            label="제보하기"
+            value={submissionsLoading ? '…' : `${submissions.length}건`}
             open={openSection === 'submissions'}
-            onClick={() => toggleSection('submissions')}
+            onClick={() =>
+              inDrawer ? openSideDrawer('submit', { from: 'my' }) : navigate('/submit')
+            }
+            onValueClick={() => toggleSection('submissions')}
             divider={rewardsOn}
           />
           {openSection === 'submissions' && (
@@ -397,13 +444,6 @@ export function MyPage() {
                   <p className="text-[13px] text-nl-muted">
                     {submissions.length === 0 ? '아직 제보한 항목이 없어요.' : '보상 대기 중인 제보가 없어요.'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => openSideDrawer('submit')}
-                    className="mt-2.5 rounded-[10px] px-3.5 py-2 text-[13px] font-bold text-nl-text"
-                  >
-                    제보하러 가기
-                  </button>
                 </div>
               ) : (
                 <ul className="divide-y divide-nl-line">
@@ -481,7 +521,7 @@ function SubmissionSteps({ status }: { status: 'pending' | 'active' | 'rejected'
             <span
               aria-current={on ? 'step' : undefined}
               className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                on ? 'bg-[#8774E0] text-white' : 'bg-nl-elev text-nl-muted'
+                on ? 'bg-[#9cc4ee] text-[#0f1d30]' : 'bg-nl-elev text-nl-muted'
               }`}
             >
               <span>{i + 1}</span>
@@ -500,6 +540,7 @@ function MenuRow({
   value,
   open,
   onClick,
+  onValueClick,
   divider = false,
 }: {
   icon: ReactNode;
@@ -507,8 +548,45 @@ function MenuRow({
   value: string;
   open?: boolean;
   onClick: () => void;
+  /** 12/31: 오른쪽 숫자를 따로 누를 수 있게 (제보하기 / 내 제보 내역) */
+  onValueClick?: () => void;
   divider?: boolean;
 }) {
+  if (onValueClick)
+    return (
+      <div
+        className={`flex w-full items-center gap-3 px-4 ${divider ? 'border-t border-nl-line' : ''}`}
+      >
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex flex-1 items-center gap-3 py-[15px] text-left"
+        >
+          <span className="text-[#9cc4ee]">{icon}</span>
+          <span className="flex-1 text-[15px] font-bold text-white">{label}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onValueClick}
+          aria-expanded={open}
+          aria-label={`내 제보 내역 ${value}`}
+          className="flex items-center gap-1.5 py-[15px] pl-2"
+        >
+          <span className="max-w-[120px] truncate rounded-md bg-[#9cc4ee] px-2 py-0.5 text-[12px] font-black text-[#0f1d30]">
+            {value}
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className={`h-[18px] w-[18px] shrink-0 text-nl-muted transition-transform ${open ? 'rotate-90' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+    );
   return (
     <button
       type="button"

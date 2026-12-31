@@ -124,7 +124,7 @@ export function TelegramMoveButton({
       onKeyDown={(event) => event.stopPropagation()}
       aria-label={linkDead ? `${title ?? ''} 초대링크가 바뀌었어요` : `${title ?? ''} 텔레그램으로 이동`}
       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
-        linkDead ? 'bg-nl-card text-nl-muted ring-1 ring-nl-line' : 'bg-[#2AABEE] text-white'
+        linkDead ? 'bg-nl-card text-nl-muted ring-1 ring-nl-line' : 'bg-[#dbe7f5] text-[#0f1d30]'
       }`}
     >
       <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>

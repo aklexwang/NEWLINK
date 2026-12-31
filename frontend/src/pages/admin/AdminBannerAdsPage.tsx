@@ -75,6 +75,8 @@ function BannerEditor({
     banner ? resolveMediaUrl(banner.imageUrl) : null,
   );
   const [previewIsVideo, setPreviewIsVideo] = useState(Boolean(banner?.isVideo));
+  /** 올린 영상의 길이(초) — 광고주와 이야기할 때 쓰게 보여 준다 (12/30) */
+  const [videoSeconds, setVideoSeconds] = useState<number | null>(null);
   const [sizeNote, setSizeNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -114,6 +116,7 @@ function BannerEditor({
     setSizeNote('');
     setMessage('');
     if (!file) return;
+    setVideoSeconds(null);
     const url = URL.createObjectURL(file);
     setPreview(url);
     setPreviewIsVideo(isVideoFile(file));
@@ -209,7 +212,18 @@ function BannerEditor({
         <label className="mt-2 block max-w-[600px] cursor-pointer overflow-hidden rounded-xl bg-muted ring-1 ring-border">
           {preview ? (
             previewIsVideo ? (
-              <video src={preview} autoPlay muted loop playsInline className={`block w-full object-cover ${slim ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`} />
+              <video
+                src={preview}
+                autoPlay
+                muted
+                loop
+                playsInline
+                onLoadedMetadata={(e) => {
+                  const d = e.currentTarget.duration;
+                  setVideoSeconds(Number.isFinite(d) && d > 0 ? Math.round(d * 10) / 10 : null);
+                }}
+                className={`block w-full object-cover ${slim ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`}
+              />
             ) : (
               <img src={preview} alt="" className={`block w-full object-cover ${slim ? 'aspect-[1200/228]' : 'aspect-[3/1]'}`} />
             )
@@ -320,6 +334,28 @@ function BannerEditor({
         <label className="block text-sm font-medium text-subtle">
           ⏱ 노출 초 (한 바퀴에서 이 광고를 보여 줄 시간)
           <input type="number" min={1} max={600} value={seconds} onChange={(e) => setSeconds(e.target.value)} className={inputClass} />
+          {videoSeconds !== null && (() => {
+            const want = Math.ceil(videoSeconds);
+            const now = Number(seconds) || 0;
+            const short = now < want;
+            return (
+              <span className={`mt-1 flex flex-wrap items-center gap-2 text-xs ${short ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}>
+                🎬 올린 영상 길이 {videoSeconds}초
+                {short
+                  ? ` · 노출 ${now}초라 끝 ${Math.round((videoSeconds - now) * 10) / 10}초가 잘려요`
+                  : ' · 영상이 끝까지 보여요'}
+                {now !== want && (
+                  <button
+                    type="button"
+                    onClick={() => setSeconds(String(want))}
+                    className="rounded-lg bg-muted px-2 py-1 font-medium text-foreground ring-1 ring-border"
+                  >
+                    영상 길이에 맞추기 ({want}초)
+                  </button>
+                )}
+              </span>
+            );
+          })()}
           {slotInfo && (() => {
             const mine = banner?.holdsSeconds ? banner.displaySeconds : 0;
             const left = slotInfo.totalSeconds - (slotInfo.usedSeconds - mine);
@@ -363,7 +399,7 @@ function BannerEditor({
   );
 }
 
-export type BannerMode = 'home' | 'category' | 'favorites' | 'search';
+export type BannerMode = 'home' | 'category' | 'favorites' | 'search' | 'stars';
 
 const isCategoryPlacement = (p: string | undefined) => (p ?? 'home').startsWith('category:');
 
@@ -405,6 +441,9 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** 목록 카드에 띄울 영상 길이 (12/30) */
+  const [videoLens, setVideoLens] = useState<Record<string, number>>({});
 
   // 카드에서 바로 노출 초 바꾸기
   const [secEditId, setSecEditId] = useState<string | null>(null);
@@ -450,13 +489,29 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
   };
 
   const modeOf = (p: string | undefined): BannerMode =>
-    isCategoryPlacement(p) ? 'category' : p === 'favorites' ? 'favorites' : p === 'search' ? 'search' : 'home';
+    isCategoryPlacement(p)
+      ? 'category'
+      : p === 'favorites'
+        ? 'favorites'
+        : p === 'search'
+          ? 'search'
+          : p === 'stars'
+            ? 'stars'
+            : 'home';
   const modeBanners = banners.filter((b) => modeOf(b.placement) === mode);
   const shown = modeBanners;
   const liveCount = shown.filter((b) => b.live).length;
   // 카테고리 배너는 한 바퀴를 같이 쓰므로 새 배너는 '카테고리 메인' 자리로
   const defaultPlacement =
-    mode === 'category' ? 'category:all' : mode === 'favorites' ? 'favorites' : mode === 'search' ? 'search' : 'home';
+    mode === 'category'
+      ? 'category:all'
+      : mode === 'favorites'
+        ? 'favorites'
+        : mode === 'search'
+          ? 'search'
+          : mode === 'stars'
+            ? 'stars'
+            : 'home';
 
   return (
     <div className="space-y-6">
@@ -468,7 +523,9 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
               ? '즐겨찾기 화면 맨 위 · '
               : mode === 'search'
                 ? '홈 검색 결과 맨 위 · '
-                : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
+                : mode === 'stars'
+                  ? '달맞이 화면 맨 위 · '
+                  : '회원 홈 맨 위 · '}노출 중 {liveCount}개 · 전체 {shown.length}개
         </p>
         <button type="button" onClick={() => setAdding((v) => !v)} className="h-11 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white">
           {adding ? '닫기' : '+ 배너 추가'}
@@ -478,7 +535,7 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
 
       <div className="rounded-2xl bg-card p-5 shadow-[var(--hz-shadow)]">
         <p className="text-base font-bold text-foreground">
-          ⏱ {mode === 'category' ? '카테고리 배너' : mode === 'favorites' ? '즐겨찾기 배너' : mode === 'search' ? '검색 결과 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
+          ⏱ {mode === 'category' ? '카테고리 배너' : mode === 'favorites' ? '즐겨찾기 배너' : mode === 'search' ? '검색 결과 배너' : mode === 'stars' ? '달맞이 배너' : '홈 배너'} 광고 시간 (초 단위 판매)
         </p>
         <p className="mt-1 text-sm text-subtle">
           광고마다 산 초만큼 보여 주고 다음으로 넘어가요. 팔린 초를 합친 만큼이 한 바퀴이고, 남은 초는 그냥 건너뛰어요.
@@ -576,6 +633,13 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                     muted
                     loop
                     playsInline
+                    onLoadedMetadata={(e) => {
+                      const d = e.currentTarget.duration;
+                      if (Number.isFinite(d) && d > 0)
+                        setVideoLens((m) =>
+                          m[banner.id] ? m : { ...m, [banner.id]: Math.round(d * 10) / 10 },
+                        );
+                    }}
                     className="block w-full shrink-0 object-cover sm:w-[360px] aspect-[3/1]"
                   />
                 ) : (
@@ -656,6 +720,21 @@ export function AdminBannerAdsPage({ mode = 'home' }: { mode?: BannerMode }) {
                           {slot && slot.pricePerSecond > 0 &&
                             ` · $${bannerCost(banner.displaySeconds, slot.pricePerSecond, banner.startsAt, banner.endsAt).amount}`}
                         </button>
+                      )}
+                      {banner.isVideo && videoLens[banner.id] !== undefined && (
+                        <span
+                          className={`mr-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${
+                            banner.displaySeconds < videoLens[banner.id]
+                              ? 'bg-rose-100 text-rose-800 ring-rose-200'
+                              : 'bg-emerald-100 text-emerald-800 ring-emerald-200'
+                          }`}
+                          title="올라간 영상의 길이"
+                        >
+                          🎬 영상 {videoLens[banner.id]}초
+                          {banner.displaySeconds < videoLens[banner.id]
+                            ? ` · 끝 ${Math.round((videoLens[banner.id] - banner.displaySeconds) * 10) / 10}초 잘림`
+                            : ''}
+                        </span>
                       )}
                       순서 {banner.sortOrder} ·{' '}
                       {kstDateInput(banner.startsAt, false) || '처음부터'} ~ {kstDateInput(banner.endsAt, true) || '계속'}

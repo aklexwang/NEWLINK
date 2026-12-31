@@ -39,7 +39,7 @@ describe('달 계산', () => {
   });
 
   it('진 쪽 달을 이긴 쪽이 건 비율대로 나눠 가진다', () => {
-    const out = settlePayouts(
+    const { payouts, houseIn, houseOut } = settlePayouts(
       [
         { telegramId: 1, side: 'a', amount: 10 },
         { telegramId: 2, side: 'a', amount: 30 },
@@ -48,24 +48,51 @@ describe('달 계산', () => {
       'a',
     );
     // 진 쪽 40개를 10:30 으로 나눔 → 1번 +10, 2번 +30
-    expect(out.get(1)).toBe(20);
-    expect(out.get(2)).toBe(60);
-    expect(out.get(3)).toBeUndefined();
+    expect(payouts.get(1)).toBe(20);
+    expect(payouts.get(2)).toBe(60);
+    expect(payouts.get(3)).toBeUndefined();
+    expect(houseIn).toBe(0);
+    expect(houseOut).toBe(0);
   });
 
-  it('나눠 떨어지지 않아도 달이 사라지지 않는다', () => {
-    const bets = [
-      { telegramId: 1, side: 'a', amount: 3 },
-      { telegramId: 2, side: 'a', amount: 4 },
-      { telegramId: 3, side: 'b', amount: 5 },
-    ];
-    const out = settlePayouts(bets, 'a');
-    const given = [...out.values()].reduce((s, v) => s + v, 0);
-    expect(given).toBe(3 + 4 + 5);
+  it('상금이 0개가 될 사람도 최소 1개는 받는다', () => {
+    // 이긴 쪽 1+3, 진 쪽 3 → 1번 몫 0.75(버림 0) → 1개 보장
+    const { payouts, houseIn, houseOut } = settlePayouts(
+      [
+        { telegramId: 1, side: 'a', amount: 1 },
+        { telegramId: 2, side: 'a', amount: 3 },
+        { telegramId: 3, side: 'b', amount: 3 },
+      ],
+      'a',
+    );
+    expect(payouts.get(1)).toBe(2); // 건 1 + 보장 1
+    expect(payouts.get(2)).toBe(5); // 건 3 + 몫 2
+    expect(houseIn).toBe(0); // 남은 1개로 보장분을 채웠다
+    expect(houseOut).toBe(0);
   });
 
-  it('맞힌 사람이 없으면 아무도 못 받는다', () => {
-    const out = settlePayouts([{ telegramId: 1, side: 'a', amount: 5 }], 'b');
-    expect(out.size).toBe(0);
+  it('보장할 달이 모자라면 우리가 메운다', () => {
+    // 이긴 쪽 1+1, 진 쪽 0 → 둘 다 몫 0 → 각각 1개씩 우리가 보탠다
+    const { payouts, houseIn, houseOut } = settlePayouts(
+      [
+        { telegramId: 1, side: 'a', amount: 1 },
+        { telegramId: 2, side: 'a', amount: 1 },
+      ],
+      'a',
+    );
+    expect(payouts.get(1)).toBe(2);
+    expect(payouts.get(2)).toBe(2);
+    expect(houseOut).toBe(2);
+    expect(houseIn).toBe(0);
+  });
+
+  it('맞힌 사람이 없으면 걸린 달을 우리가 회수한다', () => {
+    const { payouts, houseIn, houseOut } = settlePayouts(
+      [{ telegramId: 1, side: 'a', amount: 5 }],
+      'b',
+    );
+    expect(payouts.size).toBe(0);
+    expect(houseIn).toBe(5);
+    expect(houseOut).toBe(0);
   });
 });

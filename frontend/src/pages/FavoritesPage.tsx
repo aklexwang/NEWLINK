@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NewLinkLogo } from '../components/NewLinkLogo';
+import { UmbraSky, UmbraSkyTail, UmbraPlane, useUmbraHeadHeight } from '../components/UmbraSky';
 import { openSideDrawer } from "../utils/sideDrawer";
 import { getBanners, type PublicBanner } from "../api/ads";
 import { BannerCarousel } from "../components/BannerCarousel";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getMyFavorites } from "../api/channels";
 import {
   AdultConfirmDialog,
   hasConfirmedAdult,
 } from "../components/AdultConfirmDialog";
 import { CategoryFilterDrawer } from "../components/CategoryFilterDrawer";
+import { NoticeButton } from "../components/NoticePanel";
+import { onOpenFeedFilter, setFeedGear } from "../utils/feedGear";
 import { Settings } from "lucide-react";
 import { getRankingCategories } from "../api/ranking";
 import type { RankingCategoryItem } from "../types/ranking";
@@ -21,6 +25,9 @@ import { hapticSuccess, notifyUser, useTelegram } from "../hooks/useTelegram";
 import type { Channel } from "../types/channel";
 
 export function FavoritesPage() {
+  const navigate = useNavigate();
+  const headRef = useRef<HTMLDivElement>(null);
+  useUmbraHeadHeight(headRef);
   const { webApp, isLocalBrowser } = useTelegram();
   const { user, status: authStatus } = useAuth();
   const { searchCategories } = useCategories();
@@ -169,6 +176,17 @@ export function FavoritesPage() {
     }
   };
 
+  // 폰(전체화면)에서는 톱니가 텔레그램 막대로 올라간다 — 그 톱니에 이 화면 설정을 연결 (12/29)
+  useEffect(() => {
+    setFeedGear({
+      visible: true,
+      on: picked.length > 0,
+      label: picked.length ? picked.join(", ") : "즐겨찾은 카테고리",
+    });
+  }, [picked]);
+  useEffect(() => () => setFeedGear({ visible: false, on: false, label: "" }), []);
+  useEffect(() => onOpenFeedFilter(() => setDrawerOpen(true)), []);
+
   if (authStatus === "loading") {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] items-center justify-center">
@@ -201,7 +219,45 @@ export function FavoritesPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col">
+    <div className="relative isolate flex min-h-[calc(100dvh-68px)] flex-col">
+      {/* 홈처럼 로고·광고·전체/채널/그룹 줄을 위에 고정하고, 그 뒤에 구름을 깐다 (12/27) */}
+      <div ref={headRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+      <UmbraSky src="/umbra/sun-nopill.webp" width="160%" shift={-100} />
+      <div className="relative z-[1]">
+      {/* 홈과 같은 로고·종이비행기 줄 (전체화면에서는 텔레그램 막대에 로고가 있어 접는다) */}
+      {/* 12/29: 로고·비행기·종·톱니를 한 줄에 */}
+      <div className="nl-hide-fs relative flex h-[56px] items-center justify-center">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          aria-label="홈"
+          className="flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
+        >
+          <NewLinkLogo />
+        </button>
+        <UmbraPlane />
+        <div className="absolute right-3 z-[2] flex items-center gap-1.5">
+          <NoticeButton />
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label={
+            picked.length
+              ? `즐겨찾은 카테고리: ${picked.length}개 고름`
+              : "즐겨찾은 카테고리"
+          }
+          title="즐겨찾은 카테고리"
+          className={`relative flex h-8 w-8 shrink-0 items-center justify-center active:scale-95 ${
+            picked.length ? "text-[#ff4d4f]" : "text-[var(--nl-day)]"
+          }`}
+        >
+          <Settings size={23} strokeWidth={2} />
+          {picked.length > 0 && (
+            <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#ff4d4f]" />
+          )}
+        </button>
+        </div>
+      </div>
       {bannerAds && bannerAds.banners.length > 0 ? (
         <div className="px-4 pt-3 pb-0">
           <BannerCarousel
@@ -213,6 +269,40 @@ export function FavoritesPage() {
         <div className="pt-1" />
       )}
 
+      {/* 전체 · 채널 · 그룹 (카테고리 화면과 같은 모양) */}
+      {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
+      {/* 사진 속 검은 알약이 이 줄의 배경이 된다 (12/27) */}
+      <div className="px-4 pt-2 pb-3">
+        <div className="flex h-[42px] items-center rounded-[21px] px-[5px]">
+        <div className="flex h-[34px] flex-1 items-stretch">
+          {(
+            [
+              { id: "", label: "전체" },
+              { id: "channel", label: "채널" },
+              { id: "group", label: "그룹" },
+            ] as const
+          ).map((item) => {
+            const active = typeTab === item.id;
+            return (
+              <button
+                key={item.id || "all"}
+                type="button"
+                onClick={() => setTypeTab(item.id)}
+                className={`flex-1 rounded-full text-[15px] font-bold leading-none ${
+                  active
+                    ? "bg-[var(--nl-day)] text-[var(--nl-day-text)] shadow-sm"
+                    : "text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        </div>
+      </div>
+      </div>
+      </div>
       <CategoryFilterDrawer
         instant
         open={drawerOpen}
@@ -244,53 +334,11 @@ export function FavoritesPage() {
           setPendingAdult(null);
         }}
       />
-
-      {/* 전체 · 채널 · 그룹 (카테고리 화면과 같은 모양) */}
-      {/* [전체|채널|그룹] + ⚙ 한 줄 (제목 줄 없음, 12/15) */}
-      <div className="flex items-center gap-2 px-4 pt-2 pb-2">
-        <div className="flex flex-1 rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.05]">
-          {(
-            [
-              { id: "", label: "전체" },
-              { id: "channel", label: "채널" },
-              { id: "group", label: "그룹" },
-            ] as const
-          ).map((item) => {
-            const active = typeTab === item.id;
-            return (
-              <button
-                key={item.id || "all"}
-                type="button"
-                onClick={() => setTypeTab(item.id)}
-                className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold ${
-                  active
-                    ? "bg-[var(--nl-day)] text-white shadow-sm"
-                    : "text-tg-hint"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label={
-            picked.length
-              ? `카테고리 골라보기: ${picked.length}개 고름`
-              : "카테고리 골라보기"
-          }
-          className={`relative flex h-9 w-9 items-center justify-center rounded-full active:scale-95 ${
-            picked.length ? "text-[#ff4d4f]" : "text-[var(--nl-day)]"
-          }`}
-        >
-          <Settings size={23} strokeWidth={2} />
-          {picked.length > 0 && (
-            <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ff4d4f]" />
-          )}
-        </button>
+      {/* 머리 아래로 이어지는 구름: 목록이 그 위를 지나간다 */}
+      <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+        <UmbraSkyTail src="/umbra/sun-nopill.webp" width="160%" shift={-100} height={420} />
       </div>
+      <div className="relative z-[1]">
 
       {!loading && allChannels.length === 0 ? (
         // 12/18 사장님 A안: 즐겨찾기가 하나도 없을 때 — 큰 별 + 안내 + [방 찾으러 가기]
@@ -308,7 +356,7 @@ export function FavoritesPage() {
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex h-11 items-center rounded-2xl px-6 text-[15px] font-bold text-white active:scale-[0.98]"
+            className="mt-6 inline-flex h-11 items-center rounded-2xl px-6 text-[15px] font-bold text-[var(--nl-day-text)] active:scale-[0.98]"
             style={{ background: "var(--nl-day)" }}
           >
             🔍 방 찾으러 가기
@@ -332,6 +380,7 @@ export function FavoritesPage() {
           }
         />
       )}
+      </div>
     </div>
   );
 }

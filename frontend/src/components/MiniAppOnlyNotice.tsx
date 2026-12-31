@@ -27,7 +27,7 @@ export function MiniAppOnlyNotice() {
       </p>
       <a
         href={`https://t.me/${BOT_USERNAME}`}
-        className="rounded-2xl bg-[#2AABEE] px-6 py-3 text-base font-bold text-white shadow"
+        className="rounded-2xl bg-[#dbe7f5] px-6 py-3 text-base font-bold text-[#0f1d30] shadow"
       >
         텔레그램에서 열기
       </a>

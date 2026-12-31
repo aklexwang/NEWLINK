@@ -113,28 +113,55 @@ export class RenderStatusService {
     return data;
   }
 
-  /** 이달 1일부터 지금까지 나간 전송량 (못 가져오면 null) */
+  /**
+   * 이달 1일부터 지금까지 나간 전송량 (못 가져오면 null).
+   * Render 는 시계열로 돌려준다: [{ labels, values:[{timestamp,value}], unit }].
+   * unit 이 GB 로 오기도 하고 bytes 로 오기도 해서, 단위를 보고 GB 로 맞춘다.
+   */
   private async monthBandwidth(serviceId: string) {
     const end = new Date();
     const start = new Date(end.getFullYear(), end.getMonth(), 1);
     const range = `startTime=${encodeURIComponent(start.toISOString())}&endTime=${encodeURIComponent(end.toISOString())}`;
-    // Render 가 자리값 이름을 바꾼 적이 있어 두 가지로 물어본다
-    const tries = [
+    const raw = await this.call<unknown>(
       `/metrics/bandwidth?resource=${serviceId}&${range}`,
-      `/metrics/bandwidth?resourceId=${serviceId}&${range}`,
-    ];
-    for (const path of tries) {
-      const raw = await this.call<unknown>(path);
-      const total = sumMetricBytes(raw);
-      if (total !== null)
-        return {
-          since: start.toISOString(),
-          bytes: total,
-          gb: Math.round((total / 1024 / 1024 / 1024) * 100) / 100,
-        };
-    }
-    return null;
+    );
+    const parsed = readBandwidth(raw);
+    if (!parsed) return null;
+    return { since: start.toISOString(), ...parsed };
   }
+}
+
+/** Render 시계열 응답을 GB 로 읽는다 */
+export function readBandwidth(
+  raw: unknown,
+): { gb: number; unit: string; points: number } | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  let total = 0;
+  let points = 0;
+  let unit = '';
+  for (const series of raw) {
+    const s = (series ?? {}) as Record<string, unknown>;
+    if (typeof s.unit === 'string' && s.unit) unit = s.unit;
+    const values = Array.isArray(s.values) ? s.values : [];
+    for (const v of values) {
+      const value = (v as Record<string, unknown>)?.value;
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        total += value;
+        points += 1;
+      }
+    }
+  }
+  if (!points) return null;
+  const u = unit.toLowerCase();
+  const gb =
+    u === 'gb'
+      ? total
+      : u === 'mb'
+        ? total / 1024
+        : u === 'kb'
+          ? total / 1024 / 1024
+          : total / 1024 / 1024 / 1024; // 단위가 없으면 바이트로 본다
+  return { gb: Math.round(gb * 100) / 100, unit: unit || 'bytes', points };
 }
 
 export type RenderSummary = {
@@ -156,36 +183,5 @@ export type RenderSummary = {
     version: string | null;
     storageGb: number | null;
   }[];
-  bandwidth: { since: string; bytes: number; gb: number } | null;
+  bandwidth: { since: string; gb: number; unit: string; points: number } | null;
 };
-
-/**
- * Render 의 시계열 응답에서 값을 모두 더한다.
- * 모양이 여러 가지라 (values / points, value / v) 보이는 대로 긁는다.
- */
-export function sumMetricBytes(raw: unknown): number | null {
-  if (!raw || typeof raw !== 'object') return null;
-  let total = 0;
-  let found = false;
-  const walk = (node: unknown, depth: number) => {
-    if (depth > 6 || !node) return;
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item, depth + 1);
-      return;
-    }
-    if (typeof node !== 'object') return;
-    const obj = node as Record<string, unknown>;
-    for (const key of ['value', 'v', 'bytes']) {
-      const v = obj[key];
-      if (typeof v === 'number' && Number.isFinite(v)) {
-        total += v;
-        found = true;
-      }
-    }
-    for (const key of ['values', 'points', 'data', 'series', 'metrics']) {
-      if (obj[key]) walk(obj[key], depth + 1);
-    }
-  };
-  walk(raw, 0);
-  return found ? Math.round(total) : null;
-}

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { isAdminOwner } from '../../utils/adminAccess';
 import { getPendingChannelCount } from '../../api/admin';
+import { Sparkles } from 'lucide-react';
 import { getAdminAdInquiries, getAdminBanners } from '../../api/ads';
 import { getAdminRankAds } from '../../api/rankAds';
 import {
@@ -63,6 +64,10 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/ads', label: '광고 관리', icon: <Star />, badge: 'ads' },
       { to: '/admin/partnerships', label: '제휴문의', icon: <Handshake />, badge: 'inquiry' },
       { to: '/admin/users', label: '회원 관리', icon: <Users /> },
+      // 별·별마당 (12/28) — 회원 화면에는 umbra 주소에서만 보인다
+      { to: '/admin/stars', label: '달맞이', icon: <Sparkles /> },
+      // 팝업 관리 (12/30)
+      { to: '/admin/popups', label: '팝업 관리', icon: <Sparkles /> },
     ],
   },
   {
@@ -76,8 +81,6 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/search-terms', label: '검색 금지어', icon: <SearchX /> },
       { to: '/admin/feed-filter', label: '홈 피드 방 고르기', icon: <Filter /> },
       { to: '/admin/notices', label: '공지', icon: <BellRing /> },
-      // 팝업 관리 (12/30)
-      { to: '/admin/popups', label: '팝업 관리', icon: <Megaphone /> },
       { to: '/admin/accounts', label: '관리자 계정', icon: <UserCog />, ownerOnly: true },
       { to: '/admin/security', label: '보안 설정', icon: <ShieldCheck />, ownerOnly: true },
     ],

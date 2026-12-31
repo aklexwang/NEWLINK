@@ -44,6 +44,7 @@ import {
   TG_PATH,
 } from "../utils/telegramPost";
 import { BannerCarousel } from "../components/BannerCarousel";
+import { UmbraPlane, UmbraSky, UmbraSkyTail } from "../components/UmbraSky";
 import {
   getBanners,
   getFeedAds,
@@ -735,8 +736,46 @@ export function HomePage() {
     onCloseSuggestions: closeSuggestions,
   };
 
+  const searchHeadRef = useRef<HTMLDivElement>(null);
+  const searchBarRowRef = useRef<HTMLDivElement>(null);
+  const [searchGap, setSearchGap] = useState(12);
+
+  /** 검색 화면: 고정 머리 아래 끝에서 검색창 아래 끝까지의 거리를 재서 사진을 맞춘다 (12/27) */
+  useEffect(() => {
+    const head = searchHeadRef.current;
+    const row = searchBarRowRef.current;
+    if (!head || !row) return;
+    const apply = () => {
+      const h = head.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      setSearchGap(Math.max(0, Math.round(h.bottom - r.bottom)));
+      document.documentElement.style.setProperty("--nl-headh", `${Math.round(h.height)}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(head);
+    ro.observe(row);
+    return () => ro.disconnect();
+  });
+
+  /**
+   * 고정 머리(로고·배너·검색창)의 높이를 --nl-headh 에 담아 둔다.
+   * 그 아래에 구름을 붙여 두기 위해서다 (12/27).
+   */
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>("[data-feed-top]");
+    if (!el) return;
+    const apply = () => {
+      document.documentElement.style.setProperty("--nl-headh", `${Math.round(el.getBoundingClientRect().height)}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+
   const header = (
-    <header className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg/95 backdrop-blur-md">
+    <header className="sticky top-[var(--nl-safe-top)] z-30">
       <div className="nl-hide-fs relative flex h-[52px] items-center justify-center px-2">
         <button
           type="button"
@@ -758,9 +797,13 @@ export function HomePage() {
   if (view === "search") {
     return (
       <div className="flex min-h-[calc(100dvh-68px)] flex-col bg-nl-bg">
+        {/* 광고·검색창·탭 줄을 위에 고정한다 (12/27) */}
+        <div ref={searchHeadRef} className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg">
+        <UmbraSky gap={searchGap} />
+        <div className="relative z-[1]">
         {header}
         {searchBannerAds && searchBannerAds.banners.length > 0 && (
-          <div className="px-4 pt-1 pb-2">
+          <div className="px-4 pt-3 pb-0">
             <BannerCarousel
               key={searchKeyword}
               banners={searchBannerAds.banners}
@@ -768,11 +811,13 @@ export function HomePage() {
             />
           </div>
         )}
-        <div className="px-4 pt-1 pb-3">
-          <SearchBar {...searchBarProps} />
+        <div className="px-4 pt-3 pb-3">
+          <div ref={searchBarRowRef}>
+            <SearchBar {...searchBarProps} />
+          </div>
         </div>
         {!blockedMessage && searchKeyword && (
-          <div className="mx-4 mb-2 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
+          <div className="relative z-[2] mx-4 mb-3 flex rounded-2xl bg-nl-card p-1 ring-1 ring-nl-line">
             {(
               [
                 [
@@ -804,7 +849,7 @@ export function HomePage() {
                   setResultTab(id);
                 }}
                 className={`h-10 flex-1 rounded-xl text-[14px] font-semibold transition ${
-                  resultTab === id ? "bg-[var(--nl-day)] text-white" : "text-nl-muted"
+                  resultTab === id ? "bg-[var(--nl-day)] text-[var(--nl-day-text)]" : "text-nl-muted"
                 }`}
               >
                 {label}
@@ -812,6 +857,13 @@ export function HomePage() {
             ))}
           </div>
         )}
+        </div>
+        </div>
+        {/* 머리 아래로 이어지는 구름: 결과가 그 위를 지나간다 */}
+        <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+          <UmbraSkyTail gap={searchGap} height={340} />
+        </div>
+        <div className="relative z-[1]">
         {resultTab === "posts" && isLoggedIn && searchKeyword ? (
           <PostSearchResults keyword={searchKeyword} />
         ) : (
@@ -861,7 +913,7 @@ export function HomePage() {
                     onClick={() =>
                       openSideDrawer("submit", { prefillLink: query.trim() })
                     }
-                    className="mt-4 h-11 w-full rounded-xl bg-[var(--nl-day)] text-[14px] font-bold text-white"
+                    className="mt-4 h-11 w-full rounded-xl bg-[var(--nl-day)] text-[14px] font-bold text-[var(--nl-day-text)]"
                   >
                     이 방 제보하기
                   </button>
@@ -870,6 +922,7 @@ export function HomePage() {
             }
           />
         )}
+        </div>
       </div>
     );
   }
@@ -877,7 +930,8 @@ export function HomePage() {
   const hasBanner = Boolean(bannerAds && bannerAds.banners.length > 0);
   // 배너 광고는 맨 위(검색창 바로 위)
   const banner = hasBanner && bannerAds && (
-    <div className="px-4 pt-1 pb-2">
+    // 12/29: 카테고리·즐겨찾기와 같은 여백 (위 12px, 아래는 다음 줄에서 12px)
+    <div className="px-4 pt-3 pb-0">
       <BannerCarousel
         banners={bannerAds.banners}
         rotateSeconds={bannerAds.rotateSeconds}
@@ -892,18 +946,42 @@ export function HomePage() {
         data-feed-top
         className="sticky top-[var(--nl-safe-top)] z-30 bg-nl-bg"
       >
-        {header}
+        <UmbraSky />
+        <div className="relative z-[1]">
+          {/* 일식비행 머리: 구름 사진 위에 로고와 종이비행기 */}
+          {/* 12/29: 로고·비행기·종·톱니를 한 줄에. 폰(전체화면)에서는 통째로 접는다 */}
+          <div className="nl-hide-fs relative flex h-[56px] items-center justify-center">
+            <button
+              type="button"
+              onClick={resetToHome}
+              aria-label="홈"
+              className="flex items-center text-nl-text drop-shadow-[0_2px_14px_rgba(6,12,24,0.6)]"
+            >
+              <NewLinkLogo />
+            </button>
+            <UmbraPlane />
+            <div className="absolute right-3 z-[2] flex items-center gap-1.5">
+              <NoticeButton />
+              <FeedGearButton />
+            </div>
+          </div>
         {/* 배너가 위, 검색창은 그 아래(목록 바로 위라 눈에 잘 들어오게) */}
         {banner}
         {/* 검색창 오른쪽 끝: 보기 방식 버튼 (크게 ⇄ 간단히) */}
-        <div className="flex items-center gap-2 px-4 pt-1 pb-3">
+        <div className="flex items-center gap-2 px-4 pt-3 pb-3">
           <div className="min-w-0 flex-1">
-            <SearchBar {...searchBarProps} />
+            <SearchBar {...searchBarProps} trailing={<FeedViewButton />} />
           </div>
-          <FeedViewButton />
+        </div>
         </div>
       </div>
 
+      {/* 검색창 아래 구름: 고정 블록 바로 아래에 붙어 다니고, 글 목록은 그 위로 지나간다 (12/27) */}
+      <div className="sticky z-0 h-0" style={{ top: 'calc(var(--nl-safe-top, 0px) + var(--nl-headh, 0px))' }}>
+        <UmbraSkyTail />
+      </div>
+
+      <div className="relative z-[1]">
       {SHOW_HOME_TOP_ROWS && (
         <>
           {/* 홈 위 탭 줄 대신 한 줄 광고 (하나, 흐르는 글) */}
@@ -973,6 +1051,7 @@ export function HomePage() {
           </p>
         )}
       </section>
+      </div>
     </div>
   );
 }
@@ -1081,7 +1160,7 @@ function ThreadItem({
               className={`inline-flex shrink-0 items-center gap-1 self-center rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
                 linkDead
                   ? "bg-nl-card text-nl-muted ring-1 ring-nl-line"
-                  : "bg-[#2AABEE] text-white"
+                  : "bg-[#dbe7f5] text-[#0f1d30]"
               }`}
             >
               <svg
@@ -1146,6 +1225,11 @@ function ThreadItem({
 
         {!compact && (
           <div className="mt-3 flex items-center gap-4 text-[13px] text-nl-muted">
+            {/* 시안대로 회원 수가 먼저, 그 다음 개설일 (7일 인원 변화는 빼기로 12/14) */}
+            <span className="min-w-0 flex-1 truncate">
+              {formatMembers(item.memberCount)}
+              {` · 개설일 ${formatYearMonth(item.createdOn)}`}
+            </span>
             <button
               type="button"
               onClick={onToggleFavorite}
@@ -1169,12 +1253,7 @@ function ThreadItem({
                 <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />
               </svg>
             </button>
-            {/* 조회수 대신 방 개설일, 7일 인원 변화는 빼기로 (12/14) */}
-            <span className="min-w-0 truncate">
-              {`개설일 ${formatYearMonth(item.createdOn)} · `}
-              {formatMembers(item.memberCount)}
-            </span>
-            <span className="flex-1" />
+
             {/* 텔레그램 게시글 상자에는 오른쪽 위 로고가 이미 있어서, 아래 버튼은 상자가 없을 때만 */}
             {!postUrl && (
               <button
@@ -1184,7 +1263,7 @@ function ThreadItem({
                 className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold active:scale-95 ${
                   linkDead
                     ? "bg-nl-card text-nl-muted ring-1 ring-nl-line"
-                    : "bg-[#2AABEE] text-white"
+                    : "bg-[#dbe7f5] text-[#0f1d30]"
                 }`}
               >
                 <svg
