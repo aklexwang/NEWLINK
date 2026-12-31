@@ -1373,6 +1373,36 @@ export interface ServerStatus {
   plan: { web: string; db: string };
 }
 
+/** Render 가 직접 알려 주는 요금제·용량·전송량 (12/31) */
+export interface RenderStatus {
+  connected: boolean;
+  note: string | null;
+  services: Array<{
+    id: string | null;
+    name: string | null;
+    type: string | null;
+    plan: string | null;
+    region: string | null;
+    suspended: string | null;
+  }>;
+  databases: Array<{
+    id: string | null;
+    name: string | null;
+    plan: string | null;
+    status: string | null;
+    version: string | null;
+    storageGb: number | null;
+  }>;
+  bandwidth: { since: string; bytes: number; gb: number } | null;
+}
+
+export async function getRenderStatus(): Promise<RenderStatus> {
+  const { data } = await apiClient.get<RenderStatus>('/admin/server-status/render', {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}
+
 export async function getServerStatus(): Promise<ServerStatus> {
   const { data } = await apiClient.get<ServerStatus>('/admin/server-status', {
     headers: getAdminAuthHeaders(),

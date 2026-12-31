@@ -5,9 +5,13 @@ import {
   disableAdminOtp,
   getAdminOtpStatus,
   getAdminSecurityMonitor,
+  getRenderStatus,
+  getServerStatus,
   startAdminOtpSetup,
   type AdminOtpStatus,
   type AdminSecurityMonitor,
+  type RenderStatus,
+  type ServerStatus,
 } from '../../api/admin';
 
 /** 보안 설정: 관리자 로그인 2단계 (Google OTP) */
@@ -93,6 +97,7 @@ export function AdminSecurityPage() {
 
   return (
     <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-10 md:px-7">
+      <ServerCapacityCard card={card} />
       <p className="text-sm text-muted-foreground">관리자 로그인에 Google OTP(휴대폰 6자리)를 더해 비밀번호가 새도 로그인을 막아요.</p>
       {message && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">{message}</p>}
 
@@ -359,6 +364,114 @@ export function AdminSecurityPage() {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 서버·Render 용량 보기 (12/31) */
+function ServerCapacityCard({ card }: { card: string }) {
+  const [server, setServer] = useState<ServerStatus | null>(null);
+  const [render, setRender] = useState<RenderStatus | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    void getServerStatus().then(setServer).catch(() => setFailed(true));
+    void getRenderStatus().then(setRender).catch(() => setRender(null));
+  }, []);
+
+  if (failed && !server) return null;
+
+  const tone = (level?: string) =>
+    level === 'danger'
+      ? 'text-rose-600'
+      : level === 'warn'
+        ? 'text-amber-600'
+        : 'text-emerald-600';
+
+  return (
+    <div className={card}>
+      <p className="text-[16px] font-bold">💾 서버 용량</p>
+      {!server && <p className="mt-2 text-sm text-muted-foreground">불러오는 중…</p>}
+      {server && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-muted/60 p-4">
+            <p className="text-xs font-semibold text-muted-foreground">데이터베이스</p>
+            <p className={`mt-1 text-xl font-extrabold ${tone(server.db.level)}`}>
+              {server.db.percent}%
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {Math.round(server.db.usedMb).toLocaleString()}MB / {Math.round(server.db.limitMb).toLocaleString()}MB
+            </p>
+            {server.db.daysUntilFull !== null && (
+              <p className="mt-1 text-xs font-semibold text-foreground">
+                하루 {server.db.growthMbPerDay}MB씩 · 약 {server.db.daysUntilFull}일 남음
+              </p>
+            )}
+          </div>
+          <div className="rounded-xl bg-muted/60 p-4">
+            <p className="text-xs font-semibold text-muted-foreground">서버 메모리</p>
+            <p className={`mt-1 text-xl font-extrabold ${tone(server.memory.level)}`}>
+              {server.memory.percent}%
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {Math.round(server.memory.usedMb).toLocaleString()}MB / {Math.round(server.memory.limitMb).toLocaleString()}MB
+            </p>
+          </div>
+          <div className="rounded-xl bg-muted/60 p-4">
+            <p className="text-xs font-semibold text-muted-foreground">돌아간 시간</p>
+            <p className="mt-1 text-xl font-extrabold text-foreground">{server.server.uptimeHours}시간</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">부하 {server.server.load1m}</p>
+          </div>
+        </div>
+      )}
+
+      <p className="mt-5 text-[15px] font-bold">☁️ Render 에서 직접 가져온 값</p>
+      {render === null && (
+        <p className="mt-2 text-sm text-muted-foreground">불러오는 중…</p>
+      )}
+      {render && !render.connected && (
+        <div className="mt-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+          <p className="font-semibold">아직 Render 와 연결되지 않았어요.</p>
+          <p className="mt-1 text-[13px] leading-relaxed">
+            Render 사이트 → 오른쪽 위 계정 → <b>Account Settings</b> → <b>API Keys</b> 에서 열쇠를 하나 만들고,
+            newlink-api 서비스의 <b>Environment</b> 에 <b>RENDER_API_KEY</b> 라는 이름으로 넣어 주세요.
+            넣으면 요금제·저장 한도·이번 달 전송량이 여기에 보입니다. (읽기만 합니다)
+          </p>
+        </div>
+      )}
+      {render && render.connected && (
+        <div className="mt-2 space-y-2">
+          {render.services.map((s) => (
+            <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/60 px-4 py-3 text-sm">
+              <b className="text-foreground">{s.name}</b>
+              <span className="text-muted-foreground">{s.type}</span>
+              {s.plan && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">{s.plan}</span>}
+              {s.region && <span className="text-xs text-muted-foreground">{s.region}</span>}
+            </div>
+          ))}
+          {render.databases.map((d) => (
+            <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/60 px-4 py-3 text-sm">
+              <b className="text-foreground">{d.name}</b>
+              <span className="text-muted-foreground">Postgres {d.version ?? ''}</span>
+              {d.plan && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">{d.plan}</span>}
+              {d.storageGb !== null && (
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                  저장 {d.storageGb}GB
+                </span>
+              )}
+              {d.status && <span className="text-xs text-muted-foreground">{d.status}</span>}
+            </div>
+          ))}
+          <div className="rounded-xl bg-muted/60 px-4 py-3 text-sm">
+            이번 달 전송량{' '}
+            {render.bandwidth ? (
+              <b className="text-foreground">{render.bandwidth.gb}GB</b>
+            ) : (
+              <span className="text-muted-foreground">못 가져왔어요</span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
