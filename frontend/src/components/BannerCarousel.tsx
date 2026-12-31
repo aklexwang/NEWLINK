@@ -17,6 +17,37 @@ const EASE = 'cubic-bezier(0.25, 0.8, 0.25, 1)';
  * - 화면이 안 보일 때는 멈춘다.
  * 누르면 그 텔레그램 방으로 이동. 배너 비율 3:1 (1200×400).
  */
+/**
+ * 12/31: 텔레그램 PC 앱은 소리 없는 영상도 자동재생을 막는다.
+ * 회원이 화면을 한 번 건드리는 순간, 멈춰 있는 광고 영상을 모두 틀어 준다.
+ * (브라우저가 "사용자가 건드린 뒤"에는 재생을 허용한다)
+ */
+function usePlayVideosOnFirstTouch() {
+  useEffect(() => {
+    let done = false;
+    const start = () => {
+      if (done) return;
+      done = true;
+      document
+        .querySelectorAll<HTMLVideoElement>('video[data-nl-ad="1"]')
+        .forEach((el) => {
+          if (el.paused) void el.play().catch(() => undefined);
+        });
+      window.removeEventListener('pointerdown', start);
+      window.removeEventListener('touchstart', start);
+      window.removeEventListener('keydown', start);
+    };
+    window.addEventListener('pointerdown', start, { passive: true });
+    window.addEventListener('touchstart', start, { passive: true });
+    window.addEventListener('keydown', start);
+    return () => {
+      window.removeEventListener('pointerdown', start);
+      window.removeEventListener('touchstart', start);
+      window.removeEventListener('keydown', start);
+    };
+  }, []);
+}
+
 export function BannerCarousel({
   banners,
   rotateSeconds,
@@ -30,6 +61,7 @@ export function BannerCarousel({
 }) {
   const { webApp, isLocalBrowser } = useTelegram();
   const { status: authStatus } = useAuth();
+  usePlayVideosOnFirstTouch();
   const count = banners.length;
   const loop = count > 1;
   // 화면 순서: [마지막 복제, 1, 2, …, n, 첫번째 복제] → 진짜 첫 배너는 pos 1
@@ -152,6 +184,7 @@ export function BannerCarousel({
                 preload="auto"
                 disablePictureInPicture
                 controls={false}
+                data-nl-ad="1"
                 onLoadedData={(event) => {
                   const el = event.currentTarget;
                   // 자동재생이 막히면 첫 장면이라도 그려 둔다
