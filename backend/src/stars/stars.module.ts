@@ -14,6 +14,7 @@ import {
   StarPrediction,
 } from './star.entity';
 import { AdminStarsController, StarsController } from './stars.controller';
+import { SettleBotService } from './settle-bot.service';
 import { StarsService } from './stars.service';
 
 /** 달 (12/28) — umbra 시험 주소 전용. 기존 보상(TON)과 완전히 분리 */
@@ -33,7 +34,7 @@ import { StarsService } from './stars.service';
     UsersModule,
   ],
   controllers: [StarsController, AdminStarsController],
-  providers: [StarsService, StarDraftService],
-  exports: [StarsService, StarDraftService],
+  providers: [StarsService, StarDraftService, SettleBotService],
+  exports: [StarsService, StarDraftService, SettleBotService],
 })
 export class StarsModule {}

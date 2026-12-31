@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   createPrediction,
   deletePrediction,
+  getSettleBotStatus,
   getStarSettings,
   grantStars,
   handleGiftRequest,
@@ -71,6 +72,8 @@ export function AdminStarsPage() {
   const [betsFor, setBetsFor] = useState<StarBetList | null>(null);
   const [grant, setGrant] = useState({ telegramId: '', amount: '1', memo: '' });
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  /** 12/31: 정산 봇이 토니에게 보낼 준비가 됐는지 */
+  const [settleBot, setSettleBot] = useState<{ ready: boolean; reason: string | null } | null>(null);
 
   const loadAll = useCallback(() => {
     void getStarSettings()
@@ -83,6 +86,7 @@ export function AdminStarsPage() {
     void listStarMembers().then(setMembers).catch(() => undefined);
     void listGiftRequests('all').then(setGifts).catch(() => undefined);
     void listStarDrafts('new').then(setDrafts).catch(() => undefined);
+    void getSettleBotStatus().then(setSettleBot).catch(() => undefined);
   }, []);
 
   useEffect(loadAll, [loadAll]);
@@ -342,6 +346,25 @@ export function AdminStarsPage() {
           </button>
         </div>
       )}
+      {tab === 'settings' && settleBot && (
+        <div
+          className={`rounded-2xl px-4 py-3 text-[13px] ring-1 ${
+            settleBot.ready
+              ? 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/30'
+              : 'bg-amber-500/10 text-amber-300 ring-amber-500/30'
+          }`}
+        >
+          {settleBot.ready ? (
+            <>
+              🤖 정산 봇 준비됨 — 마감 5분 전에 <b>@ohtesik</b> 님에게 예감을 보내고, 거기서 누른
+              대로 정산됩니다.
+            </>
+          ) : (
+            <>🤖 정산 봇: {settleBot.reason}</>
+          )}
+        </div>
+      )}
+
       {tab === 'settings' && settings && (
         <div className={card}>
           <div className="grid gap-3 sm:grid-cols-2">

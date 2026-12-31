@@ -125,6 +125,16 @@ export interface StarSettings {
   giftThreshold: number;
 }
 
+/** 정산 봇 준비 상태 (12/31) */
+export type SettleBotStatus = { ready: boolean; reason: string | null };
+
+export async function getSettleBotStatus() {
+  const { data } = await apiClient.get<SettleBotStatus>('/admin/stars/settle-bot', {
+    headers: getAdminAuthHeaders(),
+  });
+  return data;
+}
+
 export async function getStarSettings() {
   const { data } = await apiClient.get<StarSettings>('/admin/stars/settings', {
     headers: getAdminAuthHeaders(),
