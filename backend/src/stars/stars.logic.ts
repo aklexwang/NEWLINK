@@ -88,34 +88,54 @@ export interface SettleBet {
  * 돌려주는 값은 그 사람이 받게 될 달 (자기가 건 달 + 딴 달).
  * 나누고 남는 달은 버리지 않고 많이 건 사람부터 하나씩 더 준다.
  */
+/**
+ * 정산 결과 (12/31 사장님 규칙).
+ * - 진 쪽 달을 이긴 사람들이 건 비율대로 나눈다 (쪼갤 수 없으니 버림)
+ * - 그래서 상금이 0개가 되는 사람도 "맞혔으니" 최소 1개는 받는다
+ * - 나누고 남은 달로 먼저 그 1개들을 채우고, 그래도 모자라면 우리가 메운다 (houseOut)
+ * - 채우고도 남으면 우리가 회수한다 (houseIn)
+ */
+export type SettleResult = {
+  /** 회원별로 돌려줄 달 (건 달 + 상금) */
+  payouts: Map<number, number>;
+  /** 우리가 회수한 달 */
+  houseIn: number;
+  /** 우리가 보탠 달 */
+  houseOut: number;
+};
+
 export function settlePayouts(
   bets: readonly SettleBet[],
   answer: string,
-): Map<number, number> {
+): SettleResult {
   const winners = bets.filter((b) => b.side === answer);
-  const out = new Map<number, number>();
-  if (!winners.length) return out;
-
-  const winnerPool = winners.reduce((s, b) => s + b.amount, 0);
   const loserPool = bets
     .filter((b) => b.side !== answer)
     .reduce((s, b) => s + b.amount, 0);
+  const payouts = new Map<number, number>();
+  // 맞힌 사람이 없으면 걸린 달은 모두 우리가 회수한다
+  if (!winners.length) return { payouts, houseIn: loserPool, houseOut: 0 };
 
-  let given = 0;
-  const shares = winners.map((b) => {
-    const extra = winnerPool > 0 ? Math.floor((loserPool * b.amount) / winnerPool) : 0;
-    given += extra;
-    return { bet: b, extra };
-  });
-  // 남은 달은 많이 건 사람부터 하나씩
-  let left = loserPool - given;
-  shares.sort((x, y) => y.bet.amount - x.bet.amount);
-  for (const s of shares) {
-    if (left <= 0) break;
-    s.extra += 1;
-    left -= 1;
+  const winnerPool = winners.reduce((s, b) => s + b.amount, 0);
+  const shares = winners.map((b) => ({
+    bet: b,
+    extra: winnerPool > 0 ? Math.floor((loserPool * b.amount) / winnerPool) : 0,
+  }));
+  const distributed = shares.reduce((s, x) => s + x.extra, 0);
+  let leftover = loserPool - distributed;
+
+  // 상금이 0개인 사람에게 1개씩 — 남은 달로 먼저, 모자라면 우리가
+  let houseOut = 0;
+  for (const share of shares) {
+    if (share.extra > 0) continue;
+    share.extra = 1;
+    if (leftover > 0) leftover -= 1;
+    else houseOut += 1;
   }
-  for (const s of shares)
-    out.set(s.bet.telegramId, (out.get(s.bet.telegramId) ?? 0) + s.bet.amount + s.extra);
-  return out;
+  for (const share of shares)
+    payouts.set(
+      share.bet.telegramId,
+      (payouts.get(share.bet.telegramId) ?? 0) + share.bet.amount + share.extra,
+    );
+  return { payouts, houseIn: leftover, houseOut };
 }

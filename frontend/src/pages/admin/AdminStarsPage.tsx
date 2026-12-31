@@ -19,7 +19,7 @@ import {
   settlePrediction,
   voidPrediction,
   type StarBetList,
-  type StarCollectedRow,
+  type StarLedger,
   type StarDraftRow,
   type StarGiftRow,
   type StarMemberRow,
@@ -79,7 +79,7 @@ export function AdminStarsPage() {
   /** 12/31: 정산 봇이 토니에게 보낼 준비가 됐는지 */
   const [settleBot, setSettleBot] = useState<{ ready: boolean; reason: string | null } | null>(null);
   /** 12/31: 맞힌 사람이 없어 회수한 달 */
-  const [collected, setCollected] = useState<{ items: StarCollectedRow[]; total: number } | null>(null);
+  const [collected, setCollected] = useState<StarLedger | null>(null);
 
   const loadAll = useCallback(() => {
     void getStarSettings()
@@ -325,7 +325,7 @@ export function AdminStarsPage() {
           ['games', '예감 게임'],
           ['members', '회원 달'],
           ['gifts', '선물 신청'],
-          ['collected', '회수한 달'],
+          ['collected', '정산 장부'],
         ] as const).map(([key, text]) => (
           <button
             key={key}
@@ -1052,17 +1052,38 @@ export function AdminStarsPage() {
           </div>
         </div>
       )}
-      {/* 12/31: 맞힌 사람이 없어 회수한 달 */}
+      {/* 12/31: 정산 장부 — 우리가 회수한 달과 보탠 달 */}
       {tab === 'collected' && (
         <div className={card}>
-          <h2 className="text-[15px] font-bold text-nl-text">회수한 달</h2>
+          <h2 className="text-[15px] font-bold text-nl-text">정산 장부</h2>
           <p className="mt-1 text-[12.5px] text-nl-muted">
-            맞힌 사람이 한 명도 없어서 아무에게도 안 나간 달이에요. 취소(달 돌려주기) 한 예감은 회원에게
-            돌아갔으니 여기 없습니다.
+            맞힌 사람은 모두 최소 1개를 받습니다. 진 쪽 달로 모자라면 우리가 보태고, 남으면 회수합니다.
           </p>
-          <p className="mt-3 flex items-center gap-1.5 text-[15px] font-bold text-[#ffd98a]">
-            모두 합쳐 <MoonIcon size={15} /> {collected?.total ?? 0}개
-          </p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className="rounded-2xl bg-nl-elev px-4 py-3">
+              <p className="text-[12px] text-nl-muted">회수한 달</p>
+              <p className="mt-1 text-[18px] font-extrabold text-[#ffd98a]">
+                +{collected?.collected ?? 0}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-nl-elev px-4 py-3">
+              <p className="text-[12px] text-nl-muted">우리가 보탠 달</p>
+              <p className="mt-1 text-[18px] font-extrabold text-rose-400">
+                -{collected?.paid ?? 0}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-nl-elev px-4 py-3">
+              <p className="text-[12px] text-nl-muted">남은 셈</p>
+              <p
+                className={`mt-1 text-[18px] font-extrabold ${
+                  (collected?.net ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {(collected?.net ?? 0) >= 0 ? '+' : ''}
+                {collected?.net ?? 0}
+              </p>
+            </div>
+          </div>
           <div className="mt-3 space-y-2">
             {(collected?.items ?? []).map((row) => (
               <div key={row.id} className="rounded-2xl bg-nl-elev px-4 py-3">
@@ -1070,18 +1091,23 @@ export function AdminStarsPage() {
                   <div className="min-w-0">
                     <p className="text-[14px] font-bold text-nl-text">{row.question}</p>
                     <p className="mt-1 text-[12px] text-nl-muted">
-                      정답 {row.answer ?? '-'} · {row.people}명에게서 ·{' '}
+                      정답 {row.answer ?? '-'} ·{' '}
                       {row.at ? new Date(row.at).toLocaleString('ko-KR', { hour12: false }) : '-'}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[15px] font-extrabold text-[#ffd98a]">
-                    +{row.amount}
-                  </span>
+                  <div className="shrink-0 text-right">
+                    {row.collected > 0 && (
+                      <p className="text-[15px] font-extrabold text-[#ffd98a]">+{row.collected}</p>
+                    )}
+                    {row.paid > 0 && (
+                      <p className="text-[15px] font-extrabold text-rose-400">-{row.paid}</p>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
             {collected && collected.items.length === 0 && (
-              <p className="py-8 text-center text-[13px] text-nl-muted">아직 회수한 달이 없어요</p>
+              <p className="py-8 text-center text-[13px] text-nl-muted">아직 오간 달이 없어요</p>
             )}
           </div>
         </div>

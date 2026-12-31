@@ -121,6 +121,13 @@ export class StarPrediction {
   @Column({ name: 'settled_at', type: dateTimeColumnType(), nullable: true })
   settledAt: Date | null;
 
+  /** 정산 장부 (12/31): 우리가 회수한 달 / 우리가 보탠 달 */
+  @Column({ name: 'house_in', type: 'integer', default: 0 })
+  houseIn: number;
+
+  @Column({ name: 'house_out', type: 'integer', default: 0 })
+  houseOut: number;
+
   @CreateDateColumn({ name: 'created_at', type: dateTimeColumnType() })
   createdAt: Date;
 }

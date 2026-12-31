@@ -133,16 +133,24 @@ export type StarCollectedRow = {
   id: string;
   question: string;
   answer: string | null;
-  amount: number;
-  people: number;
+  /** 우리가 회수한 달 */
+  collected: number;
+  /** 우리가 보탠 달 */
+  paid: number;
   at: string | null;
 };
 
+export type StarLedger = {
+  items: StarCollectedRow[];
+  collected: number;
+  paid: number;
+  net: number;
+};
+
 export async function listCollected() {
-  const { data } = await apiClient.get<{ items: StarCollectedRow[]; total: number }>(
-    '/admin/stars/collected',
-    { headers: getAdminAuthHeaders() },
-  );
+  const { data } = await apiClient.get<StarLedger>('/admin/stars/collected', {
+    headers: getAdminAuthHeaders(),
+  });
   return data;
 }
 
