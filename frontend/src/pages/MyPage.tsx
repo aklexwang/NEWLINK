@@ -444,13 +444,6 @@ export function MyPage() {
                   <p className="text-[13px] text-nl-muted">
                     {submissions.length === 0 ? '아직 제보한 항목이 없어요.' : '보상 대기 중인 제보가 없어요.'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => openSideDrawer('submit')}
-                    className="mt-2.5 rounded-[10px] px-3.5 py-2 text-[13px] font-bold text-nl-text"
-                  >
-                    제보하러 가기
-                  </button>
                 </div>
               ) : (
                 <ul className="divide-y divide-nl-line">
