@@ -341,10 +341,13 @@ export function SubmitPage() {
           {inDrawer && (
             <button
               type="button"
-              onClick={closeSideDrawer}
+              /* 12/31: 내정보에서 들어왔으면 닫기가 아니라 내정보로 돌아간다 */
+              onClick={() =>
+                drawerState?.from === 'my' ? openSideDrawer('my') : closeSideDrawer()
+              }
               className="flex-1 rounded-2xl bg-nl-card py-4 [@media(max-height:780px)]:py-3 text-[16px] font-bold text-nl-text active:scale-[0.99]"
             >
-              <CloseLabel />
+              {drawerState?.from === 'my' ? '‹ 내정보' : <CloseLabel />}
             </button>
           )}
         </div>
