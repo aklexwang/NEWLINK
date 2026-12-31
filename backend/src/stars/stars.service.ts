@@ -231,7 +231,8 @@ export class StarsService {
       betMin: s.betMin,
       betMax: s.betMax,
       giftThreshold: s.giftThreshold,
-      canRequestGift: acc.balance >= s.giftThreshold && !pendingGift,
+      // 12/31 사장님: 달이 딱 기준 개수일 때만 신청할 수 있다 (99개도, 101개도 안 됨)
+      canRequestGift: acc.balance === s.giftThreshold && !pendingGift,
       giftRequested: Boolean(pendingGift),
     };
   }
@@ -504,8 +505,12 @@ export class StarsService {
   async requestGift(telegramId: number) {
     const s = await this.getSettings();
     const acc = await this.account(telegramId);
-    if (acc.balance < s.giftThreshold)
-      throw new BadRequestException(`달 ${s.giftThreshold}개부터 신청할 수 있어요.`);
+    if (acc.balance !== s.giftThreshold)
+      throw new BadRequestException(
+        acc.balance < s.giftThreshold
+          ? `달 ${s.giftThreshold}개가 되면 신청할 수 있어요. (지금 ${acc.balance}개)`
+          : `달이 딱 ${s.giftThreshold}개일 때만 신청할 수 있어요. (지금 ${acc.balance}개)`,
+      );
     const already = await this.gifts.findOne({ where: { telegramId, status: 'pending' } });
     if (already) throw new BadRequestException('이미 신청이 들어가 있어요.');
     await this.gifts.save(
