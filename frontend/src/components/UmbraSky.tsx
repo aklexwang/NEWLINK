@@ -124,13 +124,18 @@ export function UmbraSkyTail({
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden"
-      style={{ height }}
+      /*
+       * 12/31: top-0 그대로 두면 위 칸 사진과 1px 벌어져 바탕색 줄이 보인다.
+       * 1px 올려 겹쳐서 그 틈을 메운다.
+       */
+      className="pointer-events-none absolute inset-x-0 z-0 overflow-hidden"
+      style={{ height: height + 1, top: -1 }}
     >
       <span
-        className="absolute left-1/2 top-0 block"
+        className="absolute left-1/2 block"
         style={{
           width,
+          top: 1, // 칸을 1px 올린 만큼 사진은 그대로 두어 구름이 이어지게
           aspectRatio: IMG_RATIO,
           transform: `translate(-50%, -52.23%) translateY(${-gap + shift}px)`,
         }}
