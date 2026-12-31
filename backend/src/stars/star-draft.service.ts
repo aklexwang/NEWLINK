@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, LessThanOrEqual, Or, Repository } from 'typeorm';
 import { StarDraft } from './star-draft.entity';
 import { StarPrediction } from './star.entity';
 
@@ -144,11 +144,19 @@ export class StarDraftService {
     return { added, updated, total };
   }
 
-  /** 올린 예감 중 그쪽에서 정답이 나온 게 있는지 확인해 둔다 (정산은 사장님이) */
+  /**
+   * 올린 예감 중 그쪽에서 정답이 나온 게 있는지 확인해 둔다 (정산은 사장님이).
+   * 12/31: 마감이 지난 것만 묻는다 — 아직 진행중인 문제는 물어도 답이 없다.
+   * 그래서 물어볼 게 없으면 그쪽 서버를 아예 두드리지 않는다.
+   */
   async checkResolved(): Promise<number> {
     const used = await this.drafts.find({
-      where: { status: 'used', resolvedIndex: IsNull() },
-      take: 30,
+      where: {
+        status: 'used',
+        resolvedIndex: IsNull(),
+        closesAt: Or(IsNull(), LessThanOrEqual(new Date())),
+      },
+      take: 20,
     });
     let found = 0;
     for (const draft of used) {
@@ -167,10 +175,19 @@ export class StarDraftService {
     return found;
   }
 
-  /** 하루 두 번만 (12/30: 그쪽 서버를 자주 두드리지 않는다) */
+  /** 새 예감 거리 가져오기는 하루 두 번만 (12/30: 그쪽 서버를 자주 두드리지 않는다) */
   @Cron('25 9,21 * * *', { timeZone: 'Asia/Seoul' })
   async scheduled() {
     await this.refresh();
+    await this.checkResolved();
+  }
+
+  /**
+   * 정답 확인은 20분마다 (12/31 사장님: 회원들이 결과를 빨리 보고 싶어 한다).
+   * 마감이 지난 예감만 묻기 때문에, 평소에는 그쪽 서버에 요청이 한 건도 안 나간다.
+   */
+  @Cron('7,27,47 * * * *', { timeZone: 'Asia/Seoul' })
+  async scheduledAnswers() {
     await this.checkResolved();
   }
 
