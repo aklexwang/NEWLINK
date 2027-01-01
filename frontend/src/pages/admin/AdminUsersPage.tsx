@@ -969,7 +969,7 @@ function JoinBadge({ joinedAt }: { joinedAt?: string | null }) {
 /** 날짜별 방문자 · 신규 방문자 · 가입 (최근 14/30일) */
 function SignupsPanel({ users }: { users: AdminUser[] }) {
   void users;
-  const [range, setRange] = useState<1 | 14 | 30>(14);
+  const [range, setRange] = useState<1 | 7 | 14 | 30>(14);
   const [metric, setMetric] = useState<'visitors' | 'newVisitors' | 'signups'>('newVisitors');
   const [rows, setRows] = useState<{ day: string; visitors: number | null; newVisitors: number; signups: number }[]>([]);
   useEffect(() => {
@@ -986,7 +986,6 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
   const last = rows[rows.length - 1];
   const prev = rows[rows.length - 2];
   const sum = (key: 'newVisitors' | 'signups', n: number) => rows.slice(-n).reduce((t, d) => t + d[key], 0);
-  const visitSum7 = rows.slice(-7).reduce((t, d) => t + (returning(d) ?? 0), 0);
   const fmt = (n: number | null | undefined) => (n == null ? '-' : `${n.toLocaleString('ko-KR')}명`);
   const metrics = [
     { id: 'newVisitors', label: '신규 방문자', color: 'bg-violet-500' },
@@ -1000,7 +999,7 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-[16px] font-bold">📈 날짜별 신규 방문자 · 재방문자 · 가입</p>
         <div className="flex gap-1.5">
-          {([1, 14, 30] as const).map((r) => (
+          {([1, 7, 14, 30] as const).map((r) => (
             <button
               key={r}
               type="button"
@@ -1012,7 +1011,9 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
           ))}
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div
+        className={`mt-3 grid grid-cols-2 gap-2 ${range === 1 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}
+      >
         {(() => {
           // 12/31→1/1: 위 버튼(금일·14일·30일)에 맞춰 네 칸 모두 그 기간으로 보여 준다
           const visitSum = (n: number) =>
@@ -1020,11 +1021,11 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
           const per = (total: number, n: number) =>
             `하루 평균 ${(Math.round((total / Math.max(1, n)) * 10) / 10).toLocaleString('ko-KR')}명`;
           if (range === 1)
+            // 1/1 사장님: 금일일 때는 기간 합계 칸을 빼고 오늘 것만 세 칸
             return [
-              ['오늘 신규 방문자', fmt(last?.newVisitors), `어제 ${fmt(prev?.newVisitors)} · 7일 ${sum('newVisitors', 7).toLocaleString('ko-KR')}명`],
-              ['오늘 재방문자', fmt(returning(last)), `어제 ${fmt(returning(prev))} · 7일 ${visitSum7.toLocaleString('ko-KR')}명`],
+              ['오늘 신규 방문자', fmt(last?.newVisitors), `어제 ${fmt(prev?.newVisitors)}`],
+              ['오늘 재방문자', fmt(returning(last)), `어제 ${fmt(returning(prev))}`],
               ['오늘 가입', fmt(last?.signups), `어제 ${fmt(prev?.signups)}`],
-              ['최근 7일 가입 (합계)', `${sum('signups', 7)}명`, `최근 30일 합계 ${sum('signups', 30)}명`],
             ];
           const n = range;
           return [
