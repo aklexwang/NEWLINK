@@ -1024,7 +1024,7 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
               ['오늘 신규 방문자', fmt(last?.newVisitors), `어제 ${fmt(prev?.newVisitors)} · 7일 ${sum('newVisitors', 7).toLocaleString('ko-KR')}명`],
               ['오늘 재방문자', fmt(returning(last)), `어제 ${fmt(returning(prev))} · 7일 ${visitSum7.toLocaleString('ko-KR')}명`],
               ['오늘 가입', fmt(last?.signups), `어제 ${fmt(prev?.signups)}`],
-              ['가입 7일 / 30일', `${sum('signups', 7)}명`, `30일 ${sum('signups', 30)}명`],
+              ['최근 7일 가입 (합계)', `${sum('signups', 7)}명`, `최근 30일 합계 ${sum('signups', 30)}명`],
             ];
           const n = range;
           return [
