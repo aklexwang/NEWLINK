@@ -59,7 +59,8 @@ function Sheep({ width = 78 }: { width?: number }) {
   );
 }
 
-function PopupBody({ item, onClose }: { item: AppPopupItem; onClose: () => void }) {
+/** 어드민 미리보기에서도 쓴다 (1/1) */
+export function PopupBody({ item, onClose }: { item: AppPopupItem; onClose: () => void }) {
   const lines = (item.body ?? '').split('\n');
   if (item.design === 'newyear2027') {
     return (
