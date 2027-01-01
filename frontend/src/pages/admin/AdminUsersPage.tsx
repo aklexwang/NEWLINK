@@ -1013,12 +1013,27 @@ function SignupsPanel({ users }: { users: AdminUser[] }) {
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[
-          ['오늘 신규 방문자', fmt(last?.newVisitors), `어제 ${fmt(prev?.newVisitors)} · 7일 ${sum('newVisitors', 7).toLocaleString('ko-KR')}명`],
-          ['오늘 재방문자', fmt(returning(last)), `어제 ${fmt(returning(prev))} · 7일 ${visitSum7.toLocaleString('ko-KR')}명`],
-          ['오늘 가입', fmt(last?.signups), `어제 ${fmt(prev?.signups)}`],
-          ['가입 7일 / 30일', `${sum('signups', 7)}명`, `30일 ${sum('signups', 30)}명`],
-        ].map(([label, n, sub]) => (
+        {(() => {
+          // 12/31→1/1: 위 버튼(금일·14일·30일)에 맞춰 네 칸 모두 그 기간으로 보여 준다
+          const visitSum = (n: number) =>
+            rows.slice(-n).reduce((t, d) => t + (returning(d) ?? 0), 0);
+          const per = (total: number, n: number) =>
+            `하루 평균 ${(Math.round((total / Math.max(1, n)) * 10) / 10).toLocaleString('ko-KR')}명`;
+          if (range === 1)
+            return [
+              ['오늘 신규 방문자', fmt(last?.newVisitors), `어제 ${fmt(prev?.newVisitors)} · 7일 ${sum('newVisitors', 7).toLocaleString('ko-KR')}명`],
+              ['오늘 재방문자', fmt(returning(last)), `어제 ${fmt(returning(prev))} · 7일 ${visitSum7.toLocaleString('ko-KR')}명`],
+              ['오늘 가입', fmt(last?.signups), `어제 ${fmt(prev?.signups)}`],
+              ['가입 7일 / 30일', `${sum('signups', 7)}명`, `30일 ${sum('signups', 30)}명`],
+            ];
+          const n = range;
+          return [
+            [`${n}일 신규 방문자`, `${sum('newVisitors', n).toLocaleString('ko-KR')}명`, per(sum('newVisitors', n), n)],
+            [`${n}일 재방문자`, `${visitSum(n).toLocaleString('ko-KR')}명`, per(visitSum(n), n)],
+            [`${n}일 가입`, `${sum('signups', n).toLocaleString('ko-KR')}명`, per(sum('signups', n), n)],
+            ['오늘 가입', fmt(last?.signups), `어제 ${fmt(prev?.signups)}`],
+          ];
+        })().map(([label, n, sub]) => (
           <div key={label} className="rounded-xl bg-muted/60 px-4 py-3">
             <p className="text-xs text-subtle">{label}</p>
             <p className="mt-0.5 text-[22px] font-bold text-foreground">{n}</p>
