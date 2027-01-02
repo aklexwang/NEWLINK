@@ -130,10 +130,15 @@ function PredictionCard({
             sum ? Math.round((item.totals[i] / sum) * 1000) / 10 : 50;
           // 한쪽이 0%여도 누를 수 있게 보이는 너비만 넓혀 둔다
           const width = Math.min(82, Math.max(18, pct(0)));
+          const GREEN = 'linear-gradient(90deg,#11493c 0%,#0a7a50 100%)';
+          const RED = 'linear-gradient(90deg,#be324c 0%,#8d2038 100%)';
+          const GRAY = 'linear-gradient(90deg,#2b3747,#1e2835)';
+          const DIM_G = 'linear-gradient(90deg,#0d3328 0%,#0a5639 100%)';
+          const DIM_R = 'linear-gradient(90deg,#8a2539 0%,#66162a 100%)';
           const tone = (i: number) => {
-            if (settled) return item.answer === i ? (i === 0 ? '#0f7a43' : '#a32836') : '#2b3747';
-            if (item.closed) return i === 0 ? '#145834' : '#74222c';
-            return i === 0 ? '#0f7a43' : '#a32836';
+            if (settled) return item.answer === i ? (i === 0 ? GREEN : RED) : GRAY;
+            if (item.closed) return i === 0 ? DIM_G : DIM_R;
+            return i === 0 ? GREEN : RED;
           };
           const side = (i: number) => (
             <>
@@ -142,36 +147,74 @@ function PredictionCard({
               {settled && item.answer === i && ' ✓'}
             </>
           );
+          // 가운데 3px 틈을 두고 같은 기울기로 갈라진다
           return (
-            <div className="relative mt-3 h-[46px] overflow-hidden rounded-xl">
-              <span className="absolute inset-0" style={{ background: tone(1) }} />
+            <div className="relative mt-3 h-[46px] overflow-hidden rounded-xl bg-[#0d1622]">
+              <span
+                className="absolute inset-y-0"
+                style={{
+                  left: `calc(${width}% - 6px)`,
+                  right: 0,
+                  background: tone(1),
+                  clipPath: 'polygon(18px 0, 100% 0, 100% 100%, 0 100%)',
+                }}
+              />
               <span
                 className="absolute inset-y-0 left-0"
                 style={{
-                  width: `${width}%`,
+                  width: `calc(${width}% + 9px)`,
                   background: tone(0),
-                  clipPath: 'polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)',
+                  clipPath: 'polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%)',
                 }}
               />
+              {/* 좁은 쪽은 글자가 겹치니 퍼센트만 보여 준다 */}
               <button
                 type="button"
                 disabled={item.closed || Boolean(mine)}
                 onClick={() => onBet(item.id, 0)}
-                className="absolute inset-y-0 left-0 flex items-center justify-between gap-1 pl-4 pr-3 text-left"
+                className={`absolute inset-y-0 left-0 flex items-center gap-1 text-left ${
+                  width < 28 ? 'justify-center px-2' : 'justify-between pl-4 pr-3'
+                }`}
                 style={{ width: `${width}%` }}
               >
-                <span className="truncate text-[15px] font-extrabold text-white">{side(0)}</span>
-                <span className="shrink-0 text-[15px] font-extrabold text-white">{pct(0)}%</span>
+                {width >= 28 && (
+                  <span
+                    className="truncate text-[15px] font-extrabold"
+                    style={{ color: settled && item.answer !== 0 ? '#93A3B7' : '#7ee2a8' }}
+                  >
+                    {side(0)}
+                  </span>
+                )}
+                <span
+                  className="shrink-0 text-[15px] font-extrabold"
+                  style={{ color: settled && item.answer !== 0 ? '#93A3B7' : '#fff' }}
+                >
+                  {pct(0)}%
+                </span>
               </button>
               <button
                 type="button"
                 disabled={item.closed || Boolean(mine)}
                 onClick={() => onBet(item.id, 1)}
-                className="absolute inset-y-0 right-0 flex items-center justify-between gap-1 pl-3 pr-4 text-right"
+                className={`absolute inset-y-0 right-0 flex items-center gap-1 text-right ${
+                  100 - width < 28 ? 'justify-center px-2' : 'justify-between pl-3 pr-4'
+                }`}
                 style={{ width: `${100 - width}%` }}
               >
-                <span className="shrink-0 text-[15px] font-extrabold text-white">{pct(1)}%</span>
-                <span className="truncate text-[15px] font-extrabold text-white">{side(1)}</span>
+                <span
+                  className="shrink-0 text-[15px] font-extrabold"
+                  style={{ color: settled && item.answer !== 1 ? '#93A3B7' : '#fff' }}
+                >
+                  {pct(1)}%
+                </span>
+                {100 - width >= 28 && (
+                  <span
+                    className="truncate text-[15px] font-extrabold"
+                    style={{ color: settled && item.answer !== 1 ? '#93A3B7' : '#ffc2c2' }}
+                  >
+                    {side(1)}
+                  </span>
+                )}
               </button>
             </div>
           );
