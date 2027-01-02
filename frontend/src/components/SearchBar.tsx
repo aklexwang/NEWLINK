@@ -142,6 +142,11 @@ export function SearchBar({
             aria-label="검색"
             onClick={onSearch}
             className="relative flex shrink-0 items-center pl-[18px] pr-0"
+            onPointerDown={() => {
+              // 1/2: 돋보기를 눌러 검색할 때도 키보드를 내린다
+              const el = document.getElementById('search-input');
+              if (el instanceof HTMLInputElement) el.blur();
+            }}
           >
             <SearchIcon className="h-[23px] w-[23px] fill-[#f1f5fa]" />
           </button>
@@ -151,8 +156,15 @@ export function SearchBar({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') onSearch();
-              if (e.key === 'Escape') onCloseSuggestions?.();
+              if (e.key === 'Enter') {
+                // 1/2: 아이폰에서 검색(돋보기)을 누르면 키보드가 내려가게
+                e.currentTarget.blur();
+                onSearch();
+              }
+              if (e.key === 'Escape') {
+                e.currentTarget.blur();
+                onCloseSuggestions?.();
+              }
             }}
             autoComplete="off"
             spellCheck={false}
@@ -222,8 +234,15 @@ export function SearchBar({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') onSearch();
-              if (e.key === 'Escape') onCloseSuggestions?.();
+              if (e.key === 'Enter') {
+                // 1/2: 아이폰에서 검색(돋보기)을 누르면 키보드가 내려가게
+                e.currentTarget.blur();
+                onSearch();
+              }
+              if (e.key === 'Escape') {
+                e.currentTarget.blur();
+                onCloseSuggestions?.();
+              }
             }}
             autoComplete="off"
             spellCheck={false}
@@ -274,8 +293,15 @@ export function SearchBar({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onSearch();
-            if (e.key === 'Escape') onCloseSuggestions?.();
+            if (e.key === 'Enter') {
+              // 1/2: 아이폰에서 검색(돋보기)을 누르면 키보드가 내려가게
+              e.currentTarget.blur();
+              onSearch();
+            }
+            if (e.key === 'Escape') {
+              e.currentTarget.blur();
+              onCloseSuggestions?.();
+            }
           }}
           autoComplete="off"
           spellCheck={false}
