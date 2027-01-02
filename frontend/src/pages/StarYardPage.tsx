@@ -425,17 +425,31 @@ export function StarYardPage() {
         <div className="nl-hide-fs -mx-1 flex h-[46px] items-center justify-end gap-1.5">
           <NoticeButton />
         </div>
-        <div className="relative flex flex-col items-center">
-          <h1 className="text-[20px] font-extrabold text-nl-text">달맞이</h1>
-          <p className="mt-1 text-center text-[12.5px] text-nl-muted">
-            가진 달을 걸고 맞히면, 틀린 쪽 달을 건 만큼 나눠 가져요
+        {/* 1/2 사장님: 제목을 키우고 뒤에 달빛을 깔았다 */}
+        <div className="relative flex flex-col items-center overflow-hidden pb-1">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 -top-[58px] h-[190px] w-[190px] -translate-x-1/2 rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(255,217,138,0.20), rgba(255,217,138,0) 68%)',
+            }}
+          />
+          <h1 className="relative flex items-center gap-2 text-[30px] font-black leading-none tracking-[-0.5px] text-nl-text">
+            <MoonIcon size={26} />
+            달맞이
+          </h1>
+          <p className="relative mt-2 text-center text-[12.5px] leading-[1.45] text-nl-muted">
+            가진 달을 걸고 맞히면,
+            <br />
+            틀린 쪽 달을 건 만큼 나눠 가져요
           </p>
           {/* 12/30: 누르면 오른쪽에서 달 내역이 열린다 */}
           <button
             type="button"
             onClick={openHistory}
             aria-label="내 달 내역 보기"
-            className="absolute right-0 top-0 flex items-center gap-1 rounded-full bg-nl-card px-3 py-1.5 text-[13px] font-bold text-[#ffd98a] active:scale-95"
+            className="relative mt-2.5 flex items-center gap-1 rounded-full bg-nl-card px-3.5 py-1.5 text-[13px] font-bold text-[#ffd98a] active:scale-95"
           >
             <span className="text-[11px] font-extrabold text-nl-muted">MY</span>
             <MoonIcon size={14} /> {stars?.balance ?? 0}
