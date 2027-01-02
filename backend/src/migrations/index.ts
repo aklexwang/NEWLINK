@@ -94,6 +94,7 @@ import { AddPopups1766300000000 } from './1766300000000-AddPopups';
 import { AddBannerPoster1766400000000 } from './1766400000000-AddBannerPoster';
 import { AddTextAdColor1766500000000 } from './1766500000000-AddTextAdColor';
 import { AddPredictionHouse1766600000000 } from './1766600000000-AddPredictionHouse';
+import { AddPopupSeen1766700000000 } from './1766700000000-AddPopupSeen';
 export const ALL_MIGRATIONS = [
   AddChannelStats1760852400000,
   AddChannelVerified1760860800000,
@@ -184,4 +185,5 @@ export const ALL_MIGRATIONS = [
   AddBannerPoster1766400000000,
   AddTextAdColor1766500000000,
   AddPredictionHouse1766600000000,
+  AddPopupSeen1766700000000,
 ];

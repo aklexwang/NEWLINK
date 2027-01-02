@@ -13,7 +13,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
 import { TelegramAdminGuard } from '../auth/telegram-admin.guard';
 import { TelegramAuthGuard } from '../auth/telegram-auth.guard';
+import { JwtAuthService } from '../auth/jwt-auth.service';
+import type { Request } from 'express';
+import { Req } from '@nestjs/common';
 import { Popup } from './popup.entity';
+import { PopupSeen } from './popup-seen.entity';
 
 const shape = (p: Popup) => ({
   id: p.id,
@@ -33,10 +37,31 @@ const shape = (p: Popup) => ({
 export class PopupsController {
   constructor(
     @InjectRepository(Popup) private readonly popups: Repository<Popup>,
+    @InjectRepository(PopupSeen)
+    private readonly seen: Repository<PopupSeen>,
+    private readonly jwt: JwtAuthService,
   ) {}
 
+  /**
+   * 로그인한 회원이면 그 번호를 꺼낸다 (1/2).
+   * 로그인 안 한 손님이면 null — 그때는 예전처럼 기기에만 적는다.
+   */
+  private memberId(req: Request): number | null {
+    const auth = req.headers?.authorization;
+    if (typeof auth !== 'string' || !auth.startsWith('Bearer ')) return null;
+    const token = auth.slice('Bearer '.length).trim();
+    if (!token) return null;
+    try {
+      const payload = this.jwt.verify(token);
+      const id = Number(payload?.telegramId);
+      return Number.isFinite(id) && id > 0 ? id : null;
+    } catch {
+      return null;
+    }
+  }
+
   @Get('active')
-  async active() {
+  async active(@Req() req: Request) {
     const now = new Date();
     const rows = await this.popups.find({
       where: {
@@ -47,7 +72,30 @@ export class PopupsController {
       order: { startsAt: 'DESC' },
       take: 3,
     });
-    return { items: rows.map(shape) };
+    // 1/2: 이미 확인한 팝업은 빼고 준다 (기기가 아니라 회원 번호 기준)
+    const telegramId = this.memberId(req);
+    if (!telegramId || !rows.length) return { items: rows.map(shape) };
+    const done = await this.seen.find({ where: { telegramId } });
+    const doneIds = new Set(done.map((d) => d.popupId));
+    return { items: rows.filter((p) => !doneIds.has(p.id)).map(shape) };
+  }
+
+  /** 회원이 [확인]을 누르면 서버에 적어 둔다 (1/2). 손님이면 아무것도 안 한다 */
+  @Post(':id/seen')
+  async markSeen(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const telegramId = this.memberId(req);
+    if (!telegramId) return { ok: true, saved: false };
+    const already = await this.seen.findOne({
+      where: { popupId: id, telegramId },
+    });
+    if (!already)
+      await this.seen
+        .save({ popupId: id, telegramId, seenAt: new Date() })
+        .catch(() => undefined); // 같은 순간에 두 번 눌러도 문제없게
+    return { ok: true, saved: true };
   }
 }
 
