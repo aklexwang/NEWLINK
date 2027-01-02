@@ -163,7 +163,10 @@ export function AppPopupHost() {
   if (!item) return null;
 
   const close = () => {
+    // 1/2: 기기에도 적고, 로그인한 회원이면 서버에도 적는다
+    // (텔레그램 미니앱이 기기 기록을 지워도 다시 뜨지 않게)
     markSeen(item.id);
+    void apiClient.post(`/popups/${item.id}/seen`).catch(() => undefined);
     const link = item.linkUrl;
     setItem(null);
     if (!link) return;
