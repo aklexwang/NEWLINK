@@ -95,7 +95,6 @@ function PredictionCard({
     <div
       className={`overflow-hidden rounded-[18px] ${live ? 'bg-nl-card' : 'bg-[#101a27] opacity-90'}`}
     >
-      <div className={`h-[3px] w-full ${live ? 'bg-emerald-400' : 'bg-nl-muted/40'}`} />
       <div className="p-4">
         <div className="flex items-start gap-2">
           <p
@@ -130,15 +129,16 @@ function PredictionCard({
             sum ? Math.round((item.totals[i] / sum) * 1000) / 10 : 50;
           // 한쪽이 0%여도 누를 수 있게 보이는 너비만 넓혀 둔다
           const width = Math.min(82, Math.max(18, pct(0)));
-          const GREEN = 'linear-gradient(90deg,#11493c 0%,#0a7a50 100%)';
+          // 1/2: 초록이 '진행중' 표시와 겹쳐서 파랑으로 바꿨다
+          const BLUE = 'linear-gradient(90deg,#14365e 0%,#2b7fd4 100%)';
           const RED = 'linear-gradient(90deg,#be324c 0%,#8d2038 100%)';
           const GRAY = 'linear-gradient(90deg,#2b3747,#1e2835)';
-          const DIM_G = 'linear-gradient(90deg,#0d3328 0%,#0a5639 100%)';
+          const DIM_B = 'linear-gradient(90deg,#0f2742 0%,#1e5c99 100%)';
           const DIM_R = 'linear-gradient(90deg,#8a2539 0%,#66162a 100%)';
           const tone = (i: number) => {
-            if (settled) return item.answer === i ? (i === 0 ? GREEN : RED) : GRAY;
-            if (item.closed) return i === 0 ? DIM_G : DIM_R;
-            return i === 0 ? GREEN : RED;
+            if (settled) return item.answer === i ? (i === 0 ? BLUE : RED) : GRAY;
+            if (item.closed) return i === 0 ? DIM_B : DIM_R;
+            return i === 0 ? BLUE : RED;
           };
           const side = (i: number) => (
             <>
@@ -180,7 +180,7 @@ function PredictionCard({
                 {width >= 28 && (
                   <span
                     className="truncate text-[15px] font-extrabold"
-                    style={{ color: settled && item.answer !== 0 ? '#93A3B7' : '#7ee2a8' }}
+                    style={{ color: settled && item.answer !== 0 ? '#93A3B7' : '#bcdcff' }}
                   >
                     {side(0)}
                   </span>
