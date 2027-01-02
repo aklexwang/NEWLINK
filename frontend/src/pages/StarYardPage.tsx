@@ -124,8 +124,61 @@ function PredictionCard({
           </span>
         </div>
 
-        {!voided && (
-          <div className={`mt-3 grid gap-2 ${item.options.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {/* 1/2 사장님: 보기가 둘이면 초록·빨강 한 줄 막대로 (사진처럼) */}
+        {!voided && item.options.length === 2 && (() => {
+          const pct = (i: number) =>
+            sum ? Math.round((item.totals[i] / sum) * 1000) / 10 : 50;
+          // 한쪽이 0%여도 누를 수 있게 보이는 너비만 넓혀 둔다
+          const width = Math.min(82, Math.max(18, pct(0)));
+          const tone = (i: number) => {
+            if (settled) return item.answer === i ? (i === 0 ? '#0f7a43' : '#a32836') : '#2b3747';
+            if (item.closed) return i === 0 ? '#145834' : '#74222c';
+            return i === 0 ? '#0f7a43' : '#a32836';
+          };
+          const side = (i: number) => (
+            <>
+              {mine?.side === i && <span className="text-[#cfe0f4]">● </span>}
+              {item.options[i]}
+              {settled && item.answer === i && ' ✓'}
+            </>
+          );
+          return (
+            <div className="relative mt-3 h-[46px] overflow-hidden rounded-xl">
+              <span className="absolute inset-0" style={{ background: tone(1) }} />
+              <span
+                className="absolute inset-y-0 left-0"
+                style={{
+                  width: `${width}%`,
+                  background: tone(0),
+                  clipPath: 'polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)',
+                }}
+              />
+              <button
+                type="button"
+                disabled={item.closed || Boolean(mine)}
+                onClick={() => onBet(item.id, 0)}
+                className="absolute inset-y-0 left-0 flex items-center justify-between gap-1 pl-4 pr-3 text-left"
+                style={{ width: `${width}%` }}
+              >
+                <span className="truncate text-[15px] font-extrabold text-white">{side(0)}</span>
+                <span className="shrink-0 text-[15px] font-extrabold text-white">{pct(0)}%</span>
+              </button>
+              <button
+                type="button"
+                disabled={item.closed || Boolean(mine)}
+                onClick={() => onBet(item.id, 1)}
+                className="absolute inset-y-0 right-0 flex items-center justify-between gap-1 pl-3 pr-4 text-right"
+                style={{ width: `${100 - width}%` }}
+              >
+                <span className="shrink-0 text-[15px] font-extrabold text-white">{pct(1)}%</span>
+                <span className="truncate text-[15px] font-extrabold text-white">{side(1)}</span>
+              </button>
+            </div>
+          );
+        })()}
+
+        {!voided && item.options.length !== 2 && (
+          <div className="mt-3 grid grid-cols-1 gap-2">
             {item.options.map((label, i) => {
               const pct = sum
                 ? Math.round((item.totals[i] / sum) * 1000) / 10
