@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
+import { PopupBody } from '../../components/AppPopup';
 import { getAdminAuthHeaders } from '../../utils/adminAccess';
 import { useToast } from '../../providers/ToastProvider';
 import type { AppPopupItem } from '../../components/AppPopup';
@@ -196,6 +197,28 @@ export function AdminPopupsPage() {
               onChange={(e) => setForm({ ...form, endsAt: e.target.value })}
             />
           </div>
+        </div>
+        {/* 1/1 사장님: 만들기·고치기 화면에서 회원에게 보일 모습 그대로 미리 보기 */}
+        <div className="mt-4">
+          <span className={label}>미리보기 (회원 화면 그대로)</span>
+          <div className="mt-1.5 flex justify-center rounded-2xl bg-[#0C141F] p-5">
+            <div className="w-full max-w-[340px]">
+              <PopupBody
+                item={{
+                  id: 'preview',
+                  design: form.design,
+                  title: form.title || null,
+                  body: form.body || null,
+                  buttonText: form.buttonText || '확인',
+                  linkUrl: form.linkUrl || null,
+                }}
+                onClose={() => undefined}
+              />
+            </div>
+          </div>
+          <p className="mt-1.5 text-[12px] text-nl-muted">
+            글을 고치면 바로 따라 바뀝니다. 여기 버튼을 눌러도 아무 일도 일어나지 않아요.
+          </p>
         </div>
         {missing.length > 0 && (
           <p className="mt-2 text-[12.5px] font-bold text-rose-400">
