@@ -425,18 +425,18 @@ export function StarYardPage() {
         <div className="nl-hide-fs -mx-1 flex h-[46px] items-center justify-end gap-1.5">
           <NoticeButton />
         </div>
-        {/* 1/2 사장님: 제목을 키우고 뒤에 달빛을 깔았다 */}
-        <div className="relative flex flex-col items-center overflow-hidden pb-1">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-1/2 -top-[58px] h-[190px] w-[190px] -translate-x-1/2 rounded-full"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(255,217,138,0.20), rgba(255,217,138,0) 68%)',
-            }}
-          />
-          <h1 className="relative flex items-center gap-2 text-[30px] font-black leading-none tracking-[-0.5px] text-nl-text">
-            <MoonIcon size={26} />
+        {/* 1/2 사장님: 제목을 키우고, 뒤 배경달은 빼고 초승달만 노랗게 빛나게 */}
+        <div className="relative flex flex-col items-center pb-1">
+          <h1 className="relative flex items-center gap-[9px] text-[30px] font-black leading-none tracking-[-0.5px] text-nl-text">
+            <span
+              className="inline-flex"
+              style={{
+                color: '#FFD04D',
+                filter: 'drop-shadow(0 0 7px rgba(255,200,70,0.65))',
+              }}
+            >
+              <MoonIcon size={27} />
+            </span>
             달맞이
           </h1>
           <p className="relative mt-2 text-center text-[12.5px] leading-[1.45] text-nl-muted">
