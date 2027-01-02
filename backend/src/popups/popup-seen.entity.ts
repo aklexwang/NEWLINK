@@ -1,5 +1,5 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
-import { dateTimeColumnType } from '../migrations/migration-column.logic';
+import { dateTimeColumnType } from '../common/db-types';
 
 /**
  * 팝업을 확인한 회원 (1/2).
